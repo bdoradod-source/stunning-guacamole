@@ -179,7 +179,7 @@
 
   <!-- MODAL: ADD / EDIT BOOK -->
   <div id="bookModal" class="fixed inset-0 bg-ink/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
-    <div class="bg-paper border border-ink/15 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+    <div class="bg-paper border border-ink/15 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h3 id="modalTitle" class="font-serif text-2xl font-bold">Ajouter un livre</h3>
         <button onclick="closeBookModal()" class="text-ink/50 hover:text-ink text-xl">&times;</button>
@@ -197,7 +197,7 @@
             <input type="file" id="bookPhotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event)" class="hidden" />
           </label>
           <button type="button" id="btnAnalyzePhoto" onclick="analyzeBookPhoto()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition items-center justify-center gap-1.5 shrink-0">Analyser la photo (IA)</button>
-          <button type="button" onclick="enrichBookDataAI()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"><span>🔍</span> Enrichir via IA &amp; sources publiques</button>
+          <button type="button" onclick="enrichBookDataAI()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold px-2.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"><span>🔍</span> Enrichir via IA &amp; sources publiques</button>
         </div>
         <div id="photoPreviewContainer" class="hidden flex items-center gap-3 bg-white p-2 rounded-xl border border-indigo-100">
           <img id="photoPreviewImg" class="w-14 h-18 object-cover rounded-md border border-ink/10" alt="Aperçu" />
@@ -1390,6 +1390,8 @@
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
     }
+      const modalContainer = document.querySelector('#bookModal > div');
+      if (modalContainer) modalContainer.scrollTop = 0;
 
     function openEditModal(id) {
       const b = books.find(x => x.id === id);
@@ -1414,6 +1416,8 @@
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
     }
+      const modalContainer = document.querySelector('#bookModal > div');
+      if (modalContainer) modalContainer.scrollTop = 0;
 
     function closeBookModal() {
       document.getElementById('bookModal').classList.add('hidden');
