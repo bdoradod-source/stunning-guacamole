@@ -91,6 +91,7 @@
       <div class="bg-white/80 border border-ink/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper border border-ink/15 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-ink" />
+          <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit automatiquement 5 livres sans résumé ou couverture via IA" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0"><span>✨</span><span class="hidden md:inline">Enrichir 5 fiches (IA)</span><span class="md:hidden">Enrichir 5</span></button>
           <div class="flex gap-2">
             <select id="genreFilter" onchange="renderBooks()" class="bg-paper border border-ink/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
               <option value="ALL">Tous les genres</option>
@@ -184,6 +185,26 @@
         <button onclick="closeBookModal()" class="text-ink/50 hover:text-ink text-xl">&times;</button>
       </div>
       <input type="hidden" id="editBookId" />
+      <!-- ZONE SCAN IA PAR PHOTO OU RECHERCHE -->
+      <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-indigo-900 flex items-center gap-1.5"><span>📷 / 🤖</span> Scan IA par photo ou recherche web</span>
+          <span id="aiScanBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-200 font-semibold">Prêt</span>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+          <label class="flex-1 bg-white hover:bg-indigo-50/50 border border-indigo-300 border-dashed rounded-xl px-3 py-2 text-xs text-indigo-950 font-medium cursor-pointer flex items-center justify-center gap-2 transition">
+            <span>📸 Prendre / Charger photo</span>
+            <input type="file" id="bookPhotoInput" accept="image/*" capture="environment" onchange="handlePhotoSelected(event)" class="hidden" />
+          </label>
+          <button type="button" id="btnAnalyzePhoto" onclick="analyzeBookPhoto()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition items-center justify-center gap-1.5 shrink-0">Analyser la photo (IA)</button>
+          <button type="button" onclick="enrichBookDataAI()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center justify-center gap-1.5 shrink-0"><span>🔍</span> Enrichir via IA &amp; sources publiques</button>
+        </div>
+        <div id="photoPreviewContainer" class="hidden flex items-center gap-3 bg-white p-2 rounded-xl border border-indigo-100">
+          <img id="photoPreviewImg" class="w-14 h-18 object-cover rounded-md border border-ink/10" alt="Aperçu" />
+          <div class="text-xs text-ink/70 flex-1 truncate"><p id="photoMetaInfo" class="font-medium text-ink">Image chargée</p><p class="text-[11px] text-ink/50">Cliquez sur "Analyser la photo (IA)" pour extraction.</p></div>
+          <button type="button" onclick="clearPhotoInput()" class="text-xs text-red-500 hover:underline px-2">Retirer</button>
+        </div>
+      </div>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-ink/70 mb-1">Titre *</label>
@@ -225,6 +246,27 @@
             </select>
           </div>
         </div>
+        <!-- CHAMPS ENRICHIS : ANNEE, PAGES, CATEGORIE, COUVERTURE, RESUME, CRITIQUES -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block text-xs font-semibold text-ink/70 mb-1">Année</label><input type="number" id="bookYearInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm" placeholder="Ex: 1862" /></div>
+          <div><label class="block text-xs font-semibold text-ink/70 mb-1">Pages</label><input type="number" id="bookPagesInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm" placeholder="Ex: 512" /></div>
+          <div><label class="block text-xs font-semibold text-ink/70 mb-1">Sous-genre / Cat.</label><input type="text" id="bookCategoryInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm" placeholder="Ex: Réalisme social" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">URL Couverture</label>
+          <div class="flex gap-2 items-center">
+            <input type="url" id="bookCoverInput" oninput="updateCoverPreview(this.value)" class="flex-1 bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="https://covers.openlibrary.org/b/id/...-L.jpg" />
+            <img id="bookCoverPreviewThumb" class="w-9 h-11 object-cover rounded border border-ink/10 hidden bg-cream" alt="Cover" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Résumé / Description</label>
+          <textarea id="bookDescriptionInput" rows="2" class="w-full bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="Synopsis ou résumé de l’œuvre..."></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Critiques &amp; Réception littéraire</label>
+          <textarea id="bookCriticsInput" rows="2" class="w-full bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="Prix littéraires, accueil critique de l’époque ou contemporain..."></textarea>
+        </div>
         <div>
           <label class="block text-xs font-semibold text-ink/70 mb-1">Note (0 à 5)</label>
           <select id="bookRatingInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm">
@@ -246,6 +288,48 @@
         <div class="flex gap-2 ml-auto">
           <button onclick="closeBookModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-cream text-ink">Annuler</button>
           <button onclick="saveBookFromModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL: FICHE DETAILLEE DU LIVRE -->
+  <div id="bookDetailModal" class="fixed inset-0 bg-ink/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-paper border border-ink/15 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex items-start gap-4 min-w-0">
+          <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 aspect-[2/3] rounded-lg overflow-hidden shadow-md bg-cream"></div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+              <span id="detailGenre" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream text-ink/80"></span>
+              <span id="detailStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
+              <span id="detailRating" class="text-xs text-amber-500 font-bold"></span>
+            </div>
+            <h3 id="detailTitle" class="font-serif text-2xl sm:text-3xl font-bold leading-tight text-ink"></h3>
+            <p id="detailAuthor" class="text-base font-semibold text-terracotta mt-0.5"></p>
+            <p id="detailMeta" class="text-xs text-ink/60 mt-1"></p>
+          </div>
+        </div>
+        <button onclick="closeDetailModal()" class="text-ink/50 hover:text-ink text-2xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-4 text-sm">
+        <div id="detailDescSection" class="hidden bg-white border border-ink/10 rounded-xl p-4 shadow-2xs">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 mb-1.5">Résumé &amp; Synopsis</h4>
+          <p id="detailDescription" class="text-ink/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
+        </div>
+        <div id="detailCriticsSection" class="hidden bg-white border border-ink/10 rounded-xl p-4 shadow-2xs">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 mb-1.5">Critiques &amp; Réception littéraire</h4>
+          <p id="detailCritics" class="text-ink/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
+        </div>
+        <div id="detailNotesSection" class="hidden bg-white border border-ink/10 rounded-xl p-4 shadow-2xs">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 mb-1.5">Notes personnelles &amp; Citations</h4>
+          <p id="detailNotes" class="text-ink/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ink/10">
+        <button id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-xs"><span>✨</span> Actualiser les infos IA</button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="editBookFromDetail()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper">Modifier</button>
+          <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-cream text-ink">Fermer</button>
         </div>
       </div>
     </div>
@@ -303,6 +387,15 @@
         <div class="flex justify-end gap-2">
           <button onclick="saveFirebaseConfig()" class="bg-ink text-paper text-xs font-semibold px-3.5 py-2 rounded-xl">Activer Firebase</button>
         </div>
+      </div>
+      <!-- CLOUDFLARE WORKER CONFIG -->
+      <div class="border-t border-ink/10 pt-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-ink/70">Worker Cloudflare IA (Optionnel)</span>
+          <span id="workerStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">Optionnel</span>
+        </div>
+        <p class="text-xs text-ink/70 leading-relaxed">URL de votre Worker Cloudflare pour l'analyse IA des photos de couverture et résumés littéraires automatiques.</p>
+        <input type="url" id="workerUrlInput" class="w-full text-xs font-mono bg-white border border-ink/15 rounded-xl p-2.5" placeholder="https://bibliotheque-ia.votre-nom.workers.dev" oninput="saveWorkerConfig()" />
       </div>
 
       <!-- BACKUP / RESTORE -->
@@ -902,6 +995,9 @@
 
     const STORAGE_KEY = 'ma_bibliotheque_books_v2';
     const FB_CONFIG_KEY = 'ma_bibliotheque_firebase_config';
+    const WORKER_KEY = 'ma_bibliotheque_worker_url';
+    let selectedPhotoBase64 = null;
+    let currentDetailBookId = null;
 
     let books = [];
     let currentStatusFilter = 'ALL';
@@ -938,6 +1034,13 @@
         document.getElementById('firebaseConfigInput').value = savedFb;
         initFirebase(savedFb);
       }
+      // Load saved Worker URL if present
+      const savedWorker = localStorage.getItem(WORKER_KEY);
+      if (savedWorker) {
+        const workerInput = document.getElementById('workerUrlInput');
+        if (workerInput) workerInput.value = savedWorker;
+        updateWorkerStatusBadge(savedWorker);
+      }
     }
 
     function buildInitialBooks() {
@@ -950,7 +1053,14 @@
         rating: 0,
         notes: '',
         updatedAt: Date.now() - idx * 1000
-      }));
+        notes: '',
+        year: b.year || '',
+        pages: b.pages || '',
+        category: b.category || '',
+        coverUrl: b.coverUrl || '',
+        description: b.description || '',
+        critics: b.critics || '',
+        updatedAt: Date.now() - idx * 1000
     }
 
     function saveLocalBooks() {
@@ -1119,6 +1229,27 @@
         el.textContent = msg;
       }
     }
+    // --- 3b. WORKER CLOUDFLARE CONFIG ---
+    function saveWorkerConfig() {
+      const url = document.getElementById('workerUrlInput').value.trim();
+      if (url) {
+        localStorage.setItem(WORKER_KEY, url);
+      } else {
+        localStorage.removeItem(WORKER_KEY);
+      }
+      updateWorkerStatusBadge(url);
+    }
+    function updateWorkerStatusBadge(url) {
+      const pill = document.getElementById('workerStatusPill');
+      if (!pill) return;
+      if (url) {
+        pill.textContent = 'Worker prêt';
+        pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+      } else {
+        pill.textContent = 'Optionnel';
+        pill.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold';
+      }
+    }
 
     // --- 4. CATALOG RENDERING & FILTERS ---
     const GENRE_COLORS = {
@@ -1203,17 +1334,17 @@
       if (currentViewMode === 'grid') {
         container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4';
         container.innerHTML = list.map(b => `
-          <div onclick="openEditModal('${b.id}')" class="group cursor-pointer flex flex-col">
-            <div class="book-spine aspect-[2/3] rounded-r-xl rounded-l-sm bg-gradient-to-br ${getCoverGradient(b.genre)} p-4 flex flex-col justify-between text-paper relative overflow-hidden transition-transform duration-200 group-hover:-translate-y-1">
-              <div class="flex items-center justify-between gap-1">
+          <div onclick="openDetailModal('${b.id}')" class="group cursor-pointer flex flex-col">
+            <div class="book-spine aspect-[2/3] rounded-r-xl rounded-l-sm bg-gradient-to-br ${getCoverGradient(b.genre)} p-4 flex flex-col justify-between text-paper relative overflow-hidden transition-transform duration-200 group-hover:-translate-y-1">${b.coverUrl ? `<img src="${b.coverUrl}" alt="${b.title}" class="absolute inset-0 w-full h-full object-cover z-0" onerror="this.remove()" /><div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-black/40 z-0"></div>` : ''}
+              <div class="flex items-center justify-between gap-1 relative z-10">
                 <span class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full truncate">${b.genre}</span>
                 ${b.rating ? `<span class="text-[11px] text-amber-300 font-bold">★${b.rating}</span>` : ''}
               </div>
-              <div class="my-auto py-2">
+              <div class="my-auto py-2 relative z-10">
                 <h3 class="font-serif text-lg sm:text-xl font-bold leading-snug line-clamp-4">${b.title}</h3>
               </div>
-              <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80">
-                <span class="truncate font-medium">${b.author}</span>
+              <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80 relative z-10">
+                <span class="truncate font-medium">${b.author}</span>${b.year ? `<span class="text-[10px] opacity-75 shrink-0 ml-1">${b.year}</span>` : ''}
               </div>
             </div>
             <div class="mt-2 px-0.5 flex items-center justify-between">
@@ -1224,10 +1355,10 @@
       } else {
         container.className = 'bg-white border border-ink/10 rounded-2xl divide-y divide-ink/10 overflow-hidden shadow-sm';
         container.innerHTML = list.map(b => `
-          <div onclick="openEditModal('${b.id}')" class="p-3.5 hover:bg-paper cursor-pointer flex items-center justify-between gap-3">
-            <div class="min-w-0">
+          <div onclick="openDetailModal('${b.id}')" class="p-3.5 hover:bg-paper cursor-pointer flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">${b.coverUrl ? `<img src="${b.coverUrl}" class="w-10 h-14 object-cover rounded-md shadow-xs shrink-0" onerror="this.remove()" alt="" />` : `<div class="w-10 h-14 rounded-md bg-gradient-to-br ${getCoverGradient(b.genre)} text-paper flex items-center justify-center font-serif text-sm font-bold shadow-xs shrink-0">${b.title.charAt(0)}</div>`}<div class="min-w-0">
               <p class="font-serif text-lg font-bold text-ink truncate">${b.title}</p>
-              <p class="text-xs text-ink/70">${b.author} · <span class="text-ink/50">${b.genre}</span></p>
+              <p class="text-xs text-ink/70">${b.author} · <span class="text-ink/50">${b.genre}</span>${b.year ? ` · <span class="text-ink/50">${b.year}</span>` : ''}${b.pages ? ` · <span class="text-ink/50">${b.pages} p.</span>` : ''}</p></div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               ${b.rating ? `<span class="text-xs text-ochre font-bold">${'★'.repeat(b.rating)}</span>` : ''}
@@ -1248,6 +1379,14 @@
       document.getElementById('bookStatusInput').value = 'À lire';
       document.getElementById('bookRatingInput').value = '0';
       document.getElementById('bookNotesInput').value = '';
+      document.getElementById('bookYearInput').value = '';
+      document.getElementById('bookPagesInput').value = '';
+      document.getElementById('bookCategoryInput').value = '';
+      document.getElementById('bookCoverInput').value = '';
+      document.getElementById('bookDescriptionInput').value = '';
+      document.getElementById('bookCriticsInput').value = '';
+      updateCoverPreview('');
+      clearPhotoInput();
       document.getElementById('deleteBookBtn').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
@@ -1264,6 +1403,14 @@
       document.getElementById('bookStatusInput').value = b.status || 'Lu';
       document.getElementById('bookRatingInput').value = String(b.rating || 0);
       document.getElementById('bookNotesInput').value = b.notes || '';
+      document.getElementById('bookYearInput').value = b.year || '';
+      document.getElementById('bookPagesInput').value = b.pages || '';
+      document.getElementById('bookCategoryInput').value = b.category || '';
+      document.getElementById('bookCoverInput').value = b.coverUrl || '';
+      document.getElementById('bookDescriptionInput').value = b.description || '';
+      document.getElementById('bookCriticsInput').value = b.critics || '';
+      updateCoverPreview(b.coverUrl || '');
+      clearPhotoInput();
       document.getElementById('deleteBookBtn').classList.remove('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
@@ -1273,6 +1420,7 @@
       document.getElementById('bookModal').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('flex');
     }
+      clearPhotoInput();
 
     async function saveBookFromModal() {
       const title = document.getElementById('bookTitleInput').value.trim();
@@ -1289,6 +1437,12 @@
         rating: Number(document.getElementById('bookRatingInput').value),
         notes: document.getElementById('bookNotesInput').value.trim(),
         updatedAt: Date.now()
+        year: document.getElementById('bookYearInput').value.trim(),
+        pages: document.getElementById('bookPagesInput').value.trim(),
+        category: document.getElementById('bookCategoryInput').value.trim(),
+        coverUrl: document.getElementById('bookCoverInput').value.trim(),
+        description: document.getElementById('bookDescriptionInput').value.trim(),
+        critics: document.getElementById('bookCriticsInput').value.trim(),
       };
 
       if (existingId) {
@@ -1309,6 +1463,259 @@
       saveLocalBooks();
       closeBookModal();
       await deleteBookCloud(id);
+    }
+    // --- 5b. PHOTO CAPTURE & IA ENRICHMENT ---
+    function updateCoverPreview(url) {
+      const thumb = document.getElementById('bookCoverPreviewThumb');
+      if (url && url.trim()) {
+        thumb.src = url.trim();
+        thumb.classList.remove('hidden');
+      } else {
+        thumb.classList.add('hidden');
+      }
+    }
+    function handlePhotoSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1024;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          selectedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
+          document.getElementById('photoPreviewImg').src = selectedPhotoBase64;
+          document.getElementById('photoPreviewContainer').classList.remove('hidden');
+          document.getElementById('btnAnalyzePhoto').classList.remove('hidden');
+          document.getElementById('btnAnalyzePhoto').classList.add('flex');
+          document.getElementById('photoMetaInfo').textContent = `${file.name} (${Math.round(selectedPhotoBase64.length * 0.75 / 1024)} Ko)`;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function clearPhotoInput() {
+      selectedPhotoBase64 = null;
+      const input = document.getElementById('bookPhotoInput');
+      if (input) input.value = '';
+      const container = document.getElementById('photoPreviewContainer');
+      if (container) container.classList.add('hidden');
+      const btn = document.getElementById('btnAnalyzePhoto');
+      if (btn) { btn.classList.add('hidden'); btn.classList.remove('flex'); }
+    }
+    async function queryPublicSources(title, author) {
+      const info = { year: '', pages: '', category: '', coverUrl: '', description: '', critics: '' };
+      try {
+        const q = encodeURIComponent((title + ' ' + author).trim());
+        const gRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1&langRestrict=fr`);
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          if (gData.items && gData.items[0] && gData.items[0].volumeInfo) {
+            const v = gData.items[0].volumeInfo;
+            if (v.publishedDate) info.year = String(v.publishedDate).slice(0, 4);
+            if (v.pageCount) info.pages = String(v.pageCount);
+            if (v.categories && v.categories.length) info.category = v.categories.join(', ');
+            if (v.description) info.description = v.description.replace(/<[^>]+>/g, '');
+            if (v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) {
+              info.coverUrl = (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail).replace(/^http:\/\//i, 'https://');
+            }
+          }
+        }
+      } catch (err) {}
+      try {
+        const olRes = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author)}&limit=1`);
+        if (olRes.ok) {
+          const olData = await olRes.json();
+          if (olData.docs && olData.docs[0]) {
+            const doc = olData.docs[0];
+            if (!info.year && doc.first_publish_year) info.year = String(doc.first_publish_year);
+            if (!info.coverUrl && doc.cover_i) info.coverUrl = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
+            if (!info.category && doc.subject && doc.subject.length) info.category = doc.subject.slice(0, 3).join(', ');
+          }
+        }
+      } catch (err) {}
+      return info;
+    }
+    async function analyzeBookPhoto() {
+      if (!selectedPhotoBase64) return alert('Veuillez d\’abord sélectionner une photo.');
+      const workerUrl = localStorage.getItem(WORKER_KEY);
+      const badge = document.getElementById('aiScanBadge');
+      badge.textContent = 'Analyse en cours...';
+      try {
+        let extracted = null;
+        if (workerUrl) {
+          const resp = await fetch(workerUrl + '/scan-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: selectedPhotoBase64 })
+          });
+          if (resp.ok) extracted = await resp.json();
+        }
+        if (!extracted || !extracted.title) {
+          const curTitle = document.getElementById('bookTitleInput').value.trim();
+          const curAuthor = document.getElementById('bookAuthorInput').value.trim();
+          if (curTitle) extracted = await queryPublicSources(curTitle, curAuthor);
+        }
+        if (extracted) {
+          if (extracted.title) document.getElementById('bookTitleInput').value = extracted.title;
+          if (extracted.author) document.getElementById('bookAuthorInput').value = extracted.author;
+          if (extracted.year) document.getElementById('bookYearInput').value = extracted.year;
+          if (extracted.pages) document.getElementById('bookPagesInput').value = extracted.pages;
+          if (extracted.category) document.getElementById('bookCategoryInput').value = extracted.category;
+          if (extracted.coverUrl) { document.getElementById('bookCoverInput').value = extracted.coverUrl; updateCoverPreview(extracted.coverUrl); }
+          if (extracted.description) document.getElementById('bookDescriptionInput').value = extracted.description;
+          if (extracted.critics) document.getElementById('bookCriticsInput').value = extracted.critics;
+          badge.textContent = 'Analyse réussie';
+        } else {
+          badge.textContent = 'Non identifié';
+          alert('Veuillez renseigner le titre ou configurer votre Worker Cloudflare pour la reconnaissance visuelle.');
+        }
+      } catch (err) {
+        badge.textContent = 'Erreur';
+        alert('Erreur lors de l\’analyse photo : ' + err.message);
+      }
+    }
+    async function enrichBookDataAI() {
+      const title = document.getElementById('bookTitleInput').value.trim();
+      const author = document.getElementById('bookAuthorInput').value.trim();
+      if (!title) return alert('Renseignez au minimum le titre du livre.');
+      const badge = document.getElementById('aiScanBadge');
+      badge.textContent = 'Recherche...';
+      const workerUrl = localStorage.getItem(WORKER_KEY);
+      let data = null;
+      if (workerUrl) {
+        try {
+          const resp = await fetch(workerUrl + '/enrich-book', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, author })
+          });
+          if (resp.ok) data = await resp.json();
+        } catch (e) {}
+      }
+      if (!data) data = await queryPublicSources(title, author);
+      if (data) {
+        if (data.year && !document.getElementById('bookYearInput').value) document.getElementById('bookYearInput').value = data.year;
+        if (data.pages && !document.getElementById('bookPagesInput').value) document.getElementById('bookPagesInput').value = data.pages;
+        if (data.category && !document.getElementById('bookCategoryInput').value) document.getElementById('bookCategoryInput').value = data.category;
+        if (data.coverUrl && !document.getElementById('bookCoverInput').value) {
+          document.getElementById('bookCoverInput').value = data.coverUrl;
+          updateCoverPreview(data.coverUrl);
+        }
+        if (data.description && !document.getElementById('bookDescriptionInput').value) document.getElementById('bookDescriptionInput').value = data.description;
+        if (data.critics && !document.getElementById('bookCriticsInput').value) document.getElementById('bookCriticsInput').value = data.critics;
+        badge.textContent = 'Enrichi !';
+      } else {
+        badge.textContent = 'Aucune info';
+      }
+    }
+    // --- 5c. MODAL FICHE DETAILLEE ---
+    function openDetailModal(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      currentDetailBookId = id;
+      document.getElementById('detailTitle').textContent = b.title;
+      document.getElementById('detailAuthor').textContent = b.author;
+      document.getElementById('detailGenre').textContent = b.genre || 'Classique';
+      const statusEl = document.getElementById('detailStatus');
+      statusEl.textContent = b.status;
+      statusEl.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre' : 'bg-cream text-ink/70'}`;
+      document.getElementById('detailRating').textContent = b.rating ? '★'.repeat(b.rating) + ` (${b.rating}/5)` : '';
+      const metaParts = [];
+      if (b.year) metaParts.push('Publié en ' + b.year);
+      if (b.pages) metaParts.push(b.pages + ' pages');
+      if (b.category) metaParts.push(b.category);
+      document.getElementById('detailMeta').textContent = metaParts.join(' · ');
+      const coverContainer = document.getElementById('detailCoverContainer');
+      if (b.coverUrl) {
+        coverContainer.innerHTML = `<img src="${b.coverUrl}" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<div class=\"w-full h-full bg-gradient-to-br ${getCoverGradient(b.genre)} p-3 flex items-center justify-center text-paper font-serif text-2xl font-bold text-center\">${b.title.charAt(0)}</div>'" alt="${b.title}" />`;
+      } else {
+        coverContainer.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${getCoverGradient(b.genre)} p-3 flex flex-col justify-between text-paper"><span class="text-[9px] uppercase tracking-wider opacity-70">${b.genre}</span><h5 class="font-serif text-sm font-bold line-clamp-3 leading-snug">${b.title}</h5><span class="text-[9px] truncate opacity-80">${b.author}</span></div>`;
+      }
+      const descSec = document.getElementById('detailDescSection');
+      if (b.description && b.description.trim()) {
+        document.getElementById('detailDescription').textContent = b.description;
+        descSec.classList.remove('hidden');
+      } else { descSec.classList.add('hidden'); }
+      const critSec = document.getElementById('detailCriticsSection');
+      if (b.critics && b.critics.trim()) {
+        document.getElementById('detailCritics').textContent = b.critics;
+        critSec.classList.remove('hidden');
+      } else { critSec.classList.add('hidden'); }
+      const notesSec = document.getElementById('detailNotesSection');
+      if (b.notes && b.notes.trim()) {
+        document.getElementById('detailNotes').textContent = b.notes;
+        notesSec.classList.remove('hidden');
+      } else { notesSec.classList.add('hidden'); }
+      document.getElementById('bookDetailModal').classList.remove('hidden');
+      document.getElementById('bookDetailModal').classList.add('flex');
+    }
+    function closeDetailModal() {
+      document.getElementById('bookDetailModal').classList.add('hidden');
+      document.getElementById('bookDetailModal').classList.remove('flex');
+      currentDetailBookId = null;
+    }
+    function editBookFromDetail() {
+      const id = currentDetailBookId;
+      closeDetailModal();
+      if (id) openEditModal(id);
+    }
+    async function enrichCurrentDetailBookAI() {
+      if (!currentDetailBookId) return;
+      const b = books.find(x => x.id === currentDetailBookId);
+      if (!b) return;
+      const btn = document.getElementById('detailEnrichAIBtn');
+      btn.textContent = 'Enrichissement en cours...';
+      try {
+        const info = await queryPublicSources(b.title, b.author);
+        if (info.year && !b.year) b.year = info.year;
+        if (info.pages && !b.pages) b.pages = info.pages;
+        if (info.category && !b.category) b.category = info.category;
+        if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
+        if (info.description && !b.description) b.description = info.description;
+        if (info.critics && !b.critics) b.critics = info.critics;
+        b.updatedAt = Date.now();
+        saveLocalBooks();
+        await upsertBookCloud(b);
+        openDetailModal(b.id);
+        btn.innerHTML = '<span>✨</span> Actualiser les infos IA';
+      } catch (err) {
+        btn.innerHTML = '<span>✨</span> Actualiser les infos IA';
+        alert('Erreur enrichissement : ' + err.message);
+      }
+    }
+    // --- 5d. BATCH ENRICHMENT ---
+    async function enrichBatchBooks(count = 5) {
+      const toEnrich = books.filter(b => !b.coverUrl || !b.description).slice(0, count);
+      if (toEnrich.length === 0) return alert('Toutes vos fiches de livres ont déjà été enrichies !');
+      const btn = document.getElementById('batchEnrichBtn');
+      if (btn) btn.textContent = `Enrichissement (${toEnrich.length})...`;
+      let successCount = 0;
+      for (const b of toEnrich) {
+        try {
+          const info = await queryPublicSources(b.title, b.author);
+          if (info.year && !b.year) b.year = info.year;
+          if (info.pages && !b.pages) b.pages = info.pages;
+          if (info.category && !b.category) b.category = info.category;
+          if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
+          if (info.description && !b.description) b.description = info.description;
+          if (info.critics && !b.critics) b.critics = info.critics;
+          b.updatedAt = Date.now();
+          await upsertBookCloud(b);
+          successCount++;
+        } catch (e) {}
+      }
+      saveLocalBooks();
+      if (btn) btn.innerHTML = '<span>✨</span><span class="hidden md:inline">Enrichir 5 fiches (IA)</span><span class="md:hidden">Enrichir 5</span>';
+      alert(`${successCount} ouvrage(s) enrichi(s) avec succès !`);
     }
 
     // --- 6. RECOMMENDATIONS ENGINE ---
@@ -1471,6 +1878,12 @@
           if (!Array.isArray(parsed)) throw new Error('Format attendu : tableau JSON.');
           books = parsed.map((b, idx) => ({
             id: b.id || 'imp_' + Date.now() + '_' + idx,
+            year: b.year || '',
+            pages: b.pages || '',
+            category: b.category || '',
+            coverUrl: b.coverUrl || '',
+            description: b.description || '',
+            critics: b.critics || '',
             title: b.title || 'Sans titre',
             author: b.author || 'Auteur inconnu',
             genre: b.genre || 'Classique',
@@ -1500,3 +1913,5 @@
   </script>
 </body>
 </html>
+
+
