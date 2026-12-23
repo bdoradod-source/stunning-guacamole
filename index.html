@@ -165,74 +165,102 @@
 
     <!-- VIEW: RECOMMENDATIONS -->
     <section id="view-reco" class="hidden space-y-6">
-      <!-- STUDIO HEADER & AI PROMPT BAR -->
-      <div class="bg-gradient-to-br from-white via-paper to-cream/70 dark:from-[#26211d] dark:via-[#211d19] dark:to-[#1b1815] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <div class="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60">
-              <span>✨</span> Studio Littéraire IA
-            </div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations sur mesure</h2>
-            <p id="recoProfileSummary" class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Analyse de vos lectures, auteurs favoris et sous-genres en cours...</p>
+      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
+            <p id="recoProfileSummary" class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Suggestions basées sur votre bibliothèque et Gemini.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="recoWildcardBtn" type="button" onclick="toggleRecoWildcard()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-300/80 dark:border-indigo-700/70 bg-white dark:bg-[#1a1714] text-indigo-700 dark:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition flex items-center gap-1.5">
-              <span>🎲</span><span id="recoWildcardLabel">Hors zone : Standard</span>
-            </button>
-            <button id="recoRefreshBtn" type="button" onclick="generateRecommendations(true)" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl hover:opacity-90 transition flex items-center gap-1.5 shadow-sm">
-              <span>✨</span><span>Générer par IA</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            id="recoDiceBtn"
+            onclick="rollDiceSuggestion()"
+            class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0"
+          >
+            <span>🎲</span><span>Lancer le dé</span>
+          </button>
         </div>
 
-        <!-- FREE PROMPT / THEME GENERATOR -->
-        <div class="flex flex-col sm:flex-row gap-2.5">
+        <!-- 1. BARRE DE RECHERCHE IA -->
+        <form onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="flex flex-col sm:flex-row gap-2">
           <input
             type="text"
             id="recoPromptInput"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();generateRecommendations(true);}"
-            placeholder="Envie ou thème précis (ex: roman sombre et haletant, récits de mer, moins de 250 pages...)"
-            class="flex-1 bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
+            placeholder="Recherche IA : ex. roman maritime, récit court, ambiance sombre..."
+            class="flex-1 bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
           />
-          <button type="button" onclick="generateThematicSelection()" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5">
-            <span>🧭</span><span>Piste thématique</span>
+          <button
+            type="submit"
+            id="recoSearchAiBtn"
+            class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
+          >
+            <span>✨</span><span>Rechercher IA</span>
           </button>
-        </div>
+        </form>
 
-        <!-- MOOD PILLS -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="setMood('all')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink" data-mood="all">Continuité de ma bibliothèque</button>
-          <button type="button" onclick="setMood('aventure')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper" data-mood="aventure">Souffle d'aventure</button>
-          <button type="button" onclick="setMood('histoire')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper" data-mood="histoire">Fresque historique</button>
-          <button type="button" onclick="setMood('classique')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper" data-mood="classique">Classique &amp; société</button>
-          <button type="button" onclick="setMood('court')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper" data-mood="court">Format court</button>
-        </div>
+        <!-- 2. FILTRES MANUELS + NOMBRE DE SUGGESTIONS -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-ink/10 dark:border-white/10">
+          <div>
+            <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
+            <select
+              id="recoManualGenre"
+              onchange="applyManualFilters()"
+              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+            >
+              <option value="ALL">Toutes les catégories</option>
+              <option value="Roman historique">Roman historique</option>
+              <option value="Roman d'aventure">Roman d'aventure</option>
+              <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
+              <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
+              <option value="Poésie">Poésie</option>
+              <option value="Théâtre">Théâtre</option>
+              <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
+              <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
+            </select>
+          </div>
 
-        <!-- FAVORITE AUTHORS QUICK EXPLORER -->
-        <div class="pt-2 border-t border-ink/10 dark:border-white/10 flex flex-col sm:flex-row sm:items-center gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60 shrink-0">Explorer un auteur :</span>
-          <div id="recoFavoriteAuthorsBar" class="flex flex-wrap gap-1.5"></div>
+          <div>
+            <label for="recoManualMood" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Critère / Ambiance</label>
+            <select
+              id="recoManualMood"
+              onchange="applyManualFilters()"
+              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+            >
+              <option value="all">Tous critères</option>
+              <option value="aventure">Aventure</option>
+              <option value="histoire">Historique</option>
+              <option value="classique">Classique &amp; société</option>
+              <option value="court">Court (&le; 260 pages)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="recoCountSelect" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Nombre de suggestions</label>
+            <select
+              id="recoCountSelect"
+              onchange="handleRecoCountChange()"
+              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+            >
+              <option value="3">3 suggestions</option>
+              <option value="5">5 suggestions</option>
+              <option value="6" selected>6 suggestions</option>
+              <option value="8">8 suggestions</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <!-- NEXT READ PICK (HIGHLIGHTED CARD) -->
-      <div id="nextReadSpotlight" class="bg-white dark:bg-[#24201c] border border-terracotta/30 dark:border-terracotta/40 rounded-2xl p-5 shadow-sm"></div>
-
-      <!-- THEMATIC SELECTION BANNER (WHEN ACTIVE) -->
-      <div id="thematicBanner" class="hidden bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p id="thematicTitle" class="font-serif text-xl font-bold text-indigo-950 dark:text-indigo-100"></p>
-          <p id="thematicDesc" class="text-xs text-indigo-900/75 dark:text-indigo-200/75"></p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="saveThematicListToReadingList()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
-            + Tout ajouter à « À lire »
-          </button>
-          <button type="button" onclick="clearThematicSelection()" class="bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 text-xs font-semibold px-3 py-2 rounded-xl">
-            Réinitialiser
-          </button>
-        </div>
+      <!-- MESSAGE EXPLICITE LORSQU'UNE ACTUALISATION EST EN COURS -->
+      <div
+        id="recoLoadingBanner"
+        class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-indigo-900 dark:text-indigo-200 flex items-center gap-2.5 shadow-sm"
+      >
+        <span class="animate-spin inline-block">⏳</span>
+        <span id="recoLoadingText">Actualisation en cours...</span>
       </div>
+
+      <!-- NEXT READ SPOTLIGHT -->
+      <div id="nextReadSpotlight" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm"></div>
 
       <!-- RECOMMENDATIONS GRID -->
       <div id="recoList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
@@ -2377,7 +2405,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       showToast('Statut IA réinitialisé sur tous les ouvrages.', 'success');
     }
 
-    // --- 6. RECOMMENDATIONS ENGINE (AI STUDIO) ---
+    // --- 6. RECOMMENDATIONS ENGINE ---
     const CURATED_POOL = [
       { title: "L'Homme qui rit", author: "Victor Hugo", genre: "Roman d'apprentissage & société", mood: "classique", year: "1869", pages: "640", affinity: 95, synopsis: "Dans l'Angleterre du XVIIe siècle, Gwynplaine, enfant enlevé et défiguré par des comprachicos, découvre son origine aristocratique au cœur d'une société contrastée.", reason: "Prolonge la puissance dramatique de Victor Hugo et votre goût pour les fresques sociales." },
       { title: "L'Assommoir", author: "Émile Zola", genre: "Roman d'apprentissage & société", mood: "classique", year: "1877", pages: "510", affinity: 94, synopsis: "À Paris, Gervaise tente de construire une vie digne autour de sa blanchisserie avant que la misère et les drames ne rattrapent son foyer.", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
@@ -2390,71 +2418,48 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       { title: "Croc-Blanc", author: "Jack London", genre: "Roman d'aventure", mood: "aventure", year: "1906", pages: "288", affinity: 96, synopsis: "Né dans le Grand Nord sauvage, un jeune loup-chien apprend les lois brutales de la nature puis l'apprivoisement au contact des hommes.", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
       { title: "Courrier Sud", author: "Antoine de Saint-Exupéry", genre: "Roman d'aventure", mood: "aventure", year: "1929", pages: "176", affinity: 94, synopsis: "Entre Toulouse, Dakar et le désert saharien, un pilote de l'Aéropostale vit une quête intérieure marquée par l'amour et le risque.", reason: "Pour prolonger Vol de nuit et Terre des hommes dans un format ramassé." },
       { title: "Alexis ou le Traité du vain combat", author: "Marguerite Yourcenar", genre: "Roman d'apprentissage & société", mood: "classique", year: "1929", pages: "144", affinity: 92, synopsis: "Dans une longue lettre adressée à son épouse, un jeune musicien retrace avec lucidité son parcours intime et sa vérité.", reason: "Prolonge la finesse psychologique de Marguerite Yourcenar dans un récit bref." },
-      { title: "Éducation européenne", author: "Romain Gary", genre: "Récit & Témoignage", mood: "histoire", year: "1945", pages: "240", affinity: 93, synopsis: "Dans les forêts enneigées occupées pendant la Seconde Guerre mondiale, de jeunes partisans apprennent le courage et la fraternité.", reason: "Très proche de L'Armée des ombres et de l'univers de Romain Gary." }
+      { title: "Éducation européenne", author: "Romain Gary", genre: "Récit & Témoignage", mood: "histoire", year: "1945", pages: "240", affinity: 93, synopsis: "Dans les forêts enneigées occupées pendant la Seconde Guerre mondiale, de jeunes partisans apprennent le courage et la fraternité.", reason: "Très proche de L'Armée des ombres et de l'univers de Romain Gary." },
+      { title: "La Planète des singes", author: "Pierre Boulle", genre: "Imaginaire & Science-Fiction", mood: "aventure", year: "1963", pages: "256", affinity: 89, synopsis: "Un journaliste spatial échoue sur une planète où des singes dotés de parole et de science dominent des humains réduits à l'état sauvage.", reason: "Un classique de science-fiction vif et percutant." },
+      { title: "Le Rivage des Syrtes", author: "Julien Gracq", genre: "Roman historique", mood: "histoire", year: "1951", pages: "352", affinity: 91, synopsis: "Dans une province maritime en sommeil depuis trois siècles, un jeune officier franchit une limite interdite qui réveille d'anciennes tensions.", reason: "Une atmosphère contemplative et tendue proche de vos récits classiques." }
     ];
 
-    let recoWildcardMode = false;
     let recoDismissedKeys = new Set();
     let activeRecommendations = [];
-    let currentThematicSelection = null;
     let currentRecoPreviewItem = null;
+    let isRecoUpdating = false;
+
+    function getDesiredRecoCount() {
+      const sel = document.getElementById('recoCountSelect');
+      const parsed = parseInt(sel?.value || '6', 10);
+      return Number.isFinite(parsed) && parsed > 0 ? Math.min(12, Math.max(1, parsed)) : 6;
+    }
+
+    function setRecoLoading(loading, text = 'Actualisation en cours...') {
+      isRecoUpdating = Boolean(loading);
+      const banner = document.getElementById('recoLoadingBanner');
+      const label = document.getElementById('recoLoadingText');
+      const aiBtn = document.getElementById('recoSearchAiBtn');
+      const diceBtn = document.getElementById('recoDiceBtn');
+
+      if (label) label.textContent = text;
+      if (banner) banner.classList.toggle('hidden', !isRecoUpdating);
+      if (aiBtn) aiBtn.disabled = isRecoUpdating;
+      if (diceBtn) diceBtn.disabled = isRecoUpdating;
+    }
 
     function buildLibraryTasteProfile() {
-      const topRated = books
-        .filter(b => (Number(b.rating) || 0) >= 4)
-        .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0))
-        .slice(0, 8);
-
       const authorCounts = {};
       const genreCounts = {};
       books.forEach(b => {
         if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
         if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
       });
-
-      const favoriteAuthors = Object.entries(authorCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 6)
-        .map(([name, count]) => ({ name, count }));
-
-      const topGenres = Object.entries(genreCounts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 4)
-        .map(([name, count]) => ({ name, count }));
-
-      const readingBooks = books.filter(b => b.status === 'En cours' || b.status === 'À lire');
-
-      return {
-        totalBooks: books.length,
-        topRated,
-        favoriteAuthors,
-        topGenres,
-        readingBooks
-      };
+      const favoriteAuthors = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name);
+      const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
+      return { totalBooks: books.length, favoriteAuthors, topGenres };
     }
 
-    function renderRecoFavoriteAuthorsBar(profile) {
-      const bar = document.getElementById('recoFavoriteAuthorsBar');
-      if (!bar) return;
-      const authors = profile.favoriteAuthors.length > 0
-        ? profile.favoriteAuthors.map(a => a.name)
-        : ['Jean Giono', 'John Steinbeck', 'Victor Hugo', 'Marguerite Yourcenar'];
-
-      bar.innerHTML = authors.map(author => `
-        <button type="button" onclick="exploreByFavoriteAuthor('${escapeHtml(author)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white dark:bg-[#1a1714] hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-ink/80 dark:text-paper/80 border border-ink/10 dark:border-white/10 transition">
-          ${escapeHtml(author)}
-        </button>
-      `).join('');
-
-      const summaryEl = document.getElementById('recoProfileSummary');
-      if (summaryEl) {
-        const topAuthorNames = profile.favoriteAuthors.slice(0, 3).map(a => a.name).join(', ');
-        const topGenreNames = profile.topGenres.slice(0, 2).map(g => g.name).join(' & ');
-        summaryEl.textContent = `Profil basé sur ${profile.totalBooks} ouvrages · Auteurs marquants : ${topAuthorNames || 'variés'}${topGenreNames ? ' · genres dominants : ' + topGenreNames : ''}.`;
-      }
-    }
-
-    function renderNextReadSpotlight(profile) {
+    function renderNextReadSpotlight() {
       const spot = document.getElementById('nextReadSpotlight');
       if (!spot) return;
 
@@ -2463,19 +2468,14 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       const firstReco = activeRecommendations[0];
 
       if (inProgress) {
-        const totalP = parseInt(inProgress.pages, 10) || 0;
-        const readP = parseInt(inProgress.pagesRead, 10) || 0;
-        const pct = totalP > 0 && readP > 0 ? Math.min(100, Math.round((readP / totalP) * 100)) : null;
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">Lecture en cours</span>
-              <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">${escapeHtml(inProgress.title)}</h3>
-              <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">${escapeHtml(inProgress.author)} · ${escapeHtml(inProgress.genre)}${pct !== null ? ` · <strong>${pct}%</strong> (${readP}/${totalP} p.)` : ''}</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">En cours</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(inProgress.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(inProgress.author)} · ${escapeHtml(inProgress.genre)}</p>
             </div>
-            <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2.5 rounded-xl hover:opacity-90 transition shrink-0">
-              Ouvrir la fiche
-            </button>
+            <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Ouvrir</button>
           </div>
         `;
         return;
@@ -2483,15 +2483,13 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       if (toReadBook) {
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">Prochaine lecture idéale</span>
-              <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">${escapeHtml(toReadBook.title)}</h3>
-              <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">${escapeHtml(toReadBook.author)} · ${escapeHtml(toReadBook.genre)} — déjà dans votre file « À lire ».</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(toReadBook.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(toReadBook.author)} · ${escapeHtml(toReadBook.genre)}</p>
             </div>
-            <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shrink-0">
-              Consulter l'ouvrage
-            </button>
+            <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Voir la fiche</button>
           </div>
         `;
         return;
@@ -2499,15 +2497,13 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       if (firstReco) {
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1">
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">Coup de projecteur IA</span>
-              <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">${escapeHtml(firstReco.title)}</h3>
-              <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">${escapeHtml(firstReco.author)} — ${escapeHtml(firstReco.reason)}</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">Suggestion mise en avant</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(firstReco.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(firstReco.author)} — ${escapeHtml(firstReco.reason)}</p>
             </div>
-            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition shrink-0">
-              + Ajouter à « À lire »
-            </button>
+            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ À lire</button>
           </div>
         `;
       } else {
@@ -2515,59 +2511,31 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       }
     }
 
-    function toggleRecoWildcard() {
-      recoWildcardMode = !recoWildcardMode;
-      const btn = document.getElementById('recoWildcardBtn');
-      const lbl = document.getElementById('recoWildcardLabel');
-      if (lbl) lbl.textContent = recoWildcardMode ? 'Hors zone : Activé 🎲' : 'Hors zone : Standard';
-      if (btn) {
-        btn.className = recoWildcardMode
-          ? 'px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-500 bg-indigo-600 text-white transition flex items-center gap-1.5'
-          : 'px-3.5 py-2 rounded-xl text-xs font-semibold border border-indigo-300/80 dark:border-indigo-700/70 bg-white dark:bg-[#1a1714] text-indigo-700 dark:text-indigo-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 transition flex items-center gap-1.5';
-      }
-      generateRecommendations(true);
-    }
-
-    function setMood(mood) {
-      currentMood = mood;
-      document.querySelectorAll('.mood-btn').forEach(btn => {
-        const active = btn.dataset.mood === mood;
-        btn.className = active
-          ? 'mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
-          : 'mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper';
-      });
-      generateRecommendations(false);
-    }
-
-    function getCuratedFallbackRecommendations(profile) {
+    function getManualFilteredCurated(desiredCount) {
       const ownedTitles = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
-      let candidates = CURATED_POOL.filter(c => {
+      const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
+      const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
+
+      let pool = CURATED_POOL.filter(c => {
         const key = c.title.toLowerCase().trim();
-        return !ownedTitles.has(key) && !recoDismissedKeys.has(key);
+        if (ownedTitles.has(key) || recoDismissedKeys.has(key)) return false;
+        const normGenre = normalizeGenre(c.genre, c.category, c.title);
+        if (selectedGenre !== 'ALL' && normGenre !== selectedGenre) return false;
+        if (selectedMood === 'court' && (parseInt(c.pages, 10) || 999) > 260) return false;
+        if (selectedMood !== 'all' && selectedMood !== 'court' && c.mood !== selectedMood) return false;
+        return true;
       });
 
-      if (currentMood === 'court') {
-        candidates = candidates.filter(c => (parseInt(c.pages, 10) || 999) <= 260);
-      } else if (currentMood !== 'all') {
-        candidates = candidates.filter(c => c.mood === currentMood);
-      }
-
-      if (recoWildcardMode) {
-        candidates = [...candidates].sort((a, b) => (a.affinity || 90) - (b.affinity || 90));
-      }
-
-      return candidates.slice(0, 6).map((c, idx) => ({
-        _uid: 'cur_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
+      return pool.slice(0, desiredCount).map((c, idx) => ({
+        _uid: 'man_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
         title: c.title,
         author: c.author,
         genre: normalizeGenre(c.genre, c.category, c.title),
         category: c.category || c.genre,
         year: c.year || '',
         pages: c.pages || '',
-        affinity: recoWildcardMode ? Math.max(74, (c.affinity || 85) - 10) : (c.affinity || 92),
-        reason: recoWildcardMode
-          ? `Piste découverte hors habitude : ${c.reason}`
-          : c.reason,
+        affinity: c.affinity || 90,
+        reason: c.reason,
         synopsis: c.synopsis || c.reason,
         coverUrl: '',
         fromAI: false
@@ -2587,108 +2555,229 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       }
     }
 
-    async function generateRecommendations(useAI = false) {
-      const profile = buildLibraryTasteProfile();
-      renderRecoFavoriteAuthorsBar(profile);
-
+    // Lance un dé : sélectionne une suggestion surprise (avec l'IA si configurée, sinon au hasard dans le catalogue curaté)
+    async function rollDiceSuggestion() {
+      if (isRecoUpdating) return;
+      const desiredCount = getDesiredRecoCount();
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      const customPrompt = (document.getElementById('recoPromptInput')?.value || '').trim();
-      const refreshBtn = document.getElementById('recoRefreshBtn');
+      const profile = buildLibraryTasteProfile();
 
-      if (useAI && apiKey) {
-        if (refreshBtn) {
-          refreshBtn.disabled = true;
-          refreshBtn.innerHTML = '<span>⏳</span><span>Analyse IA...</span>';
-        }
-        try {
-          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
-          const favAuthorsText = profile.favoriteAuthors.map(a => `${a.name} (${a.count})`).join(', ');
-          const favGenresText = profile.topGenres.map(g => g.name).join(', ');
-          const modeInstruction = recoWildcardMode
-            ? 'Mode HORS ZONE DE CONFORT : propose des pépites surprenantes ou un peu moins attendues tout en restant littérairement pertinentes.'
-            : 'Mode CONTINUITÉ : propose des ouvrages très proches de ses goûts, auteurs et genres dominants.';
-          const moodInstruction = currentMood === 'court'
-            ? 'Privilégie des livres courts (environ 100 à 250 pages).'
-            : currentMood !== 'all'
-              ? `Ambiance souhaitée : ${currentMood}.`
-              : '';
-          const userWishInstruction = customPrompt ? `Demande spécifique du lecteur : "${customPrompt}".` : '';
-
-          const prompt = `Tu es un conseiller littéraire expert et raffiné.
-Bibliothèque du lecteur (${profile.totalBooks} livres) : auteurs principaux = ${favAuthorsText || 'variés'} ; genres = ${favGenresText || 'variés'}.
-Extrait de livres déjà possédés à NE JAMAIS RECOMMANDER : ${ownedSample}.
-${modeInstruction}
-${moodInstruction}
-${userWishInstruction}
-
-Propose 6 recommandations de livres distincts. Retourne UNIQUEMENT un JSON valide en français :
+      setRecoLoading(true, 'Actualisation en cours : lancer de dé en cours...');
+      try {
+        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
+        if (apiKey) {
+          const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
+          const randomSeed = Math.floor(Math.random() * 9000) + 1000;
+          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) (hors bibliothèque : ${ownedSample}).
+Profil indicatif : ${profile.topGenres.join(', ') || 'littérature'}.
+Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
     {
-      "title": "Titre exact",
-      "author": "Prénom Nom",
-      "year": "1951",
-      "pages": "320",
-      "genre": "Roman historique",
-      "category": "Sous-genre précis",
-      "affinity": 95,
-      "reason": "Explication personnalisée en 1 à 2 phrases reliée aux goûts du lecteur",
-      "synopsis": "Résumé captivant en 2 à 3 phrases sans divulgâchage"
+      "title": "Titre",
+      "author": "Auteur",
+      "year": "1950",
+      "pages": "260",
+      "genre": "Roman d'aventure",
+      "category": "Sous-genre",
+      "affinity": 88,
+      "reason": "Pourquoi ce tirage du dé peut plaire (1 phrase)",
+      "synopsis": "Résumé en 2 phrases"
     }
   ]
 }
 "genre" doit appartenir à : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}.`;
 
-          const aiData = await callGeminiAPI(prompt);
-          if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
-            const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
-            const filteredAI = aiData.recommendations
+          const aiRes = await callGeminiAPI(prompt);
+          if (aiRes && Array.isArray(aiRes.recommendations) && aiRes.recommendations.length > 0) {
+            const items = aiRes.recommendations
               .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
-              .slice(0, 6)
+              .slice(0, desiredCount)
               .map((r, i) => ({
-                _uid: 'ai_' + Date.now() + '_' + i,
+                _uid: 'dice_' + Date.now() + '_' + i,
                 title: r.title.trim(),
                 author: (r.author || 'Auteur inconnu').trim(),
                 year: r.year ? String(r.year).slice(0, 4) : '',
                 pages: r.pages ? String(r.pages) : '',
                 genre: normalizeGenre(r.genre, r.category, r.title),
                 category: r.category || '',
-                affinity: Math.min(99, Math.max(70, parseInt(r.affinity, 10) || 92)),
-                reason: r.reason || 'Recommandé selon votre profil de lecture.',
+                affinity: parseInt(r.affinity, 10) || 88,
+                reason: r.reason || 'Tirage surprise de votre conseiller.',
                 synopsis: r.synopsis || r.reason || '',
                 coverUrl: '',
                 fromAI: true
               }));
 
-            if (filteredAI.length > 0) {
-              activeRecommendations = filteredAI;
+            if (items.length > 0) {
+              activeRecommendations = items;
               renderRecommendationsList();
-              renderNextReadSpotlight(profile);
-              hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
-              showToast(`${activeRecommendations.length} recommandations personnalisées générées par IA.`, 'success');
+              renderNextReadSpotlight();
+              await hydrateRecommendationCovers(activeRecommendations);
+              renderRecommendationsList();
+              showToast('Nouveau lancer de dé effectué.', 'success');
               return;
             }
           }
-        } catch (err) {
-          showToast('Gemini : ' + err.message, 'error');
-        } finally {
-          if (refreshBtn) {
-            refreshBtn.disabled = false;
-            refreshBtn.innerHTML = '<span>✨</span><span>Générer par IA</span>';
-          }
         }
-      } else if (useAI && !apiKey) {
-        showToast('Ajoutez une clé Gemini dans les réglages pour des suggestions IA sur mesure.', 'info');
+
+        // Repli aléatoire local sur CURATED_POOL
+        const available = CURATED_POOL.filter(c => {
+          const k = c.title.toLowerCase().trim();
+          return !ownedSet.has(k) && !recoDismissedKeys.has(k);
+        });
+        const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, desiredCount);
+        activeRecommendations = shuffled.map((c, i) => ({
+          _uid: 'dice_loc_' + Date.now() + '_' + i,
+          title: c.title,
+          author: c.author,
+          genre: normalizeGenre(c.genre, c.category, c.title),
+          category: c.category || c.genre,
+          year: c.year || '',
+          pages: c.pages || '',
+          affinity: c.affinity || 87,
+          reason: `Tirage au dé : ${c.reason}`,
+          synopsis: c.synopsis || c.reason,
+          coverUrl: '',
+          fromAI: false
+        }));
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+        await hydrateRecommendationCovers(activeRecommendations);
+        renderRecommendationsList();
+        showToast('Nouveau lancer de dé effectué.', 'info');
+      } catch (err) {
+        showToast('Erreur lancer de dé : ' + err.message, 'error');
+      } finally {
+        setRecoLoading(false);
+      }
+    }
+
+    // Recherche dédiée via la barre de recherche IA
+    async function searchRecommendationsByAI() {
+      if (isRecoUpdating) return;
+      const query = (document.getElementById('recoPromptInput')?.value || '').trim();
+      const desiredCount = getDesiredRecoCount();
+      const manualGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
+      const manualMood = document.getElementById('recoManualMood')?.value || 'all';
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+
+      if (!apiKey) {
+        showToast('Clé Gemini non configurée : application des filtres manuels.', 'info');
+        activeRecommendations = getManualFilteredCurated(desiredCount);
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+        return;
       }
 
-      if (refreshBtn) {
-        refreshBtn.disabled = false;
-        refreshBtn.innerHTML = '<span>✨</span><span>Générer par IA</span>';
-      }
+      setRecoLoading(true, 'Actualisation en cours : recherche IA en cours...');
+      try {
+        const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
+        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
+        const genreConstraint = manualGenre !== 'ALL' ? `Catégorie imposée : "${manualGenre}".` : '';
+        const moodConstraint = manualMood !== 'all' ? `Critère/ambiance : "${manualMood}".` : '';
+        const searchText = query || 'ouvrages pertinents selon ma bibliothèque';
 
-      activeRecommendations = getCuratedFallbackRecommendations(profile);
+        const prompt = `Recherche littéraire IA pour : "${searchText}".
+Nombre de suggestions demandées : ${desiredCount}.
+${genreConstraint}
+${moodConstraint}
+Exclus ces livres déjà possédés : ${ownedSample}.
+Retourne UNIQUEMENT un JSON valide :
+{
+  "recommendations": [
+    {
+      "title": "Titre",
+      "author": "Auteur",
+      "year": "1950",
+      "pages": "300",
+      "genre": "Roman historique",
+      "category": "Sous-genre",
+      "affinity": 93,
+      "reason": "Pertinence par rapport à la recherche en 1 phrase",
+      "synopsis": "Résumé en 2 phrases"
+    }
+  ]
+}
+"genre" doit appartenir à : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}.`;
+
+        const aiData = await callGeminiAPI(prompt);
+        if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
+          const items = aiData.recommendations
+            .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
+            .slice(0, desiredCount)
+            .map((r, i) => ({
+              _uid: 'search_ai_' + Date.now() + '_' + i,
+              title: r.title.trim(),
+              author: (r.author || 'Auteur inconnu').trim(),
+              year: r.year ? String(r.year).slice(0, 4) : '',
+              pages: r.pages ? String(r.pages) : '',
+              genre: normalizeGenre(r.genre, r.category, r.title),
+              category: r.category || '',
+              affinity: parseInt(r.affinity, 10) || 92,
+              reason: r.reason || 'Correspond à votre recherche IA.',
+              synopsis: r.synopsis || r.reason || '',
+              coverUrl: '',
+              fromAI: true
+            }));
+
+          activeRecommendations = items;
+          renderRecommendationsList();
+          renderNextReadSpotlight();
+          await hydrateRecommendationCovers(activeRecommendations);
+          renderRecommendationsList();
+          showToast(`${activeRecommendations.length} suggestion(s) trouvée(s) par IA.`, 'success');
+        } else {
+          activeRecommendations = getManualFilteredCurated(desiredCount);
+          renderRecommendationsList();
+          renderNextReadSpotlight();
+          showToast('Aucune suggestion IA retournée, affichage des résultats filtrés.', 'info');
+        }
+      } catch (err) {
+        showToast('Gemini : ' + err.message, 'error');
+      } finally {
+        setRecoLoading(false);
+      }
+    }
+
+    // Filtrage manuel local sans déclencher d'appel IA conflictuel
+    function applyManualFilters() {
+      if (isRecoUpdating) return;
+      const desiredCount = getDesiredRecoCount();
+      activeRecommendations = getManualFilteredCurated(desiredCount);
       renderRecommendationsList();
-      renderNextReadSpotlight(profile);
+      renderNextReadSpotlight();
+      hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
+    }
+
+    function handleRecoCountChange() {
+      if (isRecoUpdating) return;
+      const desiredCount = getDesiredRecoCount();
+      if (activeRecommendations.length >= desiredCount) {
+        activeRecommendations = activeRecommendations.slice(0, desiredCount);
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+      } else {
+        applyManualFilters();
+      }
+    }
+
+    async function generateRecommendations(useAI = false) {
+      const profile = buildLibraryTasteProfile();
+      const summaryEl = document.getElementById('recoProfileSummary');
+      if (summaryEl) {
+        const authorsTxt = profile.favoriteAuthors.slice(0, 3).join(', ') || 'variés';
+        const genresTxt = profile.topGenres.slice(0, 2).join(' & ') || 'variés';
+        summaryEl.textContent = `${profile.totalBooks} ouvrages · Auteurs : ${authorsTxt} · Catégories : ${genresTxt}.`;
+      }
+
+      if (useAI) {
+        await searchRecommendationsByAI();
+        return;
+      }
+
+      activeRecommendations = getManualFilteredCurated(getDesiredRecoCount());
+      renderRecommendationsList();
+      renderNextReadSpotlight();
       hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
     }
 
@@ -2699,9 +2788,9 @@ Propose 6 recommandations de livres distincts. Retourne UNIQUEMENT un JSON valid
       if (!activeRecommendations || activeRecommendations.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-8 text-center space-y-3">
-            <p class="font-serif text-2xl font-bold text-ink dark:text-paper">Aucune nouvelle suggestion disponible</p>
-            <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Réinitialisez les suggestions masquées ou lancez une génération IA avec un thème.</p>
-            <button type="button" onclick="resetDismissedRecommendations()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl">Réafficher les pistes</button>
+            <p class="font-serif text-2xl font-bold text-ink dark:text-paper">Aucune suggestion pour ces critères</p>
+            <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Essayez un autre filtre, lancez le dé ou utilisez la recherche IA.</p>
+            <button type="button" onclick="resetRecoFiltersAndHidden()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl">Réinitialiser</button>
           </div>
         `;
         return;
@@ -2725,7 +2814,7 @@ Propose 6 recommandations de livres distincts. Retourne UNIQUEMENT un JSON valid
               <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                   <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 truncate">${genre}</span>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">${item.fromAI ? '✨ IA' : 'Sélection'} · ${item.affinity || 90}%</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">${item.fromAI ? '✨ IA' : 'Filtre'} · ${item.affinity || 90}%</span>
                 </div>
                 <h3 onclick="openRecoPreview('${uid}')" class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug line-clamp-2 cursor-pointer hover:text-terracotta transition">${title}</h3>
                 <p class="text-xs font-semibold text-terracotta truncate">${author}</p>
@@ -2757,7 +2846,7 @@ Propose 6 recommandations de livres distincts. Retourne UNIQUEMENT un JSON valid
       const item = activeRecommendations.find(r => r._uid === uid);
       if (!item) return;
       currentRecoPreviewItem = item;
-      document.getElementById('recoPreviewBadge').textContent = `${item.genre} · Affinité ${item.affinity || 90}%`;
+      document.getElementById('recoPreviewBadge').textContent = `${item.genre} · ${item.affinity || 90}%`;
       document.getElementById('recoPreviewTitle').textContent = item.title;
       document.getElementById('recoPreviewAuthor').textContent = item.author;
       document.getElementById('recoPreviewMeta').textContent = [item.year ? 'Publié en ' + item.year : '', item.pages ? item.pages + ' pages' : '', item.category || ''].filter(Boolean).join(' · ');
@@ -2794,163 +2883,18 @@ Propose 6 recommandations de livres distincts. Retourne UNIQUEMENT un JSON valid
       const target = activeRecommendations.find(r => r._uid === uid);
       if (target) recoDismissedKeys.add(target.title.toLowerCase().trim());
       activeRecommendations = activeRecommendations.filter(r => r._uid !== uid);
-      if (activeRecommendations.length < 3) {
-        const extra = getCuratedFallbackRecommendations(buildLibraryTasteProfile()).filter(
-          ex => !activeRecommendations.some(cur => cur.title.toLowerCase() === ex.title.toLowerCase())
-        );
-        activeRecommendations = [...activeRecommendations, ...extra].slice(0, 6);
-      }
       renderRecommendationsList();
     }
 
-    function resetDismissedRecommendations() {
+    function resetRecoFiltersAndHidden() {
       recoDismissedKeys.clear();
-      generateRecommendations(false);
-    }
-
-    async function exploreByFavoriteAuthor(authorName) {
-      const promptInput = document.getElementById('recoPromptInput');
-      if (promptInput) promptInput.value = `Œuvres majeures ou proches de ${authorName}`;
-      await generateRecommendations(true);
-    }
-
-    async function generateThematicSelection() {
-      const inputEl = document.getElementById('recoPromptInput');
-      const rawTheme = (inputEl?.value || '').trim();
-      const themeLabel = rawTheme || (currentMood !== 'all' ? currentMood : 'Grandes traversées et destins');
-      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-
-      if (!apiKey) {
-        await generateRecommendations(false);
-        const banner = document.getElementById('thematicBanner');
-        if (banner) {
-          document.getElementById('thematicTitle').textContent = `Sélection : ${themeLabel}`;
-          document.getElementById('thematicDesc').textContent = 'Ajoutez une clé Gemini dans les réglages pour générer des pistes thématiques sur mesure.';
-          banner.classList.remove('hidden');
-        }
-        return;
-      }
-
-      const refreshBtn = document.getElementById('recoRefreshBtn');
-      if (refreshBtn) {
-        refreshBtn.disabled = true;
-        refreshBtn.innerHTML = '<span>⏳</span><span>Création du thème...</span>';
-      }
-
-      try {
-        const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
-        const prompt = `Crée une piste thématique littéraire autour du thème : "${themeLabel}".
-Exclus strictement ces livres déjà possédés : ${ownedSample}.
-Retourne UNIQUEMENT un JSON valide :
-{
-  "themeTitle": "Titre poétique de la sélection",
-  "themeDescription": "Courte note éditoriale de 1 à 2 phrases",
-  "books": [
-    {
-      "title": "Titre",
-      "author": "Auteur",
-      "year": "1925",
-      "pages": "280",
-      "genre": "Roman d'aventure",
-      "category": "Sous-genre",
-      "affinity": 93,
-      "reason": "Lien avec le thème en 1 phrase",
-      "synopsis": "Résumé bref en 2 phrases"
-    }
-  ]
-}
-"genre" doit appartenir à : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}.`;
-
-        const data = await callGeminiAPI(prompt);
-        if (data && Array.isArray(data.books) && data.books.length > 0) {
-          const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
-          const list = data.books
-            .filter(b => b && b.title && !ownedSet.has(b.title.toLowerCase().trim()))
-            .slice(0, 6)
-            .map((b, i) => ({
-              _uid: 'theme_' + Date.now() + '_' + i,
-              title: b.title.trim(),
-              author: (b.author || 'Auteur inconnu').trim(),
-              year: b.year ? String(b.year).slice(0, 4) : '',
-              pages: b.pages ? String(b.pages) : '',
-              genre: normalizeGenre(b.genre, b.category, b.title),
-              category: b.category || themeLabel,
-              affinity: parseInt(b.affinity, 10) || 91,
-              reason: b.reason || `Séléctionné pour le thème « ${themeLabel} ».`,
-              synopsis: b.synopsis || b.reason || '',
-              coverUrl: '',
-              fromAI: true
-            }));
-
-          currentThematicSelection = {
-            title: data.themeTitle || `Thème : ${themeLabel}`,
-            description: data.themeDescription || `Sélection générée autour de « ${themeLabel} ».`,
-            items: list
-          };
-          activeRecommendations = list;
-
-          const banner = document.getElementById('thematicBanner');
-          if (banner) {
-            document.getElementById('thematicTitle').textContent = currentThematicSelection.title;
-            document.getElementById('thematicDesc').textContent = currentThematicSelection.description;
-            banner.classList.remove('hidden');
-          }
-          renderRecommendationsList();
-          hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
-          showToast(`Piste thématique « ${currentThematicSelection.title} » prête.`, 'success');
-        }
-      } catch (err) {
-        showToast('Gemini : ' + err.message, 'error');
-      } finally {
-        if (refreshBtn) {
-          refreshBtn.disabled = false;
-          refreshBtn.innerHTML = '<span>✨</span><span>Générer par IA</span>';
-        }
-      }
-    }
-
-    function clearThematicSelection() {
-      currentThematicSelection = null;
-      const banner = document.getElementById('thematicBanner');
-      if (banner) banner.classList.add('hidden');
-      const inputEl = document.getElementById('recoPromptInput');
-      if (inputEl) inputEl.value = '';
-      generateRecommendations(false);
-    }
-
-    async function saveThematicListToReadingList() {
-      if (!activeRecommendations || activeRecommendations.length === 0) return;
-      const addedSnapshot = [...activeRecommendations];
-      let addedCount = 0;
-      for (const item of addedSnapshot) {
-        const exists = books.some(b => (b.title || '').toLowerCase().trim() === item.title.toLowerCase().trim());
-        if (!exists) {
-          const bookObj = {
-            id: 'theme_' + Date.now() + '_' + addedCount,
-            title: item.title,
-            author: item.author,
-            genre: normalizeGenre(item.genre, item.category, item.title),
-            status: 'À lire',
-            rating: 0,
-            notes: item.reason || 'Ajouté depuis une piste thématique IA',
-            year: item.year || '',
-            pages: item.pages || '',
-            pagesRead: '',
-            category: item.category || '',
-            coverUrl: item.coverUrl || '',
-            description: item.synopsis || '',
-            critics: '',
-            aiEnriched: Boolean(item.fromAI),
-            updatedAt: Date.now() + addedCount
-          };
-          books.unshift(bookObj);
-          await upsertBookCloud(bookObj);
-          addedCount++;
-        }
-      }
-      saveLocalBooks();
-      generateRecommendations(false);
-      showToast(`${addedCount} ouvrage(s) ajouté(s) à « À lire ».`, 'success');
+      const gSel = document.getElementById('recoManualGenre');
+      const mSel = document.getElementById('recoManualMood');
+      const pInp = document.getElementById('recoPromptInput');
+      if (gSel) gSel.value = 'ALL';
+      if (mSel) mSel.value = 'all';
+      if (pInp) pInp.value = '';
+      applyManualFilters();
     }
 
     async function addRecommendedCandidateById(uid) {
@@ -2977,7 +2921,7 @@ Retourne UNIQUEMENT un JSON valide :
       books.unshift(bookObj);
       recoDismissedKeys.add(item.title.toLowerCase().trim());
       saveLocalBooks();
-      generateRecommendations(false);
+      applyManualFilters();
       await upsertBookCloud(bookObj);
       showToast(`« ${item.title} » ajouté à vos livres à lire.`, 'success');
     }
