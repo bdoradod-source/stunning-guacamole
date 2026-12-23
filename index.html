@@ -1319,10 +1319,11 @@
             .map(m => m.name.replace(/^models\//, ''));
 
           const preferredOrder = [
-            'gemini-2.5-flash',
+            'gemini-3.5-flash-lite',
             'gemini-3-flash-preview',
             'gemini-2.5-flash-lite',
             'gemini-2.0-flash',
+            'gemini-2.5-flash',
             'gemini-1.5-flash'
           ];
           for (const pref of preferredOrder) {
@@ -1342,7 +1343,7 @@
           }
         }
       } catch (e) {}
-      return 'gemini-2.0-flash';
+      return 'gemini-3.5-flash-lite';
     }
 
     async function callGeminiAPI(prompt, base64Image = null) {
