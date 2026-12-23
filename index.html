@@ -91,7 +91,7 @@
       <div class="bg-white/80 border border-ink/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper border border-ink/15 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-ink" />
-          <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit automatiquement 5 livres sans résumé ou couverture via IA" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0"><span>✨</span><span class="hidden md:inline">Enrichir 5 fiches (IA)</span><span class="md:hidden">Enrichir 5</span></button>
+          <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit automatiquement 5 livres non enrichis via IA" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-xs transition flex items-center gap-1.5 shrink-0"><span>✨</span><span class="hidden md:inline" id="batchEnrichBtnTextDesk">Enrichir 5 fiches (IA)</span><span class="md:hidden" id="batchEnrichBtnTextMob">Enrichir 5</span></button>
           <div class="flex gap-2">
             <select id="genreFilter" onchange="renderBooks()" class="bg-paper border border-ink/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
               <option value="ALL">Tous les genres</option>
@@ -303,6 +303,7 @@
               <span id="detailGenre" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream text-ink/80"></span>
               <span id="detailStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
               <span id="detailRating" class="text-xs text-amber-500 font-bold"></span>
+              <span id="detailAiStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
             </div>
             <h3 id="detailTitle" class="font-serif text-2xl sm:text-3xl font-bold leading-tight text-ink"></h3>
             <p id="detailAuthor" class="text-base font-semibold text-terracotta mt-0.5"></p>
@@ -998,6 +999,8 @@
     const WORKER_KEY = 'ma_bibliotheque_worker_url';
     let selectedPhotoBase64 = null;
     let currentDetailBookId = null;
+    let modalUsedAI = false;
+    function isBookEnriched(b) { return Boolean(b && b.aiEnriched); }
 
     let books = [];
     let currentStatusFilter = 'ALL';
@@ -1058,6 +1061,8 @@
         coverUrl: b.coverUrl || '',
         description: b.description || '',
         critics: b.critics || '',
+        updatedAt: Date.now() - idx * 1000
+        aiEnriched: Boolean(b.aiEnriched),
         updatedAt: Date.now() - idx * 1000
       }));
     }
@@ -1323,6 +1328,11 @@
       const list = getFilteredBooks();
       const container = document.getElementById('booksContainer');
       document.getElementById('headerCount').textContent = list.length + ' / ' + books.length + ' ouvrages affichés';
+      const remainingToEnrich = books.filter(b => !isBookEnriched(b)).length;
+      const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
+      const mobBtnText = document.getElementById('batchEnrichBtnTextMob');
+      if (deskBtnText) deskBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 fiches (${remainingToEnrich} restants)` : 'Tous enrichis (IA)';
+      if (mobBtnText) mobBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 (${remainingToEnrich})` : 'Enrichis';
 
       if (list.length === 0) {
         container.className = 'bg-white border border-ink/10 rounded-2xl p-10 text-center text-ink/60';
@@ -1346,9 +1356,9 @@
                 <span class="truncate font-medium">${b.author}</span>${b.year ? `<span class="text-[10px] opacity-75 shrink-0 ml-1">${b.year}</span>` : ''}
               </div>
             </div>
-            <div class="mt-2 px-0.5 flex items-center justify-between">
+            <div class="mt-2 px-0.5 flex items-center justify-between gap-1">
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre' : 'bg-cream text-ink/70'}">${b.status}</span>
-            </div>
+              ${isBookEnriched(b) ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70">✨ IA</span>' : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-ink/5 text-ink/45">Non enrichi</span>'}
           </div>
         `).join('');
       } else {
@@ -1362,6 +1372,7 @@
             <div class="flex items-center gap-2 shrink-0">
               ${b.rating ? `<span class="text-xs text-ochre font-bold">${'★'.repeat(b.rating)}</span>` : ''}
               <span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : 'bg-cream text-ink/70'}">${b.status}</span>
+              ${isBookEnriched(b) ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70">✨ IA</span>' : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-ink/5 text-ink/45">Non enrichi</span>'}
             </div>
           </div>
         `).join('');
@@ -1386,6 +1397,7 @@
       document.getElementById('bookCriticsInput').value = '';
       updateCoverPreview('');
       clearPhotoInput();
+      modalUsedAI = false;
       document.getElementById('deleteBookBtn').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
@@ -1412,6 +1424,7 @@
       document.getElementById('bookCriticsInput').value = b.critics || '';
       updateCoverPreview(b.coverUrl || '');
       clearPhotoInput();
+      modalUsedAI = isBookEnriched(b);
       document.getElementById('deleteBookBtn').classList.remove('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
@@ -1428,6 +1441,7 @@
       const title = document.getElementById('bookTitleInput').value.trim();
       const author = document.getElementById('bookAuthorInput').value.trim();
       if (!title || !author) return alert('Veuillez renseigner le titre et l’auteur.');
+      const existingBook = existingId ? books.find(x => x.id === existingId) : null;
 
       const existingId = document.getElementById('editBookId').value;
       const bookObj = {
@@ -1445,6 +1459,7 @@
         coverUrl: document.getElementById('bookCoverInput').value.trim(),
         description: document.getElementById('bookDescriptionInput').value.trim(),
         critics: document.getElementById('bookCriticsInput').value.trim(),
+        aiEnriched: modalUsedAI || (existingBook ? isBookEnriched(existingBook) : false),
       };
 
       if (existingId) {
@@ -1576,6 +1591,7 @@
           if (extracted.description) document.getElementById('bookDescriptionInput').value = extracted.description;
           if (extracted.critics) document.getElementById('bookCriticsInput').value = extracted.critics;
           badge.textContent = 'Analyse réussie';
+          modalUsedAI = true;
         } else {
           badge.textContent = 'Non identifié';
           alert('Veuillez renseigner le titre ou configurer votre Worker Cloudflare pour la reconnaissance visuelle.');
@@ -1615,6 +1631,7 @@
         if (data.description && !document.getElementById('bookDescriptionInput').value) document.getElementById('bookDescriptionInput').value = data.description;
         if (data.critics && !document.getElementById('bookCriticsInput').value) document.getElementById('bookCriticsInput').value = data.critics;
         badge.textContent = 'Enrichi !';
+        modalUsedAI = true;
       } else {
         badge.textContent = 'Aucune info';
       }
@@ -1631,6 +1648,16 @@
       statusEl.textContent = b.status;
       statusEl.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre' : 'bg-cream text-ink/70'}`;
       document.getElementById('detailRating').textContent = b.rating ? '★'.repeat(b.rating) + ` (${b.rating}/5)` : '';
+      const aiStatusEl = document.getElementById('detailAiStatus');
+      if (aiStatusEl) {
+        if (isBookEnriched(b)) {
+          aiStatusEl.textContent = '✨ Enrichi par IA';
+          aiStatusEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200/70';
+        } else {
+          aiStatusEl.textContent = 'Non enrichi par IA';
+          aiStatusEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-ink/5 text-ink/50';
+        }
+      }
       const metaParts = [];
       if (b.year) metaParts.push('Publié en ' + b.year);
       if (b.pages) metaParts.push(b.pages + ' pages');
@@ -1684,6 +1711,7 @@
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description && !b.description) b.description = info.description;
         if (info.critics && !b.critics) b.critics = info.critics;
+        b.aiEnriched = true;
         b.updatedAt = Date.now();
         saveLocalBooks();
         await upsertBookCloud(b);
@@ -1696,9 +1724,13 @@
     }
     // --- 5d. BATCH ENRICHMENT ---
     async function enrichBatchBooks(count = 5) {
-      const toEnrich = books.filter(b => !b.coverUrl || !b.description).slice(0, count);
-      if (toEnrich.length === 0) return alert('Toutes vos fiches de livres ont déjà été enrichies !');
+      const toEnrich = books.filter(b => !isBookEnriched(b)).slice(0, count);
+      if (toEnrich.length === 0) return alert('Tous vos livres ont déjà été enrichis par IA !');
       const btn = document.getElementById('batchEnrichBtn');
+      const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
+      const mobBtnText = document.getElementById('batchEnrichBtnTextMob');
+      if (deskBtnText) deskBtnText.textContent = `Enrichissement (${toEnrich.length})...`;
+      if (mobBtnText) mobBtnText.textContent = `Enrichissement (${toEnrich.length})...`;
       if (btn) btn.textContent = `Enrichissement (${toEnrich.length})...`;
       let successCount = 0;
       for (const b of toEnrich) {
@@ -1710,13 +1742,14 @@
           if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
           if (info.description && !b.description) b.description = info.description;
           if (info.critics && !b.critics) b.critics = info.critics;
+          b.aiEnriched = true;
           b.updatedAt = Date.now();
           await upsertBookCloud(b);
           successCount++;
         } catch (e) {}
       }
       saveLocalBooks();
-      if (btn) btn.innerHTML = '<span>✨</span><span class="hidden md:inline">Enrichir 5 fiches (IA)</span><span class="md:hidden">Enrichir 5</span>';
+      renderBooks();
       alert(`${successCount} ouvrage(s) enrichi(s) avec succès !`);
     }
 
@@ -1886,6 +1919,7 @@
             coverUrl: b.coverUrl || '',
             description: b.description || '',
             critics: b.critics || '',
+            aiEnriched: Boolean(b.aiEnriched),
             title: b.title || 'Sans titre',
             author: b.author || 'Auteur inconnu',
             genre: b.genre || 'Classique',
