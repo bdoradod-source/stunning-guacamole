@@ -1052,8 +1052,6 @@
         status: b.status || 'Lu',
         rating: 0,
         notes: '',
-        updatedAt: Date.now() - idx * 1000
-        notes: '',
         year: b.year || '',
         pages: b.pages || '',
         category: b.category || '',
@@ -1061,6 +1059,7 @@
         description: b.description || '',
         critics: b.critics || '',
         updatedAt: Date.now() - idx * 1000
+      }));
     }
 
     function saveLocalBooks() {
@@ -1420,7 +1419,6 @@
       document.getElementById('bookModal').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('flex');
     }
-      clearPhotoInput();
 
     async function saveBookFromModal() {
       const title = document.getElementById('bookTitleInput').value.trim();
@@ -1436,7 +1434,7 @@
         status: document.getElementById('bookStatusInput').value,
         rating: Number(document.getElementById('bookRatingInput').value),
         notes: document.getElementById('bookNotesInput').value.trim(),
-        updatedAt: Date.now()
+        updatedAt: Date.now(),
         year: document.getElementById('bookYearInput').value.trim(),
         pages: document.getElementById('bookPagesInput').value.trim(),
         category: document.getElementById('bookCategoryInput').value.trim(),
