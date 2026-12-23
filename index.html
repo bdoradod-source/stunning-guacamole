@@ -285,23 +285,14 @@
           <div>
             <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Genre</label>
             <select id="bookGenreInput" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-sm text-ink dark:text-paper">
-              <option value="Classique">Classique</option>
-              <option value="Roman">Roman</option>
               <option value="Roman historique">Roman historique</option>
-              <option value="Aventure">Aventure</option>
-              <option value="Science-Fiction">Science-Fiction</option>
-              <option value="Fantastique">Fantastique</option>
-              <option value="Théâtre">Théâtre</option>
+              <option value="Roman d'aventure">Roman d'aventure</option>
+              <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
+              <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
               <option value="Poésie">Poésie</option>
-              <option value="Poésie / Classique">Poésie / Classique</option>
-              <option value="Histoire">Histoire</option>
-              <option value="Biographie / Roman">Biographie / Roman</option>
-              <option value="Autobiographie">Autobiographie</option>
-              <option value="Témoignage / Histoire">Témoignage / Histoire</option>
-              <option value="Culture / Voyage">Culture / Voyage</option>
-              <option value="Récit de voyage">Récit de voyage</option>
-              <option value="Histoire / Architecture">Histoire / Architecture</option>
-              <option value="Religion / Histoire">Religion / Histoire</option>
+              <option value="Théâtre">Théâtre</option>
+              <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
+              <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
             </select>
           </div>
           <div>
@@ -610,11 +601,79 @@
     ];
 
     const VALID_GENRES = [
-      "Classique", "Roman", "Roman historique", "Aventure", "Science-Fiction",
-      "Fantastique", "Théâtre", "Poésie", "Poésie / Classique", "Histoire",
-      "Biographie / Roman", "Autobiographie", "Témoignage / Histoire",
-      "Culture / Voyage", "Récit de voyage", "Histoire / Architecture", "Religion / Histoire"
+      "Roman historique",
+      "Roman d'aventure",
+      "Roman d'apprentissage & société",
+      "Imaginaire & Science-Fiction",
+      "Poésie",
+      "Théâtre",
+      "Essai & Histoire",
+      "Récit & Témoignage"
     ];
+
+    const GENRE_MIGRATION_MAP = {
+      "Roman historique": "Roman historique",
+      "Aventure": "Roman d'aventure",
+      "Roman d'aventure": "Roman d'aventure",
+      "Science-Fiction": "Imaginaire & Science-Fiction",
+      "Fantastique": "Imaginaire & Science-Fiction",
+      "Imaginaire & Science-Fiction": "Imaginaire & Science-Fiction",
+      "Classique": "Roman d'apprentissage & société",
+      "Roman": "Roman d'apprentissage & société",
+      "Roman d'apprentissage & société": "Roman d'apprentissage & société",
+      "Théâtre": "Théâtre",
+      "Poésie": "Poésie",
+      "Poésie / Classique": "Poésie",
+      "Histoire": "Essai & Histoire",
+      "Histoire / Architecture": "Essai & Histoire",
+      "Religion / Histoire": "Essai & Histoire",
+      "Essai & Histoire": "Essai & Histoire",
+      "Biographie / Roman": "Récit & Témoignage",
+      "Autobiographie": "Récit & Témoignage",
+      "Témoignage / Histoire": "Récit & Témoignage",
+      "Culture / Voyage": "Récit & Témoignage",
+      "Récit de voyage": "Récit & Témoignage",
+      "Récit & Témoignage": "Récit & Témoignage"
+    };
+
+    const NOVEL_SUBCATEGORY_KEYWORDS = {
+      "Roman historique": ["historique", "pharaon", "peste", "margot", "hadrien", "œuvre au noir", "oeuvre au noir", "dieux ont soif", "rouge brésil", "temps sauvages", "fête au bouc", "armée des ombres"],
+      "Roman d'aventure": ["aventure", "enlevé", "loup des mers", "appel de la forêt", "île au trésor", "club du suicide", "vingt mille lieues", "livre de la jungle", "trois mousquetaires", "monte-cristo", "robinson crusoé", "cavaliers", "lion", "croc-blanc", "courrier sud"],
+      "Imaginaire & Science-Fiction": ["science-fiction", "fantastique", "1984", "extraordinaires", "magicien d'oz", "jekyll", "hyde"]
+    };
+
+    function normalizeGenre(rawGenre, rawCategory = '', title = '') {
+      const g = String(rawGenre || '').trim();
+      const catLow = String(rawCategory || '').toLowerCase();
+      const titleLow = String(title || '').toLowerCase();
+      const combinedNovelText = `${catLow} ${titleLow}`;
+
+      if (VALID_GENRES.includes(g) && g !== "Roman d'apprentissage & société") return g;
+      if (GENRE_MIGRATION_MAP[g] && GENRE_MIGRATION_MAP[g] !== "Roman d'apprentissage & société") {
+        return GENRE_MIGRATION_MAP[g];
+      }
+
+      const low = g.toLowerCase();
+      if (low.includes('poés') || low.includes('poes') || low.includes('fable')) return 'Poésie';
+      if (low.includes('théâtr') || low.includes('theatr')) return 'Théâtre';
+      if (low.includes('hist') || low.includes('essai') || low.includes('architect') || low.includes('religion')) return 'Essai & Histoire';
+      if (low.includes('voyage') || low.includes('biograph') || low.includes('autobiograph') || low.includes('témoign') || low.includes('temoign') || low.includes('récit') || low.includes('recit')) return 'Récit & Témoignage';
+
+      if (g === 'Roman' || g === 'Classique' || g === "Roman d'apprentissage & société" || !g) {
+        if (NOVEL_SUBCATEGORY_KEYWORDS["Roman historique"].some(k => combinedNovelText.includes(k))) {
+          return "Roman historique";
+        }
+        if (NOVEL_SUBCATEGORY_KEYWORDS["Imaginaire & Science-Fiction"].some(k => combinedNovelText.includes(k))) {
+          return "Imaginaire & Science-Fiction";
+        }
+        if (NOVEL_SUBCATEGORY_KEYWORDS["Roman d'aventure"].some(k => combinedNovelText.includes(k))) {
+          return "Roman d'aventure";
+        }
+        return "Roman d'apprentissage & société";
+      }
+
+      return "Roman d'apprentissage & société";
+    }
 
     const STORAGE_KEY = 'ma_bibliotheque_books_v2';
     const FB_CONFIG_KEY = 'ma_bibliotheque_firebase_config';
@@ -704,7 +763,11 @@
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
-          books = JSON.parse(saved);
+          const parsedSaved = JSON.parse(saved);
+          books = Array.isArray(parsedSaved)
+            ? parsedSaved.map(b => ({ ...b, genre: normalizeGenre(b.genre, b.category, b.title) }))
+            : buildInitialBooks();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
         } catch (e) {
           books = buildInitialBooks();
         }
@@ -741,7 +804,7 @@
         id: 'init_' + (idx + 1) + '_' + b.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
         title: b.title,
         author: b.author,
-        genre: b.genre || 'Classique',
+        genre: normalizeGenre(b.genre, b.category, b.title),
         status: b.status || 'Lu',
         rating: 0,
         notes: '',
@@ -958,16 +1021,14 @@
 
     // --- 4. CATALOG RENDERING & FILTERS ---
     const GENRE_COLORS = {
-      'Classique': 'from-[#2c353d] to-[#1a2026]',
-      'Roman': 'from-[#8c4332] to-[#5e291d]',
-      'Roman historique': 'from-[#6b4c35] to-[#422d1e]',
-      'Aventure': 'from-[#355c4a] to-[#1f382c]',
-      'Science-Fiction': 'from-[#2b4560] to-[#182738]',
-      'Fantastique': 'from-[#4d365c] to-[#2d1e36]',
-      'Théâtre': 'from-[#7d3646] to-[#4a1e28]',
-      'Poésie': 'from-[#5c4a66] to-[#362a3d]',
-      'Poésie / Classique': 'from-[#5c4a66] to-[#2c353d]',
-      'Histoire': 'from-[#6e5636] to-[#42321e]',
+      'Roman historique': 'from-[#6b4c35] to-[#3b2719]',
+      "Roman d'aventure": 'from-[#8c4332] to-[#4a2016]',
+      "Roman d'apprentissage & société": 'from-[#7a5438] to-[#3d291b]',
+      'Imaginaire & Science-Fiction': 'from-[#2b4560] to-[#152230]',
+      'Poésie': 'from-[#5c4a66] to-[#2f2438]',
+      'Théâtre': 'from-[#7d3646] to-[#421923]',
+      'Essai & Histoire': 'from-[#2c353d] to-[#181e24]',
+      'Récit & Témoignage': 'from-[#355c4a] to-[#1c3328]'
     };
 
     function getCoverGradient(genre) {
@@ -2043,7 +2104,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         }
         if (info.year) b.year = info.year;
         if (info.pages) b.pages = info.pages;
-        if (info.genre && !b.genre) b.genre = info.genre;
+        if (info.genre) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
         if (info.category) b.category = info.category;
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description) b.description = info.description;
@@ -2133,18 +2194,18 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
     // --- 6. RECOMMENDATIONS ENGINE ---
     const CURATED_POOL = [
-      { title: "L'Homme qui rit", author: "Victor Hugo", genre: "Classique", mood: "classique", reason: "Prolonge Les Misérables et Notre-Dame de Paris avec la même puissance dramatique." },
-      { title: "L'Assommoir", author: "Émile Zola", genre: "Classique", mood: "classique", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
-      { title: "Le Lion", author: "Joseph Kessel", genre: "Aventure", mood: "aventure", reason: "Un chef-d'œuvre d'humanité et de grands espaces après Les Cavaliers." },
-      { title: "Cent ans de solitude", author: "Gabriel García Márquez", genre: "Classique", mood: "classique", reason: "Incontournable après Chronique d'une mort annoncée et Mario Vargas Llosa." },
-      { title: "Des souris et des hommes", author: "John Steinbeck", genre: "Classique", mood: "classique", reason: "Complète idéalement votre belle série Steinbeck (Les Raisins de la colère, À l'est d'Éden)." },
+      { title: "L'Homme qui rit", author: "Victor Hugo", genre: "Roman d'apprentissage & société", mood: "classique", reason: "Prolonge Les Misérables et Notre-Dame de Paris avec la même puissance dramatique." },
+      { title: "L'Assommoir", author: "Émile Zola", genre: "Roman d'apprentissage & société", mood: "classique", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
+      { title: "Le Lion", author: "Joseph Kessel", genre: "Roman d'aventure", mood: "aventure", reason: "Un chef-d'œuvre d'humanité et de grands espaces après Les Cavaliers." },
+      { title: "Cent ans de solitude", author: "Gabriel García Márquez", genre: "Roman historique", mood: "classique", reason: "Incontournable après Chronique d'une mort annoncée et Mario Vargas Llosa." },
+      { title: "Des souris et des hommes", author: "John Steinbeck", genre: "Roman d'apprentissage & société", mood: "classique", reason: "Complète idéalement votre belle série Steinbeck (Les Raisins de la colère, À l'est d'Éden)." },
       { title: "Le Hussard sur le toit", author: "Jean Giono", genre: "Roman historique", mood: "histoire", reason: "Retrouve le souffle provençal du Chant du monde dans une grande fresque historique." },
       { title: "Les Rois maudits (Tome 1)", author: "Maurice Druon", genre: "Roman historique", mood: "histoire", reason: "Si vous appréciez Alexandre Dumas (La Reine Margot) et l'histoire de France." },
       { title: "La Maison aux esprits", author: "Isabel Allende", genre: "Roman historique", mood: "histoire", reason: "Une saga familiale sud-américaine dans la veine de Vargas Llosa." },
-      { title: "Croc-Blanc", author: "Jack London", genre: "Aventure", mood: "aventure", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
-      { title: "Courrier Sud", author: "Antoine de Saint-Exupéry", genre: "Classique", mood: "aventure", reason: "Pour compléter Vol de nuit et Terre des hommes." },
-      { title: "Alexis ou le Traité du vain combat", author: "Marguerite Yourcenar", genre: "Classique", mood: "classique", reason: "Prolonge la finesse psychologique de Mémoires d'Hadrien et L'Œuvre au Noir." },
-      { title: "Éducation européenne", author: "Romain Gary", genre: "Roman historique", mood: "histoire", reason: "Le premier roman de Romain Gary, très proche de L'Armée des ombres de Kessel." }
+      { title: "Croc-Blanc", author: "Jack London", genre: "Roman d'aventure", mood: "aventure", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
+      { title: "Courrier Sud", author: "Antoine de Saint-Exupéry", genre: "Roman d'aventure", mood: "aventure", reason: "Pour compléter Vol de nuit et Terre des hommes." },
+      { title: "Alexis ou le Traité du vain combat", author: "Marguerite Yourcenar", genre: "Roman d'apprentissage & société", mood: "classique", reason: "Prolonge la finesse psychologique de Mémoires d'Hadrien et L'Œuvre au Noir." },
+      { title: "Éducation européenne", author: "Romain Gary", genre: "Récit & Témoignage", mood: "histoire", reason: "Le premier roman de Romain Gary, très proche de L'Armée des ombres de Kessel." }
     ];
 
     function setMood(mood) {
@@ -2339,7 +2400,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
             aiEnriched: Boolean(b.aiEnriched),
             title: b.title || 'Sans titre',
             author: b.author || 'Auteur inconnu',
-            genre: b.genre || 'Classique',
+            genre: normalizeGenre(b.genre, b.category, b.title),
             status: b.status || 'Lu',
             rating: Number(b.rating || 0),
             notes: b.notes || '',
