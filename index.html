@@ -1389,9 +1389,9 @@
       document.getElementById('deleteBookBtn').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
+      const mc = document.querySelector('#bookModal > div');
+      if (mc) mc.scrollTop = 0;
     }
-      const modalContainer = document.querySelector('#bookModal > div');
-      if (modalContainer) modalContainer.scrollTop = 0;
 
     function openEditModal(id) {
       const b = books.find(x => x.id === id);
@@ -1415,9 +1415,9 @@
       document.getElementById('deleteBookBtn').classList.remove('hidden');
       document.getElementById('bookModal').classList.remove('hidden');
       document.getElementById('bookModal').classList.add('flex');
+      const mc = document.querySelector('#bookModal > div');
+      if (mc) mc.scrollTop = 0;
     }
-      const modalContainer = document.querySelector('#bookModal > div');
-      if (modalContainer) modalContainer.scrollTop = 0;
 
     function closeBookModal() {
       document.getElementById('bookModal').classList.add('hidden');
