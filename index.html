@@ -1061,7 +1061,6 @@
         coverUrl: b.coverUrl || '',
         description: b.description || '',
         critics: b.critics || '',
-        updatedAt: Date.now() - idx * 1000
         aiEnriched: Boolean(b.aiEnriched),
         updatedAt: Date.now() - idx * 1000
       }));
@@ -1441,9 +1440,9 @@
       const title = document.getElementById('bookTitleInput').value.trim();
       const author = document.getElementById('bookAuthorInput').value.trim();
       if (!title || !author) return alert('Veuillez renseigner le titre et l’auteur.');
-      const existingBook = existingId ? books.find(x => x.id === existingId) : null;
-
       const existingId = document.getElementById('editBookId').value;
+
+      const existingBook = existingId ? books.find(x => x.id === existingId) : null;
       const bookObj = {
         id: existingId || 'book_' + Date.now(),
         title,
