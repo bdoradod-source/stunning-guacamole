@@ -945,11 +945,20 @@
           return;
         }
         const cloudBooks = [];
-        snapshot.forEach(doc => cloudBooks.push({ id: doc.id, ...doc.data() }));
+        let needsCloudGenreMigration = false;
+        snapshot.forEach(doc => {
+          const raw = { id: doc.id, ...doc.data() };
+          const normalized = normalizeGenre(raw.genre, raw.category, raw.title);
+          if (raw.genre !== normalized) needsCloudGenreMigration = true;
+          cloudBooks.push({ ...raw, genre: normalized });
+        });
         if (cloudBooks.length > 0) {
           books = cloudBooks;
           saveLocalBooks();
           generateRecommendations();
+          if (needsCloudGenreMigration) {
+            await syncLocalToFirestore().catch(() => {});
+          }
         }
       });
     }
@@ -1200,16 +1209,108 @@
         `;
         }).join('');
       } else {
-        container.className = 'bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl divide-y divide-ink/10 dark:divide-white/10 overflow-hidden shadow-sm';
-        container.innerHTML = list.map(b => {
+        const sortMode = document.getElementById('sortFilter').value;
+
+        const stripDiacritics = (str) => String(str || '')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim();
+
+        const extractLastNameInitial = (authorStr) => {
+          const primary = String(authorStr || '').split('&')[0].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+          if (!primary) return '#';
+          const tokens = primary.split(' ').filter(Boolean);
+          if (tokens.length === 1) {
+            const c = stripDiacritics(tokens[0]).charAt(0).toUpperCase();
+            return /[A-Z]/.test(c) ? c : '#';
+          }
+          const particles = new Set(['de', 'du', 'des', 'del', 'della', 'di', 'da', 'van', 'von', 'le', 'la', 'les']);
+          let idx = tokens.length - 1;
+          while (idx > 1 && particles.has(tokens[idx - 1].toLowerCase())) {
+            idx--;
+          }
+          const lastName = tokens.slice(idx).join(' ').replace(/^(?:d'|l'|d’|l’)/i, '').trim();
+          const c = stripDiacritics(lastName || primary).charAt(0).toUpperCase();
+          return /[A-Z]/.test(c) ? c : '#';
+        };
+
+        const extractTitleInitial = (titleStr) => {
+          const cleaned = stripDiacritics(titleStr).replace(/^[^a-zA-Z0-9]+/, '');
+          const c = cleaned.charAt(0).toUpperCase();
+          return /[A-Z]/.test(c) ? c : '#';
+        };
+
+        const extractYearGroup = (yearVal) => {
+          const m = String(yearVal || '').match(/-?\d{1,4}/);
+          return m ? m[0] : 'Année inconnue';
+        };
+
+        const extractMonthYearGroup = (ts) => {
+          const date = new Date(Number(ts) || Date.now());
+          if (Number.isNaN(date.getTime())) return 'Date inconnue';
+          const formatted = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+          return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        };
+
+        const extractRatingGroup = (ratingVal) => {
+          const num = Number(ratingVal);
+          if (!Number.isFinite(num) || num <= 0) return 'Non noté';
+          const rounded = Math.min(5, Math.max(1, Math.round(num)));
+          return `${rounded} / 5 (${'★'.repeat(rounded)})`;
+        };
+
+        const extractPagesBucketGroup = (pagesVal) => {
+          const pages = parseInt(pagesVal, 10);
+          if (!Number.isFinite(pages) || pages <= 0) return 'Pages inconnues';
+          const start = Math.floor((pages - 1) / 50) * 50 + 1;
+          const end = start + 49;
+          return `${start} – ${end} pages`;
+        };
+
+        const getListGroupLabel = (book) => {
+          if (sortMode === 'author' || sortMode === 'author_desc') {
+            return extractLastNameInitial(book.author);
+          }
+          if (sortMode === 'title' || sortMode === 'title_desc') {
+            return extractTitleInitial(book.title);
+          }
+          if (sortMode === 'year' || sortMode === 'year_desc') {
+            return extractYearGroup(book.year);
+          }
+          if (sortMode === 'rating') {
+            return extractRatingGroup(book.rating);
+          }
+          if (sortMode === 'pages') {
+            return extractPagesBucketGroup(book.pages);
+          }
+          return extractMonthYearGroup(book.updatedAt);
+        };
+
+        container.className = 'bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm';
+        let prevGroup = null;
+
+        container.innerHTML = list.map((b, index) => {
+          const groupLabel = getListGroupLabel(b);
+          const showSeparator = groupLabel !== prevGroup;
+          prevGroup = groupLabel;
+
           const safeId = escapeHtml(b.id);
           const safeTitle = escapeHtml(b.title);
           const safeAuthor = escapeHtml(b.author);
           const safeGenre = escapeHtml(b.genre);
           const safeCover = escapeHtml(b.coverUrl);
           const initial = escapeHtml((b.title || '?').charAt(0));
+
+          const separatorHtml = showSeparator ? `
+            <div class="${index > 0 ? 'border-t border-ink/15 dark:border-white/15' : ''} bg-cream/75 dark:bg-[#1c1916] px-3.5 py-1.5 flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">${escapeHtml(groupLabel)}</span>
+              <span class="h-px flex-1 ml-3 bg-ink/10 dark:bg-white/10"></span>
+            </div>
+          ` : '';
+
           return `
-          <div onclick="openDetailModal('${safeId}')" class="p-3.5 hover:bg-paper dark:hover:bg-white/5 cursor-pointer flex items-center justify-between gap-3">
+          ${separatorHtml}
+          <div onclick="openDetailModal('${safeId}')" class="${!showSeparator && index > 0 ? 'border-t border-ink/10 dark:border-white/10' : ''} p-3.5 hover:bg-paper dark:hover:bg-white/5 cursor-pointer flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
               ${safeCover ? `<img src="${safeCover}" class="w-10 h-14 object-cover rounded-md shadow-sm shrink-0" onerror="this.remove()" alt="" />` : `<div class="w-10 h-14 rounded-md bg-gradient-to-br ${getCoverGradient(b.genre)} text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm shrink-0">${initial}</div>`}
               <div class="min-w-0">
@@ -2150,7 +2251,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
             if (hasEnrichmentPayload(info)) {
               if (info.year) b.year = info.year;
               if (info.pages) b.pages = info.pages;
-              if (info.genre && (refreshMode || !b.genre)) b.genre = info.genre;
+              if (info.genre && (refreshMode || !b.genre)) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
               if (info.category) b.category = info.category;
               if (info.coverUrl && (refreshMode || !b.coverUrl)) b.coverUrl = info.coverUrl;
               if (info.description) b.description = info.description;
