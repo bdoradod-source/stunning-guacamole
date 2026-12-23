@@ -1687,6 +1687,28 @@
       currentDetailBookId = null;
     }
 
+    document.addEventListener('DOMContentLoaded', () => {
+      const backdropHandlers = [
+        { id: 'bookDetailModal', closeFn: closeDetailModal },
+        { id: 'bookModal', closeFn: closeBookModal },
+        { id: 'accountModal', closeFn: closeAccountModal }
+      ];
+      backdropHandlers.forEach(({ id, closeFn }) => {
+        const modalEl = document.getElementById(id);
+        if (!modalEl) return;
+        let mouseDownOnBackdrop = false;
+        modalEl.addEventListener('mousedown', (e) => {
+          mouseDownOnBackdrop = (e.target === modalEl);
+        });
+        modalEl.addEventListener('mouseup', (e) => {
+          if (mouseDownOnBackdrop && e.target === modalEl) {
+            closeFn();
+          }
+          mouseDownOnBackdrop = false;
+        });
+      });
+    });
+
     function editBookFromDetail() {
       const id = currentDetailBookId;
       closeDetailModal();
