@@ -1,192 +1,145 @@
-let googleBooksRateLimitedUntil = 0;
-    let cachedGeminiModelName = null;
-
-    function normalizeWorkerUrl(raw) {
-      const val = (raw || '').trim().replace(/\/+$/, '');
-      if (!val || val.includes('votre-nom.workers.dev')) return '';
-      if (/^https?:\/\//i.test(val)) return val;
-      return 'https://' + val;
-    }
-
-    async function queryPublicSources(title, author) {
-      const info = { year: '', pages: '', category: '', coverUrl: '', description: '', critics: '' };
-      const q = encodeURIComponent((title + ' ' + author).trim());
-
-      const parseGoogleVolume = (gData) => {
-        if (gData && gData.items && gData.items[0] && gData.items[0].volumeInfo) {
-          const v = gData.items[0].volumeInfo;
-          if (!info.year && v.publishedDate) info.year = String(v.publishedDate).slice(0, 4);
-          if (!info.pages && v.pageCount) info.pages = String(v.pageCount);
-          if (!info.category && v.categories && v.categories.length) info.category = v.categories.join(', ');
-          if (!info.description && v.description) info.description = v.description.replace(/<[^>]+>/g, '');
-          if (!info.coverUrl && v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) {
-            info.coverUrl = (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail).replace(/^http:\/\//i, 'https://');
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e1b18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ma Bibliothèque</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            paper: '#f8f5f0',
+            cream: '#efeae1',
+            ink: '#1e1b18',
+            terracotta: '#b85038',
+            sage: '#4b6b57',
+            ochre: '#c68b38',
           }
-          return true;
-        }
-        return false;
-      };
-
-      // 1. Google Books (ignoré temporairement si quota IP 429 atteint)
-      if (Date.now() > googleBooksRateLimitedUntil) {
-        try {
-          let foundFr = false;
-          const gResFr = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1&langRestrict=fr`);
-          if (gResFr.status === 429) {
-            googleBooksRateLimitedUntil = Date.now() + 5 * 60 * 1000; // pause 5 min sur Google Books
-          } else if (gResFr.ok) {
-            foundFr = parseGoogleVolume(await gResFr.json());
-          }
-
-          if ((!foundFr || !info.coverUrl) && Date.now() > googleBooksRateLimitedUntil) {
-            const gResAny = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=1`);
-            if (gResAny.status === 429) {
-              googleBooksRateLimitedUntil = Date.now() + 5 * 60 * 1000;
-            } else if (gResAny.ok) {
-              parseGoogleVolume(await gResAny.json());
-            }
-          }
-        } catch (err) {}
-      }
-
-      // 2. Open Library (toujours disponible pour la couverture, l'année et les pages)
-      try {
-        const olRes = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&author=${encodeURIComponent(author)}&limit=1`);
-        if (olRes.ok) {
-          const olData = await olRes.json();
-          if (olData.docs && olData.docs[0]) {
-            const doc = olData.docs[0];
-            if (!info.year && doc.first_publish_year) info.year = String(doc.first_publish_year);
-            if (!info.pages && doc.number_of_pages_median) info.pages = String(doc.number_of_pages_median);
-            if (!info.coverUrl && doc.cover_i) info.coverUrl = `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`;
-            if (!info.category && doc.subject && doc.subject.length) info.category = doc.subject.slice(0, 3).join(', ');
-          }
-        }
-      } catch (err) {}
-
-      return info;
-    }
-
-    // Détecte automatiquement un modèle Gemini Flash valide et actif sur votre clé API (évite toute erreur 404)
-    async function resolveGeminiModel(apiKey) {
-      if (cachedGeminiModelName) return cachedGeminiModelName;
-      try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (resp.ok) {
-          const data = await resp.json();
-          const supported = (data.models || [])
-            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-            .map(m => m.name.replace(/^models\//, ''));
-
-          const preferredOrder = [
-            'gemini-2.5-flash',
-            'gemini-3-flash-preview',
-            'gemini-2.5-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-1.5-flash'
-          ];
-          for (const pref of preferredOrder) {
-            if (supported.includes(pref)) {
-              cachedGeminiModelName = pref;
-              return pref;
-            }
-          }
-          const anyFlash = supported.find(name => name.includes('flash') && !name.includes('tts') && !name.includes('image'));
-          if (anyFlash) {
-            cachedGeminiModelName = anyFlash;
-            return anyFlash;
-          }
-          if (supported.length > 0) {
-            cachedGeminiModelName = supported[0];
-            return supported[0];
-          }
-        }
-      } catch (e) {}
-      return 'gemini-2.0-flash';
-    }
-
-    async function callGeminiAPI(prompt, base64Image = null) {
-      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      if (!apiKey) return null;
-
-      const modelName = await resolveGeminiModel(apiKey);
-      const parts = [{ text: prompt }];
-      if (base64Image) {
-        const match = base64Image.match(/^data:(image\/[a-zA-Z0-9.+_-]+);base64,(.+)$/);
-        if (match) {
-          parts.push({ inline_data: { mime_type: match[1], data: match[2] } });
         }
       }
-
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2
-          }
-        })
-      });
-
-      if (!resp.ok) {
-        if (resp.status === 404) cachedGeminiModelName = null;
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error(`[${modelName}] ` + (errData.error?.message || `Erreur HTTP ${resp.status}`));
-      }
-
-      const data = await resp.json();
-      const candidateParts = data.candidates?.[0]?.content?.parts || [];
-      const textPart = candidateParts.find(p => typeof p.text === 'string' && !p.thought) || candidateParts.find(p => typeof p.text === 'string');
-      const rawText = textPart?.text;
-      if (!rawText) return null;
-
-      const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
-      const firstBrace = cleaned.indexOf('{');
-      const lastBrace = cleaned.lastIndexOf('}');
-      const jsonSlice = (firstBrace !== -1 && lastBrace !== -1) ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
-      return JSON.parse(jsonSlice);
     }
-
-    async function enrichWithAIAndSources(title, author) {
-      const baseInfo = await queryPublicSources(title, author);
-      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      let geminiData = null;
-
-      if (apiKey) {
-        try {
-          const prompt = `Tu es un expert littéraire. Fournis les informations pour le livre : Titre: "${title}", Auteur: "${author}".\nRetourne exclusivement un JSON valide en français avec les clés exactes suivantes :\n- "year": année de première publication (ex: "1862")\n- "pages": nombre de pages approximatif d'une édition courante (ex: "520")\n- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}\n- "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")\n- "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)\n- "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
-          geminiData = await callGeminiAPI(prompt);
-        } catch (e) {
-          showToast('Gemini : ' + e.message, 'error');
-        }
-      }
-
-      if (!geminiData) {
-        const workerUrl = normalizeWorkerUrl(localStorage.getItem(WORKER_KEY));
-        if (workerUrl) {
-          try {
-            const resp = await fetch(workerUrl + '/enrich-book', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ title, author })
-            });
-            if (resp.ok) geminiData = await resp.json();
-          } catch (e) {}
-        }
-      }
-
-      const candidateGenre = geminiData?.genre && VALID_GENRES.includes(geminiData.genre) ? geminiData.genre : '';
-      return {
-        year: String(geminiData?.year || baseInfo.year || ''),
-        pages: String(geminiData?.pages || baseInfo.pages || ''),
-        genre: candidateGenre,
-        category: geminiData?.category || baseInfo.category || '',
-        coverUrl: baseInfo.coverUrl || '',
-        description: geminiData?.description || baseInfo.description || '',
-        critics: geminiData?.critics || baseInfo.critics || '',
-        fromGemini: Boolean(geminiData && (geminiData.description || geminiData.critics))
-      };
+  </script>
+  <style>
+    body {
+      background-color: #f8f5f0;
+      color: #1e1b18;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+    html.dark body {
+      background-color: #171513;
+      color: #f3efe9;
+    }
+    .book-spine {
+      box-shadow: inset 6px 0 12px rgba(0,0,0,0.22), 0 8px 18px -6px rgba(30,27,24,0.2);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: toastIn 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- TOP BAR -->
+  <header class="sticky top-0 z-30 bg-paper/90 dark:bg-[#1f1c19]/90 backdrop-blur-md border-b border-ink/10 dark:border-white/10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-ink dark:bg-terracotta text-paper flex items-center justify-center font-serif text-xl font-bold shadow-sm shrink-0">B</div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold leading-none tracking-tight text-ink dark:text-paper truncate">Ma Bibliothèque</h1>
+          <p id="syncBadge" class="text-[11px] text-ink/60 dark:text-paper/60 font-medium mt-0.5 flex items-center gap-1 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block shrink-0"></span> Mode local (95 livres prêts)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button onclick="toggleDarkMode()" id="themeToggleBtn" title="Basculer le thème clair / sombre" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm px-2.5 py-2 rounded-xl transition" aria-label="Thème sombre">
+          <span id="themeToggleIcon">🌙</span>
+        </button>
+        <button onclick="openAddModal()" class="bg-terracotta hover:bg-terracotta/90 text-white text-sm font-semibold px-3 sm:px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <span>+</span><span class="hidden sm:inline">Ajouter un livre</span>
+        </button>
+        <button onclick="openAccountModal()" id="accountBtn" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl transition flex items-center gap-2">
+          <img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt="" />
+          <span id="accountLabel" class="hidden sm:inline">Connexion Google</span>
+          <span class="sm:hidden">⚙️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-6xl mx-auto px-4 pt-6">
+
+    <!-- DESKTOP TABS -->
+    <div class="hidden md:flex items-center justify-between mb-6 border-b border-ink/10 dark:border-white/10 pb-3">
+      <div class="flex gap-2">
+        <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Catalogue</button>
+        <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
+        <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Statistiques</button>
+      </div>
+      <div class="text-xs text-ink/60 dark:text-paper/60" id="headerCount">95 ouvrages répertoriés</div>
+    </div>
+
+    <!-- VIEW: CATALOG -->
+    <section id="view-catalog">
+      <!-- SEARCH & FILTERS -->
+      <div class="bg-white/80 dark:bg-[#24201c]/90 border border-ink/10 dark:border-white/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
+        <div class="flex flex-col lg:flex-row gap-2.5">
+          <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-ink dark:focus:border-paper" />
+          <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit automatiquement 5 livres non enrichis via IA" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+            <span>✨</span>
+            <span class="hidden md:inline" id="batchEnrichBtnTextDesk">Enrichir 5 fiches (IA)</span>
+            <span class="md:hidden" id="batchEnrichBtnTextMob">Enrichir 5</span>
+          </button>
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <select id="genreFilter" onchange="renderBooks()" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
+              <option value="ALL">Tous les genres</option>
+            </select>
+            <select id="aiFilter" onchange="renderBooks()" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
+              <option value="ALL">Tous (IA)</option>
+              <option value="ENRICHED">✨ Enrichis IA</option>
+              <option value="NOT_ENRICHED">Non enrichis</option>
+            </select>
+            <select id="sortFilter" onchange="renderBooks()" class="w-full sm:w-auto bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
+              <option value="recent">Ajout récent</option>
+              <option value="title">Titre (A-Z)</option>
+              <option value="author">Auteur (A-Z)</option>
+              <option value="rating">Meilleures notes</option>
+              <option value="year">Année (croissant)</option>
+              <option value="pages">Pages (décroissant)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STATUS PILLS -->
+        <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-1">
+          <div class="flex gap-1.5" id="statusPills">
+            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Tous</button>
+            <button onclick="setStatusFilter('Lu')" data-status="Lu" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Lu</button>
+            <button onclick="setStatusFilter('En cours')" data-status="En cours" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">En cours</button>
+            <button onclick="setStatusFilter('À lire')" data-status="À lire" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">À lire</button>
+            <button onclick="setStatusFilter('Abandonné')" data-status="
