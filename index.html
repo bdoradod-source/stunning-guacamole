@@ -110,11 +110,16 @@
       <div class="bg-white/80 dark:bg-[#24201c]/90 border border-ink/10 dark:border-white/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
         <div class="flex flex-col lg:flex-row gap-2.5">
           <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-ink dark:focus:border-paper" />
-          <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit automatiquement 5 livres non enrichis via IA" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
-            <span>✨</span>
-            <span class="hidden md:inline" id="batchEnrichBtnTextDesk">Enrichir 5 fiches (IA)</span>
-            <span class="md:hidden" id="batchEnrichBtnTextMob">Enrichir 5</span>
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit ou actualise 5 livres via IA" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
+              <span>✨</span>
+              <span class="hidden md:inline" id="batchEnrichBtnTextDesk">Enrichir 5 fiches (IA)</span>
+              <span class="md:hidden" id="batchEnrichBtnTextMob">Enrichir 5</span>
+            </button>
+            <button id="resetAiFlagsBtn" onclick="resetAllAiEnrichedFlags()" title="Réinitialise le statut IA de tous les livres pour relancer un enrichissement en lot" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold px-2.5 py-2.5 rounded-xl transition shrink-0" aria-label="Réinitialiser les statuts IA">
+              ↺
+            </button>
+          </div>
           <div class="flex flex-wrap sm:flex-nowrap gap-2">
             <select id="genreFilter" onchange="renderBooks()" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
               <option value="ALL">Tous les genres</option>
@@ -1000,8 +1005,8 @@
       const remainingToEnrich = books.filter(b => !isBookEnriched(b)).length;
       const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
       const mobBtnText = document.getElementById('batchEnrichBtnTextMob');
-      if (deskBtnText) deskBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 fiches (${remainingToEnrich} restants)` : 'Tous enrichis (IA)';
-      if (mobBtnText) mobBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 (${remainingToEnrich})` : 'Enrichis';
+      if (deskBtnText) deskBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 fiches (${remainingToEnrich} restants)` : 'Actualiser 5 fiches (IA)';
+      if (mobBtnText) mobBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 (${remainingToEnrich})` : 'Actualiser 5';
 
       if (list.length === 0) {
         container.className = 'bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-10 text-center text-ink/60 dark:text-paper/60';
@@ -1646,10 +1651,16 @@
 
     // --- 5d. BATCH ENRICHMENT ---
     async function enrichBatchBooks(count = 5) {
-      const toEnrich = books.filter(b => !isBookEnriched(b)).slice(0, count);
+      let toEnrich = books.filter(b => !isBookEnriched(b)).slice(0, count);
+      let refreshMode = false;
       if (toEnrich.length === 0) {
-        showToast('Tous vos livres ont déjà été enrichis par IA.', 'info');
-        return;
+        if (books.length === 0) {
+          showToast('Aucun livre dans le catalogue.', 'info');
+          return;
+        }
+        const filtered = getFilteredBooks();
+        toEnrich = (filtered.length > 0 ? filtered : books).slice(0, count);
+        refreshMode = true;
       }
       const btn = document.getElementById('batchEnrichBtn');
       const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
@@ -1665,9 +1676,9 @@
             if (hasEnrichmentPayload(info)) {
               if (info.year) b.year = info.year;
               if (info.pages) b.pages = info.pages;
-              if (info.genre && !b.genre) b.genre = info.genre;
+              if (info.genre && (refreshMode || !b.genre)) b.genre = info.genre;
               if (info.category) b.category = info.category;
-              if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
+              if (info.coverUrl && (refreshMode || !b.coverUrl)) b.coverUrl = info.coverUrl;
               if (info.description) b.description = info.description;
               if (info.critics) b.critics = info.critics;
               b.aiEnriched = true;
@@ -1688,6 +1699,23 @@
         if (btn) btn.disabled = false;
         renderBooks();
       }
+    }
+
+    async function resetAllAiEnrichedFlags() {
+      if (books.length === 0) return;
+      if (!confirm('Réinitialiser le statut « Enrichi IA » sur tous vos livres pour pouvoir relancer un enrichissement en lot ? (Vos données existantes sont conservées)')) {
+        return;
+      }
+      const now = Date.now();
+      books = books.map((b, i) => ({ ...b, aiEnriched: false, updatedAt: b.updatedAt || (now - i * 1000) }));
+      saveLocalBooks();
+      if (currentUser && fbDb) {
+        const batch = fbDb.batch();
+        const colRef = fbDb.collection('users').doc(currentUser.uid).collection('books');
+        books.forEach(b => batch.set(colRef.doc(b.id), { aiEnriched: false }, { merge: true }));
+        await batch.commit().catch(() => {});
+      }
+      showToast('Statut IA réinitialisé sur tous les ouvrages.', 'success');
     }
 
     // --- 6. RECOMMENDATIONS ENGINE ---
