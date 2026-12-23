@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1e1b18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Ma Bibliothèque</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            paper: '#f8f5f0',
+            cream: '#efeae1',
+            ink: '#1e1b18',
+            terracotta: '#b85038',
+            sage: '#4b6b57',
+            ochre: '#c68b38',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #f8f5f0;
+      color: #1e1b18;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .book-spine {
+      box-shadow: inset 6px 0 12px rgba(0,0,0,0.22), 0 8px 18px -6px rgba(30,27,24,0.2);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-12">
+
+  <!-- TOP BAR -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-ink/10">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-ink text-paper flex items-center justify-center font-serif text-xl font-bold shadow-sm">B</div>
+        <div>
+          <h1 class="font-serif text-2xl font-bold leading-none tracking-tight text-ink">Ma Bibliothèque</h1>
+          <p id="syncBadge" class="text-[11px] text-ink/60 font-medium mt-0.5 flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span> Mode local (95 livres prêts)
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openAddModal()" class="bg-terracotta hover:bg-terracotta/90 text-white text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <span>+</span><span class="hidden sm:inline">Ajouter un livre</span>
+        </button>
+        <button onclick="openAccountModal()" id="accountBtn" class="bg-cream hover:bg-ink/10 text-ink border border-ink/15 text-sm font-medium px-3 py-2 rounded-xl transition flex items-center gap-2">
+          <img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt="" />
+          <span id="accountLabel">Connexion Google</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-6xl mx-auto px-4 pt-6">
+
+    <!-- DESKTOP TABS -->
+    <div class="hidden md:flex items-center justify-between mb-6 border-b border-ink/10 pb-3">
+      <div class="flex gap-2">
+        <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper">Catalogue</button>
+        <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 hover:bg-cream">Recommandations</button>
+        <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 hover:bg-cream">Statistiques</button>
+      </div>
+      <div class="text-xs text-ink/60" id="headerCount">95 ouvrages répertoriés</div>
+    </div>
+
+    <!-- VIEW: CATALOG -->
+    <section id="view-catalog">
+      <!-- SEARCH & FILTERS -->
+      <div class="bg-white/80 border border-ink/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper border border-ink/15 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-ink" />
+          <div class="flex gap-2">
+            <select id="genreFilter" onchange="renderBooks()" class="bg-paper border border-ink/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="ALL">Tous les genres</option>
+            </select>
+            <select id="sortFilter" onchange="renderBooks()" class="bg-paper border border-ink/15 rounded-xl px-3 py-2.5 text-sm focus:outline-none">
+              <option value="recent">Ajout récent</option>
+              <option value="title">Titre (A-Z)</option>
+              <option value="author">Auteur (A-Z)</option>
+              <option value="rating">Meilleures notes</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STATUS PILLS -->
+        <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-1">
+          <div class="flex gap-1.5" id="statusPills">
+            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper">Tous</button>
+            <button onclick="setStatusFilter('Lu')" data-status="Lu" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink/80">Lu</button>
+            <button onclick="setStatusFilter('En cours')" data-status="En cours" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink/80">En cours</button>
+            <button onclick="setStatusFilter('À lire')" data-status="À lire" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink/80">À lire</button>
+            <button onclick="setStatusFilter('Abandonné')" data-status="Abandonné" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink/80">Abandonné</button>
+          </div>
+          <div class="flex gap-1 shrink-0">
+            <button onclick="setViewMode('grid')" id="modeGrid" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper">Grille</button>
+            <button onclick="setViewMode('list')" id="modeList" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream text-ink/70">Liste</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOOKS CONTAINER -->
+      <div id="booksContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    </section>
+
+    <!-- VIEW: RECOMMENDATIONS -->
+    <section id="view-reco" class="hidden space-y-6">
+      <div class="bg-white border border-ink/10 rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="font-serif text-2xl font-bold text-ink">Conseiller Littéraire</h2>
+            <p class="text-sm text-ink/70">Suggestions calculées à partir de vos auteurs favoris, genres dominants et lectures notées.</p>
+          </div>
+          <button onclick="generateRecommendations()" class="bg-ink text-paper text-sm font-semibold px-4 py-2.5 rounded-xl hover:bg-ink/90 transition shrink-0">
+            Actualiser les pistes
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2 mb-2">
+          <button onclick="setMood('all')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper" data-mood="all">Dans la continuité de ma bibliothèque</button>
+          <button onclick="setMood('aventure')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream text-ink" data-mood="aventure">Souffle épique & aventure</button>
+          <button onclick="setMood('histoire')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream text-ink" data-mood="histoire">Fresque historique</button>
+          <button onclick="setMood('classique')" class="mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream text-ink" data-mood="classique">Grand classique incontournable</button>
+        </div>
+      </div>
+      <div id="recoList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- VIEW: STATS -->
+    <section id="view-stats" class="hidden space-y-6">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpiCards"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white border border-ink/10 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-serif text-xl font-bold mb-4">Répartition par genre</h3>
+          <div id="genreBars" class="space-y-3"></div>
+        </div>
+        <div class="bg-white border border-ink/10 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-serif text-xl font-bold mb-4">Auteurs les plus présents</h3>
+          <div id="authorBars" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-paper/95 backdrop-blur-md border-t border-ink/10 flex justify-around py-2 z-30">
+    <button onclick="switchTab('catalog')" id="mob-catalog" class="mob-btn flex flex-col items-center text-xs font-semibold text-terracotta py-1 px-4">
+      <span class="text-base">📚</span>Catalogue
+    </button>
+    <button onclick="switchTab('reco')" id="mob-reco" class="mob-btn flex flex-col items-center text-xs font-semibold text-ink/60 py-1 px-4">
+      <span class="text-base">✨</span>Suggestions
+    </button>
+    <button onclick="switchTab('stats')" id="mob-stats" class="mob-btn flex flex-col items-center text-xs font-semibold text-ink/60 py-1 px-4">
+      <span class="text-base">📊</span>Bilan
+    </button>
+  </nav>
+
+  <!-- MODAL: ADD / EDIT BOOK -->
+  <div id="bookModal" class="fixed inset-0 bg-ink/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-paper border border-ink/15 rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="font-serif text-2xl font-bold">Ajouter un livre</h3>
+        <button onclick="closeBookModal()" class="text-ink/50 hover:text-ink text-xl">&times;</button>
+      </div>
+      <input type="hidden" id="editBookId" />
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Titre *</label>
+          <input type="text" id="bookTitleInput" class="w-full bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="Ex: L'Homme qui rit" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Auteur *</label>
+          <input type="text" id="bookAuthorInput" class="w-full bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="Ex: Victor Hugo" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-ink/70 mb-1">Genre</label>
+            <select id="bookGenreInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm">
+              <option value="Classique">Classique</option>
+              <option value="Roman">Roman</option>
+              <option value="Roman historique">Roman historique</option>
+              <option value="Aventure">Aventure</option>
+              <option value="Science-Fiction">Science-Fiction</option>
+              <option value="Fantastique">Fantastique</option>
+              <option value="Théâtre">Théâtre</option>
+              <option value="Poésie">Poésie</option>
+              <option value="Histoire">Histoire</option>
+              <option value="Biographie / Roman">Biographie / Roman</option>
+              <option value="Autobiographie">Autobiographie</option>
+              <option value="Témoignage / Histoire">Témoignage / Histoire</option>
+              <option value="Culture / Voyage">Culture / Voyage</option>
+              <option value="Récit de voyage">Récit de voyage</option>
+              <option value="Histoire / Architecture">Histoire / Architecture</option>
+              <option value="Religion / Histoire">Religion / Histoire</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-ink/70 mb-1">Statut</label>
+            <select id="bookStatusInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm">
+              <option value="Lu">Lu</option>
+              <option value="En cours">En cours</option>
+              <option value="À lire">À lire</option>
+              <option value="Abandonné">Abandonné</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Note (0 à 5)</label>
+          <select id="bookRatingInput" class="w-full bg-white border border-ink/15 rounded-xl px-3 py-2 text-sm">
+            <option value="0">Non noté</option>
+            <option value="5">★★★★★ (5/5 - Coup de cœur)</option>
+            <option value="4">★★★★☆ (4/5 - Très bon)</option>
+            <option value="3">★★★☆☆ (3/5 - Bien)</option>
+            <option value="2">★★☆☆☆ (2/5 - Moyen)</option>
+            <option value="1">★☆☆☆☆ (1/5 - Décevant)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 mb-1">Notes personnelles / Citation</label>
+          <textarea id="bookNotesInput" rows="2" class="w-full bg-white border border-ink/15 rounded-xl px-3.5 py-2 text-sm" placeholder="Impression de lecture, édition, prêté à..."></textarea>
+        </div>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="deleteBookBtn" onclick="deleteCurrentBook()" class="hidden text-xs font-semibold text-red-600 hover:underline">Supprimer</button>
+        <div class="flex gap-2 ml-auto">
+          <button onclick="closeBookModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-cream text-ink">Annuler</button>
+          <button onclick="saveBookFromModal()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper">Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FIREBASE ACCOUNT & CLOUD SYNC -->
+  <div id="accountModal" class="fixed inset-0 bg-ink/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-paper border border-ink/15 rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-serif text-2xl font-bold">Synchronisation Cloud & Google</h3>
+        <button onclick="closeAccountModal()" class="text-ink/50 hover:text-ink text-xl">&times;</button>
+      </div>
+
+      <!-- USER SIGNED IN STATE -->
+      <div id="signedInBox" class="hidden bg-sage/10 border border-sage/30 rounded-xl p-4 space-y-3">
+        <div class="flex items-center gap-3">
+          <img id="modalUserAvatar" class="w-10 h-10 rounded-full" alt="" />
+          <div>
+            <p id="modalUserName" class="font-semibold text-sm text-ink"></p>
+            <p id="modalUserEmail" class="text-xs text-ink/70"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="syncLocalToFirestore()" class="bg-sage text-white text-xs font-semibold px-3 py-2 rounded-lg">Pousser mes livres locaux vers le Cloud</button>
+          <button onclick="firebaseSignOut()" class="bg-white border border-ink/20 text-ink text-xs font-semibold px-3 py-2 rounded-lg">Se déconnecter</button>
+        </div>
+      </div>
+
+      <!-- USER SIGNED OUT STATE -->
+      <div id="signedOutBox" class="space-y-3">
+        <button onclick="signInWithGoogle()" class="w-full bg-white hover:bg-cream border border-ink/20 text-ink font-semibold py-2.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2.5 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z"/></svg>
+          Continuer avec Google
+        </button>
+        <p id="authErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
+      </div>
+
+      <!-- FIREBASE CONFIG ACCORDION -->
+      <div class="border-t border-ink/10 pt-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-ink/70">Configuration Firebase (1 seule fois)</span>
+          <span id="fbStatusPill" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Non configuré</span>
+        </div>
+        <p class="text-xs text-ink/70 leading-relaxed">
+          Collez l'objet <code class="bg-cream px-1 rounded">firebaseConfig</code> de votre projet Firebase (Authentication Google + Firestore activés). Il est mémorisé sur cet appareil.
+        </p>
+        <textarea id="firebaseConfigInput" rows="5" class="w-full font-mono text-xs bg-white border border-ink/15 rounded-xl p-2.5" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "votre-projet.firebaseapp.com",
+  "projectId": "votre-projet",
+  "storageBucket": "votre-projet.appspot.com",
+  "messagingSenderId": "123456789",
+  "appId": "1:123456789:web:abcdef"
+}'></textarea>
+        <div class="flex justify-end gap-2">
+          <button onclick="saveFirebaseConfig()" class="bg-ink text-paper text-xs font-semibold px-3.5 py-2 rounded-xl">Activer Firebase</button>
+        </div>
+      </div>
+
+      <!-- BACKUP / RESTORE -->
+      <div class="border-t border-ink/10 pt-4 space-y-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-ink/70 block">Sauvegarde & Catalogue initial (95 livres)</span>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportJSON()" class="bg-cream hover:bg-ink/10 text-ink text-xs font-semibold px-3 py-2 rounded-xl">Exporter JSON</button>
+          <label class="bg-cream hover:bg-ink/10 text-ink text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">
+            Importer JSON
+            <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+          </label>
+          <button onclick="restoreInitial95Books()" class="bg-cream hover:bg-ink/10 text-ink text-xs font-semibold px-3 py-2 rounded-xl">Réinjecter les 95 livres</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDKs (Compat v10 for zero-build static hosting) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <script>
+    // --- 1. PRE-LOADED 95 BOOKS FROM YOUR SHELVES ---
+    const INITIAL_BOOKS_DATA = [
+  {
+    "title": "Vivre dans la rue à Paris au XVIIIe siècle",
+    "author": "Arlette Farge",
+    "genre": "Histoire",
+    "status": "Lu"
+  },
+  {
+    "title": "De l'amour",
+    "author": "Stendhal",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Voie sans issue",
+    "author": "Charles Dickens & Wilkie Collins",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Cyrano de Bergerac",
+    "author": "Edmond Rostand",
+    "genre": "Théâtre",
+    "status": "Lu"
+  },
+  {
+    "title": "Vol de nuit",
+    "author": "Antoine de Saint-Exupéry",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Terre des hommes",
+    "author": "Antoine de Saint-Exupéry",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Martin Eden",
+    "author": "Jack London",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Un roi sans divertissement",
+    "author": "Jean Giono",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Chant du monde",
+    "author": "Jean Giono",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Colline",
+    "author": "Jean Giono",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "1984 (Mil neuf cent quatre-vingt-quatre)",
+    "author": "George Orwell",
+    "genre": "Science-Fiction",
+    "status": "Lu"
+  },
+  {
+    "title": "La Ferme des animaux",
+    "author": "George Orwell",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Rouge Brésil",
+    "author": "Jean-Christophe Rufin",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Marius",
+    "author": "Marcel Pagnol",
+    "genre": "Théâtre",
+    "status": "Lu"
+  },
+  {
+    "title": "Regain",
+    "author": "Jean Giono",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Misérables (Tome 1)",
+    "author": "Victor Hugo",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Misérables (Tome 2)",
+    "author": "Victor Hugo",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Notre-Dame de Paris",
+    "author": "Victor Hugo",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Amant de lady Chatterley",
+    "author": "D.H. Lawrence",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Pauvre Blanc",
+    "author": "Sherwood Anderson",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Balzac et la Petite Tailleuse chinoise",
+    "author": "Dai Sijie",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Œuvre au Noir",
+    "author": "Marguerite Yourcenar",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "La Mare au Diable",
+    "author": "George Sand",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "On était des loups",
+    "author": "Sandrine Collette",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Nouveau Testament",
+    "author": "Collectif",
+    "genre": "Religion / Histoire",
+    "status": "Lu"
+  },
+  {
+    "title": "La Révolution française",
+    "author": "Collectif",
+    "genre": "Histoire",
+    "status": "Lu"
+  },
+  {
+    "title": "Vivre le Japon",
+    "author": "Yutaka Yazawa",
+    "genre": "Culture / Voyage",
+    "status": "Lu"
+  },
+  {
+    "title": "Atlas du Paris haussmannien",
+    "author": "Collectif",
+    "genre": "Histoire / Architecture",
+    "status": "Lu"
+  },
+  {
+    "title": "Atlas de Paris",
+    "author": "Collectif",
+    "genre": "Histoire / Architecture",
+    "status": "Lu"
+  },
+  {
+    "title": "Enlevé !",
+    "author": "Robert Louis Stevenson",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Dernier Pharaon",
+    "author": "Gilbert Sinoué",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Nuits de la peste",
+    "author": "Orhan Pamuk",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Zazie dans le métro",
+    "author": "Raymond Queneau",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Minuit dans la ville des songes",
+    "author": "René Frégni",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Loup des mers",
+    "author": "Jack London",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Appel de la forêt",
+    "author": "Jack London",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Histoires extraordinaires",
+    "author": "Edgar Allan Poe",
+    "genre": "Fantastique",
+    "status": "Lu"
+  },
+  {
+    "title": "Limonov",
+    "author": "Emmanuel Carrère",
+    "genre": "Biographie / Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "La Tempête de Paris",
+    "author": "Marcel Proust",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Alma",
+    "author": "J.M.G. Le Clézio",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Magicien d'Oz",
+    "author": "Lyman Frank Baum",
+    "genre": "Fantastique",
+    "status": "Lu"
+  },
+  {
+    "title": "Germinal",
+    "author": "Émile Zola",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Au Bonheur des Dames",
+    "author": "Émile Zola",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Chronique d'une mort annoncée",
+    "author": "Gabriel García Márquez",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Si c'est un homme",
+    "author": "Primo Levi",
+    "genre": "Témoignage / Histoire",
+    "status": "Lu"
+  },
+  {
+    "title": "Britannicus",
+    "author": "Jean Racine",
+    "genre": "Théâtre",
+    "status": "Lu"
+  },
+  {
+    "title": "Las Vegas Parano",
+    "author": "Hunter S. Thompson",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "Bel-Ami",
+    "author": "Guy de Maupassant",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Pierre et Jean",
+    "author": "Guy de Maupassant",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Moby Dick",
+    "author": "Herman Melville",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Raisins de la colère",
+    "author": "John Steinbeck",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "À l'est d'Éden",
+    "author": "John Steinbeck",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Tortilla Flat",
+    "author": "John Steinbeck",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "La Perle",
+    "author": "John Steinbeck",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Rue de la Sardine",
+    "author": "John Steinbeck",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "La Petite Bijou",
+    "author": "Patrick Modiano",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Étrange Cas du docteur Jekyll et de M. Hyde",
+    "author": "Robert Louis Stevenson",
+    "genre": "Fantastique",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Club du suicide",
+    "author": "Robert Louis Stevenson",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Île au trésor",
+    "author": "Robert Louis Stevenson",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "La Condition humaine",
+    "author": "André Malraux",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Mémoires d'Hadrien",
+    "author": "Marguerite Yourcenar",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Crime et Châtiment",
+    "author": "Fiodor Dostoïevski",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Lolita",
+    "author": "Vladimir Nabokov",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les dieux ont soif",
+    "author": "Anatole France",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Vingt mille lieues sous les mers",
+    "author": "Jules Verne",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "La Grande Traversée de l'Ouest en train",
+    "author": "Robert Louis Stevenson",
+    "genre": "Récit de voyage",
+    "status": "Lu"
+  },
+  {
+    "title": "Fables",
+    "author": "Jean de La Fontaine",
+    "genre": "Poésie / Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Spleen de Paris",
+    "author": "Charles Baudelaire",
+    "genre": "Poésie",
+    "status": "Lu"
+  },
+  {
+    "title": "Paris est une fête",
+    "author": "Ernest Hemingway",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Livre de la jungle",
+    "author": "Rudyard Kipling",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Trois Mousquetaires",
+    "author": "Alexandre Dumas",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Comte de Monte-Cristo (Tome 1)",
+    "author": "Alexandre Dumas",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Comte de Monte-Cristo (Tome 2)",
+    "author": "Alexandre Dumas",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "La Reine Margot",
+    "author": "Alexandre Dumas",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Temps sauvages",
+    "author": "Mario Vargas Llosa",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "La Ville et les Chiens",
+    "author": "Mario Vargas Llosa",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "La Fête au Bouc",
+    "author": "Mario Vargas Llosa",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Cerfs-volants",
+    "author": "Romain Gary",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "La Vie devant soi",
+    "author": "Romain Gary (Émile Ajar)",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "La Promesse de l'aube",
+    "author": "Romain Gary",
+    "genre": "Autobiographie",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Racines du ciel",
+    "author": "Romain Gary",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "La Case de l'oncle Tom",
+    "author": "Harriet Beecher Stowe",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Roméo et Juliette",
+    "author": "William Shakespeare",
+    "genre": "Théâtre",
+    "status": "Lu"
+  },
+  {
+    "title": "La Peste",
+    "author": "Albert Camus",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "La Chute",
+    "author": "Albert Camus",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Étranger",
+    "author": "Albert Camus",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Oliver Twist",
+    "author": "Charles Dickens",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Seigneur des porcheries",
+    "author": "Tristan Egolf",
+    "genre": "Roman",
+    "status": "Lu"
+  },
+  {
+    "title": "Robinson Crusoé",
+    "author": "Daniel Defoe",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Le Procès",
+    "author": "Franz Kafka",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Sa Majesté des Mouches",
+    "author": "William Golding",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "Voyage au bout de la nuit",
+    "author": "Louis-Ferdinand Céline",
+    "genre": "Classique",
+    "status": "Lu"
+  },
+  {
+    "title": "L'Armée des ombres",
+    "author": "Joseph Kessel",
+    "genre": "Roman historique",
+    "status": "Lu"
+  },
+  {
+    "title": "Les Cavaliers",
+    "author": "Joseph Kessel",
+    "genre": "Aventure",
+    "status": "Lu"
+  },
+  {
+    "title": "Don Quichotte (Tome 1)",
+    "author": "Miguel de Cervantès",
+    "genre": "Classique",
+    "status": "Lu"
+  }
+];
+
+    const STORAGE_KEY = 'ma_bibliotheque_books_v2';
+    const FB_CONFIG_KEY = 'ma_bibliotheque_firebase_config';
+
+    let books = [];
+    let currentStatusFilter = 'ALL';
+    let currentViewMode = 'grid';
+    let currentMood = 'all';
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+    let currentUser = null;
+    let unsubscribeFirestore = null;
+
+    // --- 2. INITIALIZATION ---
+    function initApp() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          books = JSON.parse(saved);
+        } catch (e) {
+          books = buildInitialBooks();
+        }
+      } else {
+        books = buildInitialBooks();
+        saveLocalBooks();
+      }
+
+      populateGenreFilter();
+      renderBooks();
+      generateRecommendations();
+      renderStats();
+
+      // Load saved Firebase config if present
+      const savedFb = localStorage.getItem(FB_CONFIG_KEY);
+      if (savedFb) {
+        document.getElementById('firebaseConfigInput').value = savedFb;
+        initFirebase(savedFb);
+      }
+    }
+
+    function buildInitialBooks() {
+      return INITIAL_BOOKS_DATA.map((b, idx) => ({
+        id: 'init_' + (idx + 1) + '_' + b.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
+        title: b.title,
+        author: b.author,
+        genre: b.genre || 'Classique',
+        status: b.status || 'Lu',
+        rating: 0,
+        notes: '',
+        updatedAt: Date.now() - idx * 1000
+      }));
+    }
+
+    function saveLocalBooks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+      populateGenreFilter();
+      renderBooks();
+      renderStats();
+    }
+
+    // --- 3. FIREBASE AUTH & FIRESTORE ---
+    function parseConfigInput(raw) {
+      const cleaned = raw.trim()
+        .replace(/^const\s+\w+\s*=\s*/, '')
+        .replace(/;$/, '');
+      try {
+        return JSON.parse(cleaned);
+      } catch (e) {
+        const jsonified = cleaned.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":');
+        return JSON.parse(jsonified);
+      }
+    }
+
+    function saveFirebaseConfig() {
+      const raw = document.getElementById('firebaseConfigInput').value;
+      if (!raw.trim()) return;
+      try {
+        parseConfigInput(raw);
+        localStorage.setItem(FB_CONFIG_KEY, raw.trim());
+        initFirebase(raw.trim());
+        showAuthError('');
+      } catch (err) {
+        showAuthError('Format de configuration invalide : collez uniquement l’objet JSON/JS firebaseConfig.');
+      }
+    }
+
+    function initFirebase(rawConfig) {
+      try {
+        const config = parseConfigInput(rawConfig);
+        if (!firebase.apps.length) {
+          fbApp = firebase.initializeApp(config);
+        } else {
+          fbApp = firebase.app();
+        }
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+
+        document.getElementById('fbStatusPill').textContent = 'Prêt';
+        document.getElementById('fbStatusPill').className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
+
+        fbAuth.onAuthStateChanged(async (user) => {
+          currentUser = user;
+          updateAuthUI(user);
+          if (user) {
+            subscribeToUserBooks(user.uid);
+          } else if (unsubscribeFirestore) {
+            unsubscribeFirestore();
+            unsubscribeFirestore = null;
+          }
+        });
+      } catch (err) {
+        showAuthError('Erreur Firebase : ' + err.message);
+      }
+    }
+
+    async function signInWithGoogle() {
+      if (!fbAuth) {
+        showAuthError('Configurez d’abord votre objet firebaseConfig ci-dessous.');
+        return;
+      }
+      try {
+        showAuthError('');
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await fbAuth.signInWithPopup(provider);
+      } catch (err) {
+        if (err.code === 'auth/unauthorized-domain') {
+          showAuthError('Domaine non autorisé : ajoutez "' + window.location.hostname + '" dans Firebase Console > Authentication > Settings > Authorized domains.');
+        } else if (err.code === 'auth/operation-not-supported-in-this-environment') {
+          showAuthError('Cet environnement bloque les popups (ex: iframe Google Sites). Ouvrez la page directement sur GitHub Pages.');
+        } else {
+          showAuthError('Connexion impossible : ' + err.message);
+        }
+      }
+    }
+
+    async function firebaseSignOut() {
+      if (fbAuth) await fbAuth.signOut();
+    }
+
+    function updateAuthUI(user) {
+      const badge = document.getElementById('syncBadge');
+      const label = document.getElementById('accountLabel');
+      const avatar = document.getElementById('userAvatar');
+      const signedInBox = document.getElementById('signedInBox');
+      const signedOutBox = document.getElementById('signedOutBox');
+
+      if (user) {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Synchronisé Cloud (' + (user.displayName || user.email) + ')';
+        label.textContent = user.displayName ? user.displayName.split(' ')[0] : 'Compte';
+        if (user.photoURL) {
+          avatar.src = user.photoURL;
+          avatar.classList.remove('hidden');
+          document.getElementById('modalUserAvatar').src = user.photoURL;
+        }
+        document.getElementById('modalUserName').textContent = user.displayName || 'Lecteur';
+        document.getElementById('modalUserEmail').textContent = user.email || '';
+        signedInBox.classList.remove('hidden');
+        signedOutBox.classList.add('hidden');
+      } else {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span> Mode local (' + books.length + ' livres)';
+        label.textContent = 'Connexion Google';
+        avatar.classList.add('hidden');
+        signedInBox.classList.add('hidden');
+        signedOutBox.classList.remove('hidden');
+      }
+    }
+
+    function subscribeToUserBooks(uid) {
+      if (unsubscribeFirestore) unsubscribeFirestore();
+      const colRef = fbDb.collection('users').doc(uid).collection('books');
+      unsubscribeFirestore = colRef.onSnapshot(async (snapshot) => {
+        if (snapshot.empty && books.length > 0) {
+          await syncLocalToFirestore();
+          return;
+        }
+        const cloudBooks = [];
+        snapshot.forEach(doc => cloudBooks.push({ id: doc.id, ...doc.data() }));
+        if (cloudBooks.length > 0) {
+          books = cloudBooks;
+          saveLocalBooks();
+          generateRecommendations();
+        }
+      });
+    }
+
+    async function syncLocalToFirestore() {
+      if (!fbDb || !currentUser) return;
+      const batch = fbDb.batch();
+      const colRef = fbDb.collection('users').doc(currentUser.uid).collection('books');
+      books.forEach(b => {
+        const docRef = colRef.doc(b.id);
+        batch.set(docRef, b, { merge: true });
+      });
+      await batch.commit();
+      alert(books.length + ' livres synchronisés avec votre compte Google !');
+    }
+
+    async function upsertBookCloud(book) {
+      if (fbDb && currentUser) {
+        await fbDb.collection('users').doc(currentUser.uid).collection('books').doc(book.id).set(book, { merge: true });
+      }
+    }
+
+    async function deleteBookCloud(bookId) {
+      if (fbDb && currentUser) {
+        await fbDb.collection('users').doc(currentUser.uid).collection('books').doc(bookId).delete();
+      }
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById('authErrorMsg');
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.classList.remove('hidden');
+        el.textContent = msg;
+      }
+    }
+
+    // --- 4. CATALOG RENDERING & FILTERS ---
+    const GENRE_COLORS = {
+      'Classique': 'from-[#2c353d] to-[#1a2026]',
+      'Roman': 'from-[#8c4332] to-[#5e291d]',
+      'Roman historique': 'from-[#6b4c35] to-[#422d1e]',
+      'Aventure': 'from-[#355c4a] to-[#1f382c]',
+      'Science-Fiction': 'from-[#2b4560] to-[#182738]',
+      'Fantastique': 'from-[#4d365c] to-[#2d1e36]',
+      'Théâtre': 'from-[#7d3646] to-[#4a1e28]',
+      'Poésie': 'from-[#5c4a66] to-[#362a3d]',
+      'Histoire': 'from-[#6e5636] to-[#42321e]',
+    };
+
+    function getCoverGradient(genre) {
+      return GENRE_COLORS[genre] || 'from-[#3f3a34] to-[#24201c]';
+    }
+
+    function populateGenreFilter() {
+      const select = document.getElementById('genreFilter');
+      const current = select.value;
+      const genres = [...new Set(books.map(b => b.genre).filter(Boolean))].sort();
+      select.innerHTML = '<option value="ALL">Tous les genres (' + genres.length + ')</option>' +
+        genres.map(g => `<option value="${g}">${g}</option>`).join('');
+      if (genres.includes(current)) select.value = current;
+    }
+
+    function setStatusFilter(status) {
+      currentStatusFilter = status;
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.className = active
+          ? 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper'
+          : 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream text-ink/80';
+      });
+      renderBooks();
+    }
+
+    function setViewMode(mode) {
+      currentViewMode = mode;
+      document.getElementById('modeGrid').className = mode === 'grid'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream text-ink/70';
+      document.getElementById('modeList').className = mode === 'list'
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream text-ink/70';
+      renderBooks();
+    }
+
+    function getFilteredBooks() {
+      const q = document.getElementById('searchInput').value.toLowerCase().trim();
+      const genre = document.getElementById('genreFilter').value;
+      const sort = document.getElementById('sortFilter').value;
+
+      let res = books.filter(b => {
+        const matchQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+        const matchG = genre === 'ALL' || b.genre === genre;
+        const matchS = currentStatusFilter === 'ALL' || b.status === currentStatusFilter;
+        return matchQ && matchG && matchS;
+      });
+
+      res.sort((a, b) => {
+        if (sort === 'title') return a.title.localeCompare(b.title, 'fr');
+        if (sort === 'author') return a.author.localeCompare(b.author, 'fr');
+        if (sort === 'rating') return (b.rating || 0) - (a.rating || 0);
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+      return res;
+    }
+
+    function renderBooks() {
+      const list = getFilteredBooks();
+      const container = document.getElementById('booksContainer');
+      document.getElementById('headerCount').textContent = list.length + ' / ' + books.length + ' ouvrages affichés';
+
+      if (list.length === 0) {
+        container.className = 'bg-white border border-ink/10 rounded-2xl p-10 text-center text-ink/60';
+        container.innerHTML = '<p class="font-serif text-xl mb-2">Aucun ouvrage trouvé</p><p class="text-sm">Modifiez vos filtres ou ajoutez un nouveau livre.</p>';
+        return;
+      }
+
+      if (currentViewMode === 'grid') {
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4';
+        container.innerHTML = list.map(b => `
+          <div onclick="openEditModal('${b.id}')" class="group cursor-pointer flex flex-col">
+            <div class="book-spine aspect-[2/3] rounded-r-xl rounded-l-sm bg-gradient-to-br ${getCoverGradient(b.genre)} p-4 flex flex-col justify-between text-paper relative overflow-hidden transition-transform duration-200 group-hover:-translate-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full truncate">${b.genre}</span>
+                ${b.rating ? `<span class="text-[11px] text-amber-300 font-bold">★${b.rating}</span>` : ''}
+              </div>
+              <div class="my-auto py-2">
+                <h3 class="font-serif text-lg sm:text-xl font-bold leading-snug line-clamp-4">${b.title}</h3>
+              </div>
+              <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80">
+                <span class="truncate font-medium">${b.author}</span>
+              </div>
+            </div>
+            <div class="mt-2 px-0.5 flex items-center justify-between">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre' : 'bg-cream text-ink/70'}">${b.status}</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        container.className = 'bg-white border border-ink/10 rounded-2xl divide-y divide-ink/10 overflow-hidden shadow-sm';
+        container.innerHTML = list.map(b => `
+          <div onclick="openEditModal('${b.id}')" class="p-3.5 hover:bg-paper cursor-pointer flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="font-serif text-lg font-bold text-ink truncate">${b.title}</p>
+              <p class="text-xs text-ink/70">${b.author} · <span class="text-ink/50">${b.genre}</span></p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${b.rating ? `<span class="text-xs text-ochre font-bold">${'★'.repeat(b.rating)}</span>` : ''}
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-lg ${b.status === 'Lu' ? 'bg-sage/15 text-sage' : 'bg-cream text-ink/70'}">${b.status}</span>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    // --- 5. MODAL CRUD ---
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'Ajouter un livre';
+      document.getElementById('editBookId').value = '';
+      document.getElementById('bookTitleInput').value = '';
+      document.getElementById('bookAuthorInput').value = '';
+      document.getElementById('bookGenreInput').value = 'Classique';
+      document.getElementById('bookStatusInput').value = 'À lire';
+      document.getElementById('bookRatingInput').value = '0';
+      document.getElementById('bookNotesInput').value = '';
+      document.getElementById('deleteBookBtn').classList.add('hidden');
+      document.getElementById('bookModal').classList.remove('hidden');
+      document.getElementById('bookModal').classList.add('flex');
+    }
+
+    function openEditModal(id) {
+      const b = books.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('modalTitle').textContent = 'Modifier le livre';
+      document.getElementById('editBookId').value = b.id;
+      document.getElementById('bookTitleInput').value = b.title;
+      document.getElementById('bookAuthorInput').value = b.author;
+      document.getElementById('bookGenreInput').value = b.genre || 'Classique';
+      document.getElementById('bookStatusInput').value = b.status || 'Lu';
+      document.getElementById('bookRatingInput').value = String(b.rating || 0);
+      document.getElementById('bookNotesInput').value = b.notes || '';
+      document.getElementById('deleteBookBtn').classList.remove('hidden');
+      document.getElementById('bookModal').classList.remove('hidden');
+      document.getElementById('bookModal').classList.add('flex');
+    }
+
+    function closeBookModal() {
+      document.getElementById('bookModal').classList.add('hidden');
+      document.getElementById('bookModal').classList.remove('flex');
+    }
+
+    async function saveBookFromModal() {
+      const title = document.getElementById('bookTitleInput').value.trim();
+      const author = document.getElementById('bookAuthorInput').value.trim();
+      if (!title || !author) return alert('Veuillez renseigner le titre et l’auteur.');
+
+      const existingId = document.getElementById('editBookId').value;
+      const bookObj = {
+        id: existingId || 'book_' + Date.now(),
+        title,
+        author,
+        genre: document.getElementById('bookGenreInput').value,
+        status: document.getElementById('bookStatusInput').value,
+        rating: Number(document.getElementById('bookRatingInput').value),
+        notes: document.getElementById('bookNotesInput').value.trim(),
+        updatedAt: Date.now()
+      };
+
+      if (existingId) {
+        books = books.map(b => b.id === existingId ? bookObj : b);
+      } else {
+        books.unshift(bookObj);
+      }
+
+      saveLocalBooks();
+      closeBookModal();
+      await upsertBookCloud(bookObj);
+    }
+
+    async function deleteCurrentBook() {
+      const id = document.getElementById('editBookId').value;
+      if (!id) return;
+      books = books.filter(b => b.id !== id);
+      saveLocalBooks();
+      closeBookModal();
+      await deleteBookCloud(id);
+    }
+
+    // --- 6. RECOMMENDATIONS ENGINE ---
+    const CURATED_POOL = [
+      { title: "L'Homme qui rit", author: "Victor Hugo", genre: "Classique", mood: "classique", reason: "Prolonge Les Misérables et Notre-Dame de Paris avec la même puissance dramatique." },
+      { title: "L'Assommoir", author: "Émile Zola", genre: "Classique", mood: "classique", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
+      { title: "Le Lion", author: "Joseph Kessel", genre: "Aventure", mood: "aventure", reason: "Un chef-d'œuvre d'humanité et de grands espaces après Les Cavaliers." },
+      { title: "Cent ans de solitude", author: "Gabriel García Márquez", genre: "Classique", mood: "classique", reason: "Incontournable après Chronique d'une mort annoncée et Mario Vargas Llosa." },
+      { title: "Des souris et des hommes", author: "John Steinbeck", genre: "Classique", mood: "classique", reason: "Complète idéalement votre belle série Steinbeck (Les Raisins de la colère, À l'est d'Éden)." },
+      { title: "Le Hussard sur le toit", author: "Jean Giono", genre: "Roman historique", mood: "histoire", reason: "Retrouve le souffle provençal du Chant du monde dans une grande fresque historique." },
+      { title: "Les Rois maudits (Tome 1)", author: "Maurice Druon", genre: "Roman historique", mood: "histoire", reason: "Si vous appréciez Alexandre Dumas (La Reine Margot) et l'histoire de France." },
+      { title: "La Maison aux esprits", author: "Isabel Allende", genre: "Roman historique", mood: "histoire", reason: "Une saga familiale sud-américaine dans la veine de Vargas Llosa." },
+      { title: "Croc-Blanc", author: "Jack London", genre: "Aventure", mood: "aventure", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
+      { title: "Courrier Sud", author: "Antoine de Saint-Exupéry", genre: "Classique", mood: "aventure", reason: "Pour compléter Vol de nuit et Terre des hommes." },
+      { title: "Alexis ou le Traité du vain combat", author: "Marguerite Yourcenar", genre: "Classique", mood: "classique", reason: "Prolonge la finesse psychologique de Mémoires d'Hadrien et L'Œuvre au Noir." },
+      { title: "Éducation européenne", author: "Romain Gary", genre: "Roman historique", mood: "histoire", reason: "Le premier roman de Romain Gary, très proche de L'Armée des ombres de Kessel." }
+    ];
+
+    function setMood(mood) {
+      currentMood = mood;
+      document.querySelectorAll('.mood-btn').forEach(btn => {
+        const active = btn.dataset.mood === mood;
+        btn.className = active
+          ? 'mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-ink text-paper'
+          : 'mood-btn px-3 py-1.5 rounded-full text-xs font-semibold bg-cream text-ink';
+      });
+      generateRecommendations();
+    }
+
+    function generateRecommendations() {
+      const ownedTitles = new Set(books.map(b => b.title.toLowerCase()));
+      let candidates = CURATED_POOL.filter(c => !ownedTitles.has(c.title.toLowerCase()));
+      if (currentMood !== 'all') {
+        candidates = candidates.filter(c => c.mood === currentMood);
+      }
+      const container = document.getElementById('recoList');
+      container.innerHTML = candidates.slice(0, 6).map((c, idx) => `
+        <div class="bg-white border border-ink/10 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream text-ink/80">${c.genre}</span>
+            </div>
+            <h3 class="font-serif text-2xl font-bold text-ink">${c.title}</h3>
+            <p class="text-sm font-medium text-terracotta mb-2">${c.author}</p>
+            <p class="text-sm text-ink/75 leading-relaxed">${c.reason}</p>
+          </div>
+          <button onclick="addRecommendedBook('${c.title.replace(/'/g, "\'")}', '${c.author.replace(/'/g, "\'")}', '${c.genre}')" class="w-full bg-paper hover:bg-ink hover:text-paper border border-ink/15 text-ink text-xs font-semibold py-2.5 rounded-xl transition">
+            + Ajouter à ma liste « À lire »
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function addRecommendedBook(title, author, genre) {
+      const bookObj = {
+        id: 'reco_' + Date.now(),
+        title,
+        author,
+        genre,
+        status: 'À lire',
+        rating: 0,
+        notes: 'Ajouté depuis les recommandations',
+        updatedAt: Date.now()
+      };
+      books.unshift(bookObj);
+      saveLocalBooks();
+      generateRecommendations();
+      await upsertBookCloud(bookObj);
+    }
+
+    // --- 7. STATS ---
+    function renderStats() {
+      const total = books.length;
+      const read = books.filter(b => b.status === 'Lu').length;
+      const toRead = books.filter(b => b.status === 'À lire').length;
+      const authors = new Set(books.map(b => b.author)).size;
+
+      document.getElementById('kpiCards').innerHTML = [
+        { label: 'Total ouvrages', val: total },
+        { label: 'Livres lus', val: read },
+        { label: 'À lire', val: toRead },
+        { label: 'Auteurs distincts', val: authors }
+      ].map(k => `
+        <div class="bg-white border border-ink/10 rounded-2xl p-4 shadow-sm">
+          <p class="text-xs text-ink/60 font-medium">${k.label}</p>
+          <p class="font-serif text-3xl font-bold text-ink mt-1">${k.val}</p>
+        </div>
+      `).join('');
+
+      const countBy = (key) => {
+        const map = {};
+        books.forEach(b => { map[b[key]] = (map[b[key]] || 0) + 1; });
+        return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      };
+
+      const renderBars = (entries, elId) => {
+        const max = entries[0] ? entries[0][1] : 1;
+        document.getElementById(elId).innerHTML = entries.map(([name, count]) => `
+          <div>
+            <div class="flex justify-between text-xs font-medium mb-1">
+              <span>${name}</span><span class="text-ink/60">${count}</span>
+            </div>
+            <div class="w-full bg-cream rounded-full h-2 overflow-hidden">
+              <div class="bg-terracotta h-2 rounded-full" style="width: ${Math.round((count / max) * 100)}%"></div>
+            </div>
+          </div>
+        `).join('');
+      };
+
+      renderBars(countBy('genre'), 'genreBars');
+      renderBars(countBy('author'), 'authorBars');
+    }
+
+    // --- 8. TABS & JSON IMPORT/EXPORT ---
+    function switchTab(tab) {
+      ['catalog', 'reco', 'stats'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const deskBtn = document.getElementById('tab-' + t);
+        if (deskBtn) {
+          deskBtn.className = t === tab
+            ? 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper'
+            : 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 hover:bg-cream';
+        }
+        const mobBtn = document.getElementById('mob-' + t);
+        if (mobBtn) {
+          mobBtn.className = t === tab
+            ? 'mob-btn flex flex-col items-center text-xs font-semibold text-terracotta py-1 px-4'
+            : 'mob-btn flex flex-col items-center text-xs font-semibold text-ink/60 py-1 px-4';
+        }
+      });
+    }
+
+    function openAccountModal() {
+      document.getElementById('accountModal').classList.remove('hidden');
+      document.getElementById('accountModal').classList.add('flex');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('accountModal').classList.add('hidden');
+      document.getElementById('accountModal').classList.remove('flex');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(books, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ma-bibliotheque.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Format attendu : tableau JSON.');
+          books = parsed.map((b, idx) => ({
+            id: b.id || 'imp_' + Date.now() + '_' + idx,
+            title: b.title || 'Sans titre',
+            author: b.author || 'Auteur inconnu',
+            genre: b.genre || 'Classique',
+            status: b.status || 'Lu',
+            rating: Number(b.rating || 0),
+            notes: b.notes || '',
+            updatedAt: Date.now() - idx
+          }));
+          saveLocalBooks();
+          if (currentUser) await syncLocalToFirestore();
+          alert(books.length + ' livres importés avec succès !');
+        } catch (err) {
+          alert('Erreur import JSON : ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function restoreInitial95Books() {
+      books = buildInitialBooks();
+      saveLocalBooks();
+      if (currentUser) await syncLocalToFirestore();
+      alert('Les 95 livres de départ ont été restaurés.');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
