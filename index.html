@@ -129,12 +129,15 @@
               <option value="ENRICHED">✨ Enrichis IA</option>
               <option value="NOT_ENRICHED">Non enrichis</option>
             </select>
-            <select id="sortFilter" onchange="renderBooks()" class="w-full sm:w-auto bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
+            <select id="sortFilter" onchange="renderBooks()" aria-label="Tri et classement" class="w-full sm:w-auto bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
               <option value="recent">Ajout récent</option>
-              <option value="title">Titre (A-Z)</option>
-              <option value="author">Auteur (A-Z)</option>
+              <option value="author">Auteur (A → Z)</option>
+              <option value="author_desc">Auteur (Z → A)</option>
+              <option value="title">Titre (A → Z)</option>
+              <option value="title_desc">Titre (Z → A)</option>
+              <option value="year">Parution (plus ancien → récent)</option>
+              <option value="year_desc">Parution (plus récent → ancien)</option>
               <option value="rating">Meilleures notes</option>
-              <option value="year">Année (croissant)</option>
               <option value="pages">Pages (décroissant)</option>
             </select>
           </div>
@@ -987,11 +990,35 @@
         return matchQ && matchG && matchS && matchAI;
       });
 
+      const parseYear = (val) => {
+        const match = String(val || '').match(/-?\d{1,4}/);
+        return match ? parseInt(match[0], 10) : null;
+      };
+
       res.sort((a, b) => {
-        if (sort === 'title') return (a.title || '').localeCompare(b.title || '', 'fr');
-        if (sort === 'author') return (a.author || '').localeCompare(b.author || '', 'fr');
+        if (sort === 'author') {
+          return (a.author || '').localeCompare(b.author || '', 'fr', { sensitivity: 'base' })
+            || (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' });
+        }
+        if (sort === 'author_desc') {
+          return (b.author || '').localeCompare(a.author || '', 'fr', { sensitivity: 'base' })
+            || (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' });
+        }
+        if (sort === 'title') {
+          return (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' });
+        }
+        if (sort === 'title_desc') {
+          return (b.title || '').localeCompare(a.title || '', 'fr', { sensitivity: 'base' });
+        }
+        if (sort === 'year' || sort === 'year_desc') {
+          const ya = parseYear(a.year);
+          const yb = parseYear(b.year);
+          if (ya === null && yb === null) return (a.title || '').localeCompare(b.title || '', 'fr', { sensitivity: 'base' });
+          if (ya === null) return 1;
+          if (yb === null) return -1;
+          return sort === 'year' ? (ya - yb) : (yb - ya);
+        }
         if (sort === 'rating') return (b.rating || 0) - (a.rating || 0);
-        if (sort === 'year') return (parseInt(a.year, 10) || 9999) - (parseInt(b.year, 10) || 9999);
         if (sort === 'pages') return (parseInt(b.pages, 10) || 0) - (parseInt(a.pages, 10) || 0);
         return (b.updatedAt || 0) - (a.updatedAt || 0);
       });
