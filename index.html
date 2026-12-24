@@ -95,67 +95,120 @@
   <main class="max-w-6xl mx-auto px-4 pt-6">
 
     <!-- DESKTOP TABS -->
-    <div class="hidden md:flex items-center justify-between mb-6 border-b border-ink/10 dark:border-white/10 pb-3">
-      <div class="flex gap-2">
-        <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Catalogue</button>
-        <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
-        <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Statistiques</button>
+    <div class="hidden md:flex items-center justify-between gap-4 mb-4 border-b border-ink/10 dark:border-white/10 pb-2">
+      <div class="flex items-center gap-1.5">
+        <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Catalogue</button>
+        <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
+        <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Statistiques</button>
       </div>
-      <div class="text-xs text-ink/60 dark:text-paper/60" id="headerCount">95 ouvrages répertoriés</div>
+      <div class="text-xs font-medium text-ink/65 dark:text-paper/65 truncate" id="headerCount">95 ouvrages répertoriés</div>
     </div>
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
-      <!-- SEARCH & FILTERS -->
-      <div class="bg-white/80 dark:bg-[#24201c]/90 border border-ink/10 dark:border-white/10 rounded-2xl p-3.5 mb-6 shadow-sm space-y-3">
-        <div class="flex flex-col lg:flex-row gap-2.5">
-          <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Rechercher un titre, un auteur..." class="flex-1 bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-ink dark:focus:border-paper" />
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="batchEnrichBtn" onclick="enrichBatchBooks(5)" title="Enrichit ou actualise 5 livres via IA" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold px-3 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 shrink-0">
-              <span>✨</span>
-              <span class="hidden md:inline" id="batchEnrichBtnTextDesk">Enrichir 5 fiches (IA)</span>
-              <span class="md:hidden" id="batchEnrichBtnTextMob">Enrichir 5</span>
-            </button>
-            <button id="resetAiFlagsBtn" onclick="resetAllAiEnrichedFlags()" title="Réinitialise le statut IA de tous les livres pour relancer un enrichissement en lot" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold px-2.5 py-2.5 rounded-xl transition shrink-0" aria-label="Réinitialiser les statuts IA">
-              ↺
-            </button>
-          </div>
-          <div class="flex flex-wrap sm:flex-nowrap gap-2">
-            <select id="genreFilter" onchange="renderBooks()" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
-              <option value="ALL">Tous les genres</option>
-            </select>
-            <select id="aiFilter" onchange="renderBooks()" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
-              <option value="ALL">Tous (IA)</option>
-              <option value="ENRICHED">✨ Enrichis IA</option>
-              <option value="NOT_ENRICHED">Non enrichis</option>
-            </select>
-            <select id="originFilter" onchange="renderBooks()" aria-label="Filtrer par origine" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
-              <option value="ALL">Toutes origines</option>
-            </select>
-            <select id="sortFilter" onchange="renderBooks()" aria-label="Tri et classement" class="w-full sm:w-auto bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
-              <option value="recent">Ajout récent</option>
-              <option value="author">Auteur (A → Z)</option>
-              <option value="author_desc">Auteur (Z → A)</option>
-              <option value="title">Titre (A → Z)</option>
-              <option value="title_desc">Titre (Z → A)</option>
-              <option value="year">Parution (plus ancien → récent)</option>
-              <option value="year_desc">Parution (plus récent → ancien)</option>
-              <option value="rating">Meilleures notes</option>
-              <option value="pages">Pages (décroissant)</option>
-            </select>
-          </div>
+      <!-- STICKY COMPACT SEARCH & FILTERS -->
+      <div class="sticky top-16 z-20 bg-white/95 dark:bg-[#24201c]/95 backdrop-blur-md border border-ink/10 dark:border-white/10 rounded-2xl px-3 py-2.5 mb-5 shadow-sm space-y-2 max-w-full">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderBooks()"
+            placeholder="Titre, auteur..."
+            class="sm:col-span-2 lg:col-span-3 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none focus:border-ink dark:focus:border-paper"
+          />
+          <select
+            id="genreFilter"
+            onchange="renderBooks()"
+            aria-label="Filtrer par genre"
+            class="lg:col-span-2 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
+          >
+            <option value="ALL">Tous les genres</option>
+          </select>
+          <select
+            id="centuryFilter"
+            onchange="renderBooks()"
+            aria-label="Filtrer par siècle de parution"
+            class="lg:col-span-2 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
+          >
+            <option value="ALL">Tous siècles</option>
+            <option value="16">XVIIe s. (1601–1700)</option>
+            <option value="17">XVIIIe s. (1701–1800)</option>
+            <option value="18">XIXe s. (1801–1900)</option>
+            <option value="19">XXe s. (1901–2000)</option>
+            <option value="20">XXIe s. (2001–2100)</option>
+            <option value="UNKNOWN">Siècle inconnu</option>
+          </select>
+          <select
+            id="originFilter"
+            onchange="renderBooks()"
+            aria-label="Filtrer par origine"
+            class="lg:col-span-2 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
+          >
+            <option value="ALL">Toutes origines</option>
+          </select>
+          <select
+            id="sortFilter"
+            onchange="renderBooks()"
+            aria-label="Tri et classement"
+            class="lg:col-span-3 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
+          >
+            <option value="recent">Ajout récent</option>
+            <option value="author">Auteur (A → Z)</option>
+            <option value="author_desc">Auteur (Z → A)</option>
+            <option value="title">Titre (A → Z)</option>
+            <option value="title_desc">Titre (Z → A)</option>
+            <option value="year">Parution (ancien → récent)</option>
+            <option value="year_desc">Parution (récent → ancien)</option>
+            <option value="rating">Meilleures notes</option>
+            <option value="pages">Pages (décroissant)</option>
+          </select>
         </div>
 
-        <!-- STATUS PILLS -->
-        <div class="flex items-center justify-between gap-2 overflow-x-auto no-scrollbar pt-1">
-          <div class="flex gap-1.5" id="statusPills">
-            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Tous</button>
-            <button onclick="setStatusFilter('Lu')" data-status="Lu" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Lu</button>
-            <button onclick="setStatusFilter('En cours')" data-status="En cours" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">En cours</button>
-            <button onclick="setStatusFilter('À lire')" data-status="À lire" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">À lire</button>
-            <button onclick="setStatusFilter('Abandonné')" data-status="Abandonné" class="status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Abandonné</button>
+        <!-- STATUS PILLS + COMPACT HOVER-REVEAL AI CONTROLS + VIEW TOGGLE -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0" id="statusPills">
+            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink shrink-0">Tous</button>
+            <button onclick="setStatusFilter('Lu')" data-status="Lu" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 shrink-0">Lu</button>
+            <button onclick="setStatusFilter('En cours')" data-status="En cours" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 shrink-0">En cours</button>
+            <button onclick="setStatusFilter('À lire')" data-status="À lire" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 shrink-0">À lire</button>
+            <button onclick="setStatusFilter('Abandonné')" data-status="Abandonné" class="status-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 shrink-0">Abandonné</button>
           </div>
-          <div class="flex gap-1 shrink-0">
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              id="batchEnrichBtn"
+              onmouseenter="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.remove('hidden');"
+              onmouseleave="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.add('hidden');"
+              onfocus="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.remove('hidden');"
+              onblur="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.add('hidden');"
+              onclick="enrichBatchBooks(5)"
+              title="Enrichir 5 fiches (IA)"
+              aria-label="Enrichir 5 fiches (IA)"
+              class="group relative bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold w-7 h-7 rounded-lg shadow-sm transition flex items-center justify-center"
+            >
+              <span>✨</span>
+              <span id="batchEnrichHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Enrichir 5 fiches (IA)</span>
+            </button>
+
+            <button
+              type="button"
+              id="resetAiFlagsBtn"
+              onmouseenter="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.remove('hidden');"
+              onmouseleave="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.add('hidden');"
+              onfocus="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.remove('hidden');"
+              onblur="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.add('hidden');"
+              onclick="resetAllAiEnrichedFlags()"
+              title="Réinitialiser l'IA"
+              aria-label="Réinitialiser l'IA"
+              class="group relative bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold w-7 h-7 rounded-lg transition flex items-center justify-center"
+            >
+              <span>↺</span>
+              <span id="resetAiHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Réinitialiser l'IA</span>
+            </button>
+
+            <span class="h-4 w-px bg-ink/15 dark:bg-white/15 mx-0.5"></span>
+
             <button onclick="setViewMode('grid')" id="modeGrid" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Grille</button>
             <button onclick="setViewMode('list')" id="modeList" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70">Liste</button>
           </div>
@@ -173,44 +226,46 @@
           <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
         </div>
 
-        <div class="flex flex-col gap-4">
-          <!-- RECHERCHE IA -->
-          <form id="recoBoxAi" onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="w-full bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 space-y-3 transition-all">
-            <div class="space-y-1">
-              <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Recherche IA</p>
-              <label for="recoPromptInput" class="block text-xs text-ink/75 dark:text-paper/75">Décrivez vos envies ou une thématique à explorer.</label>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                type="text"
-                id="recoPromptInput"
-                placeholder="Ex. roman maritime, récit court, ambiance sombre..."
-                class="flex-1 bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
-              />
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- RECHERCHE IA -->
+            <form id="recoBoxAi" onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="lg:col-span-7 bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+              <div class="space-y-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Recherche IA</p>
+                <label for="recoPromptInput" class="block text-xs text-ink/75 dark:text-paper/75">Décrivez vos envies ou une thématique à explorer.</label>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  id="recoPromptInput"
+                  placeholder="Ex. roman maritime, récit court, ambiance sombre..."
+                  class="flex-1 bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="submit"
+                  id="recoSearchAiBtn"
+                  class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
+                >
+                  <span>✨</span><span>Rechercher</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- LANCER DE DÉ -->
+            <div id="recoBoxDice" class="lg:col-span-5 bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 flex flex-col justify-between gap-3 transition-all">
+              <div class="space-y-1">
+                <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Lancer de dé</p>
+                <p class="text-xs text-ink/75 dark:text-paper/75">Tire une sélection surprise hors de votre catalogue.</p>
+              </div>
               <button
-                type="submit"
-                id="recoSearchAiBtn"
-                class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
+                type="button"
+                id="recoDiceBtn"
+                onclick="rollDiceSuggestion()"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
               >
-                <span>✨</span><span>Rechercher</span>
+                <span>🎲</span><span>Lancer le dé</span>
               </button>
             </div>
-          </form>
-
-          <!-- LANCER DE DÉ -->
-          <div id="recoBoxDice" class="w-full bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 space-y-3 transition-all">
-            <div class="space-y-1">
-              <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Lancer de dé</p>
-              <p class="text-xs text-ink/75 dark:text-paper/75">Tire une sélection surprise hors de votre catalogue.</p>
-            </div>
-            <button
-              type="button"
-              id="recoDiceBtn"
-              onclick="rollDiceSuggestion()"
-              class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
-            >
-              <span>🎲</span><span>Lancer le dé</span>
-            </button>
           </div>
 
           <!-- RECHERCHE MANUELLE PAR FILTRE -->
@@ -220,7 +275,7 @@
               <button
                 type="submit"
                 id="recoManualSubmitBtn"
-                class="bg-terracotta hover:bg-terracotta/90 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
+                class="bg-terracotta hover:bg-terracotta/90 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
               >
                 <span>Rechercher</span>
               </button>
@@ -322,7 +377,7 @@
           type="button"
           id="recoRerollBottomBtn"
           onclick="relaunchRecommendations()"
-          class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-xs sm:text-sm font-semibold px-6 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
+          class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-sm font-semibold px-6 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
         >
           <span>🔄</span><span>Relancer</span>
         </button>
@@ -563,7 +618,18 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span id="detailGenre" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80"></span>
-              <span id="detailStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
+              <select
+                id="detailStatusSelect"
+                onchange="updateDetailBookStatus(this.value)"
+                aria-label="Statut de lecture"
+                class="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-ink/15 dark:border-white/20 bg-white dark:bg-[#1a1714] text-ink dark:text-paper focus:outline-none cursor-pointer"
+              >
+                <option value="Lu">Lu</option>
+                <option value="En cours">En cours</option>
+                <option value="À lire">À lire</option>
+                <option value="Abandonné">Abandonné</option>
+              </select>
+              <span id="detailStatus" class="hidden"></span>
               <span id="detailRating" class="text-xs text-amber-500 font-bold"></span>
               <span id="detailAiStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
             </div>
@@ -1147,7 +1213,7 @@
         tab: extra.tab || prev.tab || 'catalog',
         search: document.getElementById('searchInput')?.value ?? prev.search ?? '',
         genre: document.getElementById('genreFilter')?.value ?? prev.genre ?? 'ALL',
-        aiFilter: document.getElementById('aiFilter')?.value ?? prev.aiFilter ?? 'ALL',
+        century: document.getElementById('centuryFilter')?.value ?? prev.century ?? 'ALL',
         origin: document.getElementById('originFilter')?.value ?? prev.origin ?? 'ALL',
         sort: document.getElementById('sortFilter')?.value ?? prev.sort ?? 'recent',
         status: currentStatusFilter,
@@ -1173,9 +1239,9 @@
         const gEl = document.getElementById('genreFilter');
         if (gEl && [...gEl.options].some(o => o.value === st.genre)) gEl.value = st.genre;
       }
-      if (st.aiFilter) {
-        const aEl = document.getElementById('aiFilter');
-        if (aEl && [...aEl.options].some(o => o.value === st.aiFilter)) aEl.value = st.aiFilter;
+      if (st.century) {
+        const cEl = document.getElementById('centuryFilter');
+        if (cEl && [...cEl.options].some(o => o.value === st.century)) cEl.value = st.century;
       }
       if (st.origin) {
         const rEl = document.getElementById('originFilter');
@@ -1566,21 +1632,30 @@
       renderBooks();
     }
 
+    function getBookCenturyCode(yearVal) {
+      const m = String(yearVal || '').match(/-?\d{1,4}/);
+      if (!m) return 'UNKNOWN';
+      const yr = parseInt(m[0], 10);
+      if (!Number.isFinite(yr)) return 'UNKNOWN';
+      return String(Math.floor((yr - 1) / 100));
+    }
+
     function getFilteredBooks() {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const genre = document.getElementById('genreFilter').value;
+      const centuryVal = document.getElementById('centuryFilter') ? document.getElementById('centuryFilter').value : 'ALL';
       const originVal = document.getElementById('originFilter') ? document.getElementById('originFilter').value : 'ALL';
-      const aiMode = document.getElementById('aiFilter') ? document.getElementById('aiFilter').value : 'ALL';
       const sort = document.getElementById('sortFilter').value;
 
       let res = books.filter(b => {
         const bOrigin = normalizeOrigin(b.origin, b.author, b.title);
+        const bCentury = getBookCenturyCode(b.year);
         const matchQ = !q || (b.title || '').toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q) || bOrigin.toLowerCase().includes(q);
         const matchG = genre === 'ALL' || b.genre === genre;
+        const matchC = centuryVal === 'ALL' || bCentury === centuryVal;
         const matchO = originVal === 'ALL' || bOrigin === originVal;
         const matchS = currentStatusFilter === 'ALL' || b.status === currentStatusFilter;
-        const matchAI = aiMode === 'ALL' || (aiMode === 'ENRICHED' ? isBookEnriched(b) : !isBookEnriched(b));
-        return matchQ && matchG && matchO && matchS && matchAI;
+        return matchQ && matchG && matchC && matchO && matchS;
       });
 
       const parseYear = (val) => {
@@ -1657,10 +1732,8 @@
       const container = document.getElementById('booksContainer');
       document.getElementById('headerCount').textContent = list.length + ' / ' + books.length + ' ouvrages affichés';
       const remainingToEnrich = books.filter(b => !isBookEnriched(b)).length;
-      const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
-      const mobBtnText = document.getElementById('batchEnrichBtnTextMob');
-      if (deskBtnText) deskBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 fiches (${remainingToEnrich} restants)` : 'Actualiser 5 fiches (IA)';
-      if (mobBtnText) mobBtnText.textContent = remainingToEnrich > 0 ? `Enrichir 5 (${remainingToEnrich})` : 'Actualiser 5';
+      const hoverLabel = document.getElementById('batchEnrichHoverLabel');
+      if (hoverLabel) hoverLabel.textContent = remainingToEnrich > 0 ? `Enrichir 5 fiches (${remainingToEnrich} restants)` : 'Actualiser 5 fiches (IA)';
 
       if (list.length === 0) {
         container.className = 'bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-10 text-center text-ink/60 dark:text-paper/60';
@@ -2638,9 +2711,10 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       document.getElementById('detailTitle').textContent = b.title;
       document.getElementById('detailAuthor').textContent = b.author;
       document.getElementById('detailGenre').textContent = b.genre || 'Classique';
-      const statusEl = document.getElementById('detailStatus');
-      statusEl.textContent = b.status;
-      statusEl.className = `text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre dark:text-amber-200' : 'bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70'}`;
+      const statusSel = document.getElementById('detailStatusSelect');
+      if (statusSel) {
+        statusSel.value = b.status || 'À lire';
+      }
       document.getElementById('detailRating').textContent = b.rating ? '★'.repeat(b.rating) + ` (${b.rating}/5)` : '';
       const aiStatusEl = document.getElementById('detailAiStatus');
       if (aiStatusEl) {
@@ -2703,6 +2777,20 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       } else { notesSec.classList.add('hidden'); }
       document.getElementById('bookDetailModal').classList.remove('hidden');
       document.getElementById('bookDetailModal').classList.add('flex');
+    }
+
+    async function updateDetailBookStatus(newStatus) {
+      if (!currentDetailBookId) return;
+      const b = books.find(x => x.id === currentDetailBookId);
+      if (!b || !newStatus) return;
+      b.status = newStatus;
+      if (newStatus === 'Lu' && b.pages && !b.pagesRead) {
+        b.pagesRead = String(b.pages);
+      }
+      b.updatedAt = Date.now();
+      saveLocalBooks();
+      await upsertBookCloud(b);
+      showToast(`Statut mis à jour : ${newStatus}.`, 'success');
     }
 
     function closeDetailModal() {
