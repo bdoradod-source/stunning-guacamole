@@ -168,114 +168,137 @@
 
     <!-- VIEW: RECOMMENDATIONS -->
     <section id="view-reco" class="hidden space-y-6">
-      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
-            <p id="recoProfileSummary" class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Suggestions basées sur votre bibliothèque et Gemini.</p>
-          </div>
-          <button
-            type="button"
-            id="recoDiceBtn"
-            onclick="rollDiceSuggestion()"
-            class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 shrink-0"
-          >
-            <span>🎲</span><span>Lancer le dé</span>
-          </button>
+      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
         </div>
 
-        <!-- 1. BARRE DE RECHERCHE IA -->
-        <form onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            id="recoPromptInput"
-            placeholder="Recherche IA : ex. roman maritime, récit court, ambiance sombre..."
-            class="flex-1 bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
-          />
-          <button
-            type="submit"
-            id="recoSearchAiBtn"
-            class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
-          >
-            <span>✨</span><span>Rechercher IA</span>
-          </button>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- OPTION 1 : BARRE DE RECHERCHE IA + BOUTON ENTRÉE -->
+          <form onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="lg:col-span-7 bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-800/50 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Option 1 · Recherche IA</p>
+              <label for="recoPromptInput" class="block text-xs text-ink/75 dark:text-paper/75">Décrivez vos envies ou une thématique à explorer.</label>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                id="recoPromptInput"
+                placeholder="Ex. roman maritime, récit court, ambiance sombre..."
+                class="flex-1 bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="submit"
+                id="recoSearchAiBtn"
+                class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
+              >
+                <span>✨</span><span>Entrée</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- OPTION 2 : LANCER DE DÉ -->
+          <div class="lg:col-span-5 bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/10 dark:border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div class="space-y-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Option 2 · Lancer de dé</p>
+              <p class="text-xs text-ink/75 dark:text-paper/75">Tire une sélection surprise hors de votre catalogue.</p>
+            </div>
+            <button
+              type="button"
+              id="recoDiceBtn"
+              onclick="rollDiceSuggestion()"
+              class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+            >
+              <span>🎲</span><span>Lancer le dé</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- OPTION 3 : RECHERCHE MANUELLE PAR FILTRE + BOUTON ENTRÉE -->
+        <form onsubmit="event.preventDefault(); applyManualFilters();" class="bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Option 3 · Recherche manuelle par filtre</p>
+            <button
+              type="submit"
+              id="recoManualSubmitBtn"
+              class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
+            >
+              <span>Entrée</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div>
+              <label for="recoManualOrigin" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Origine</label>
+              <select
+                id="recoManualOrigin"
+                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+              >
+                <option value="ALL">Toutes origines</option>
+                <option value="France">[FR] France</option>
+                <option value="États-Unis">[US] États-Unis</option>
+                <option value="Royaume-Uni">[GB] Royaume-Uni</option>
+                <option value="Russie">[RU] Russie</option>
+                <option value="Colombie">[CO] Colombie</option>
+                <option value="Pérou">[PE] Pérou</option>
+                <option value="Chili">[CL] Chili</option>
+                <option value="Turquie">[TR] Turquie</option>
+                <option value="Japon">[JP] Japon</option>
+                <option value="Chine">[CN] Chine</option>
+                <option value="Italie">[IT] Italie</option>
+                <option value="Espagne">[ES] Espagne</option>
+                <option value="Tchéquie">[CZ] Tchéquie</option>
+                <option value="International">[INT] International</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
+              <select
+                id="recoManualGenre"
+                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+              >
+                <option value="ALL">Toutes les catégories</option>
+                <option value="Roman historique">Roman historique</option>
+                <option value="Roman d'aventure">Roman d'aventure</option>
+                <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
+                <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
+                <option value="Poésie">Poésie</option>
+                <option value="Théâtre">Théâtre</option>
+                <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
+                <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="recoManualMood" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Critère / Ambiance</label>
+              <select
+                id="recoManualMood"
+                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+              >
+                <option value="all">Tous critères</option>
+                <option value="aventure">Aventure</option>
+                <option value="histoire">Historique</option>
+                <option value="classique">Classique &amp; société</option>
+                <option value="court">Court (&le; 260 pages)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="recoCountSelect" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Nombre de suggestions</label>
+              <select
+                id="recoCountSelect"
+                onchange="handleRecoCountChange()"
+                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+              >
+                <option value="5">5 suggestions</option>
+                <option value="10" selected>10 suggestions</option>
+                <option value="15">15 suggestions</option>
+                <option value="20">20 suggestions</option>
+              </select>
+            </div>
+          </div>
         </form>
-
-        <!-- 2. FILTRES MANUELS + NOMBRE DE SUGGESTIONS -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 border-t border-ink/10 dark:border-white/10">
-          <div>
-            <label for="recoManualOrigin" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Origine</label>
-            <select
-              id="recoManualOrigin"
-              onchange="applyManualFilters()"
-              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-            >
-              <option value="ALL">Toutes origines</option>
-              <option value="France">🇫🇷 FR · France</option>
-              <option value="États-Unis">🇺🇸 US · États-Unis</option>
-              <option value="Royaume-Uni">🇬🇧 GB · Royaume-Uni</option>
-              <option value="Russie">🇷🇺 RU · Russie</option>
-              <option value="Colombie">🇨🇴 CO · Colombie</option>
-              <option value="Pérou">🇵🇪 PE · Pérou</option>
-              <option value="Chili">🇨🇱 CL · Chili</option>
-              <option value="Turquie">🇹🇷 TR · Turquie</option>
-              <option value="Japon">🇯🇵 JP · Japon</option>
-              <option value="Chine">🇨🇳 CN · Chine</option>
-              <option value="Italie">🇮🇹 IT · Italie</option>
-              <option value="Espagne">🇪🇸 ES · Espagne</option>
-              <option value="Tchéquie">🇨🇿 CZ · Tchéquie</option>
-              <option value="International">🌐 INT · International</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
-            <select
-              id="recoManualGenre"
-              onchange="applyManualFilters()"
-              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-            >
-              <option value="ALL">Toutes les catégories</option>
-              <option value="Roman historique">Roman historique</option>
-              <option value="Roman d'aventure">Roman d'aventure</option>
-              <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
-              <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
-              <option value="Poésie">Poésie</option>
-              <option value="Théâtre">Théâtre</option>
-              <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
-              <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="recoManualMood" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Critère / Ambiance</label>
-            <select
-              id="recoManualMood"
-              onchange="applyManualFilters()"
-              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-            >
-              <option value="all">Tous critères</option>
-              <option value="aventure">Aventure</option>
-              <option value="histoire">Historique</option>
-              <option value="classique">Classique &amp; société</option>
-              <option value="court">Court (&le; 260 pages)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="recoCountSelect" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Nombre de suggestions</label>
-            <select
-              id="recoCountSelect"
-              onchange="handleRecoCountChange()"
-              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-            >
-              <option value="3">3 suggestions</option>
-              <option value="5">5 suggestions</option>
-              <option value="6" selected>6 suggestions</option>
-              <option value="8">8 suggestions</option>
-            </select>
-          </div>
-        </div>
       </div>
 
       <!-- MESSAGE EXPLICITE LORSQU'UNE ACTUALISATION EST EN COURS -->
@@ -288,10 +311,22 @@
       </div>
 
       <!-- NEXT READ SPOTLIGHT -->
-      <div id="nextReadSpotlight" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm"></div>
+      <div id="nextReadSpotlight" class="hidden"></div>
 
       <!-- RECOMMENDATIONS GRID -->
       <div id="recoList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- BOUTON RELANCER EN BAS DES SUGGESTIONS -->
+      <div id="recoBottomActions" class="pt-2 flex justify-center">
+        <button
+          type="button"
+          id="recoRerollBottomBtn"
+          onclick="relaunchRecommendations()"
+          class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-xs sm:text-sm font-semibold px-6 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <span>🔄</span><span>Relancer</span>
+        </button>
+      </div>
     </section>
 
     <!-- MODAL: APERCU RAPIDE RECOMMANDATION -->
@@ -2994,8 +3029,94 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         synopsis: "Affecté sur les confins maritimes d'Orsenna, un jeune officier observe une frontière figée depuis trois siècles jusqu'au jour où il franchit une limite qui modifie l'équilibre entre deux puissances.",
         critics: "Couronné par le prix Goncourt (qu'il a refusé), le roman est salué pour la densité de sa langue, la tension de son atmosphère et sa méditation sur l'histoire et l'attente.",
         reason: "S'adresse aux lecteurs sensibles aux ambiances travaillées, aux dilemmes moraux et aux récits de longue haleine."
+      },
+      {
+        title: "Le Guépard",
+        origin: "Italie",
+        author: "Giuseppe Tomasi di Lampedusa",
+        genre: "Roman historique",
+        category: "Crépuscule aristocratique & Risorgimento",
+        mood: "histoire",
+        year: "1958",
+        pages: "320",
+        affinity: 93,
+        synopsis: "Dans la Sicile de 1860, au moment où l'unification italienne bouscule l'ordre ancien, le prince Don Fabrizio Salina observe avec lucidité et mélancolie la fin d'un monde et l'ascension d'une bourgeoisie pragmatique.",
+        critics: "Publié à titre posthume et salué comme l'un des plus grands romans italiens du XXe siècle, porté à l'écran par Luchino Visconti.",
+        reason: "Résonne avec votre goût pour les grands romans historiques et l'analyse fine des mutations sociales."
+      },
+      {
+        title: "La Montagne magique",
+        origin: "Allemagne",
+        author: "Thomas Mann",
+        genre: "Roman d'apprentissage & société",
+        category: "Roman d'initiation & Europe",
+        mood: "classique",
+        year: "1924",
+        pages: "896",
+        affinity: 91,
+        synopsis: "Venu pour une brève visite dans un sanatorium des Alpes suisses, le jeune ingénieur Hans Castorp s'y attarde sept années confronté à la maladie, au temps suspendu et aux grands débats intellectuels d'une Europe au bord du gouffre.",
+        critics: "Considéré comme l'un des monuments du roman européen moderne et cité dans l'attribution du prix Nobel de littérature à Thomas Mann.",
+        reason: "Pour les lecteurs sensibles aux récits de formation intellectuelle et aux fresques d'époque."
+      },
+      {
+        title: "L'Ombre du vent",
+        origin: "Espagne",
+        author: "Carlos Ruiz Zafón",
+        genre: "Roman d'apprentissage & société",
+        category: "Roman gothique barcelonais & mémoire",
+        mood: "classique",
+        year: "2001",
+        pages: "576",
+        affinity: 90,
+        synopsis: "En 1945, dans une Barcelone marquée par l'après-guerre civile, le jeune Daniel Sempere choisit un livre mystérieux au Cimetière des Livres Oubliés et se retrouve entraîné dans une enquête littéraire et familiale.",
+        critics: "Succès critique et public international majeur, salué pour le charme de son atmosphère barcelonaise et son hommage romanesque au pouvoir des livres.",
+        reason: "Allie mystère, mémoire urbaine et goût du récit d'apprentissage."
+      },
+      {
+        title: "Les Particules élémentaires",
+        origin: "France",
+        author: "Michel Houellebecq",
+        genre: "Roman d'apprentissage & société",
+        category: "Roman contemporain & société",
+        mood: "classique",
+        year: "1998",
+        pages: "394",
+        affinity: 88,
+        synopsis: "À travers le parcours contrasté de deux demi-frères aux existences solitaires, le roman interroge les mutations intimes, culturelles et sociales de la seconde moitié du XXe siècle.",
+        critics: "Roman marquant de la littérature contemporaine française, abondamment commenté pour son regard clinique et polémique sur l'époque.",
+        reason: "Prolonge l'observation des fractures sociales et des trajectoires individuelles."
+      },
+      {
+        title: "Klara et le Soleil",
+        origin: "Royaume-Uni",
+        author: "Kazuo Ishiguro",
+        genre: "Imaginaire & Science-Fiction",
+        category: "Anticipation humaniste",
+        mood: "aventure",
+        year: "2021",
+        pages: "336",
+        affinity: 90,
+        synopsis: "Depuis la vitrine d'un magasin puis au sein d'une famille, Klara, une Amie Artificielle dotée d'un sens aigu de l'observation, cherche à comprendre les sentiments humains et le pouvoir du Soleil.",
+        critics: "Salué par la critique internationale pour sa retenue émouvante et sa réflexion sensible sur l'attachement et l'humanité.",
+        reason: "Un récit d'anticipation sobre et profondément humain dans la lignée de vos lectures d'imaginaire et de société."
+      },
+      {
+        title: "La Route",
+        origin: "États-Unis",
+        author: "Cormac McCarthy",
+        genre: "Récit & Témoignage",
+        category: "Récit post-apocalyptique & filiation",
+        mood: "aventure",
+        year: "2006",
+        pages: "272",
+        affinity: 92,
+        synopsis: "Sur les routes cendrées d'un monde dévasté, un père et son jeune fils avancent vers le sud en poussant un chariot, unis par un lien absolu face au froid, à la faim et aux dangers.",
+        critics: "Couronné par le prix Pulitzer de fiction, unanimement loué pour l'épure de sa prose et l'intensité de la relation père-fils.",
+        reason: "Résonne avec les récits de survie, d'âpreté et de fraternité présents dans votre bibliothèque."
       }
     ];
+
+    let lastRecommendationMode = 'manual'; // 'manual' | 'ai' | 'dice'
 
     function loadDismissed30dMap() {
       const now = Date.now();
@@ -3085,8 +3206,8 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
     function getDesiredRecoCount() {
       const sel = document.getElementById('recoCountSelect');
-      const parsed = parseInt(sel?.value || '6', 10);
-      return Number.isFinite(parsed) && parsed > 0 ? Math.min(12, Math.max(1, parsed)) : 6;
+      const parsed = parseInt(sel?.value || '10', 10);
+      return Number.isFinite(parsed) && parsed > 0 ? Math.min(20, Math.max(1, parsed)) : 10;
     }
 
     function setRecoLoading(loading, text = 'Actualisation en cours...') {
@@ -3095,183 +3216,234 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       const label = document.getElementById('recoLoadingText');
       const aiBtn = document.getElementById('recoSearchAiBtn');
       const diceBtn = document.getElementById('recoDiceBtn');
+      const manualBtn = document.getElementById('recoManualSubmitBtn');
+      const rerollBtn = document.getElementById('recoRerollBottomBtn');
 
       if (label) label.textContent = text;
       if (banner) banner.classList.toggle('hidden', !isRecoUpdating);
       if (aiBtn) aiBtn.disabled = isRecoUpdating;
       if (diceBtn) diceBtn.disabled = isRecoUpdating;
+      if (manualBtn) manualBtn.disabled = isRecoUpdating;
+      if (rerollBtn) rerollBtn.disabled = isRecoUpdating;
     }
 
     function buildLibraryTasteProfile() {
       const authorCounts = {};
       const genreCounts = {};
       const originCounts = {};
+      const annotatedBooks = [];
+      const highRatedBooks = [];
+
       books.forEach(b => {
         if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
         if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
         const orig = normalizeOrigin(b.origin, b.author, b.title);
         originCounts[orig] = (originCounts[orig] || 0) + 1;
-      });
-      const favoriteAuthors = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name);
-      const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
-      const topOrigins = Object.entries(originCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
-      return { totalBooks: books.length, favoriteAuthors, topGenres, topOrigins };
-    }
 
-    function buildMatchHook(item, profile) {
-      const reasons = [];
-      const itemAuthor = String(item.author || '').toLowerCase();
-      const matchedFavAuthor = profile.favoriteAuthors.find(a =>
-        itemAuthor.includes(String(a).toLowerCase().split('(')[0].trim())
-      );
-      if (matchedFavAuthor) {
-        reasons.push(`Vous avez déjà lu ou répertorié ${matchedFavAuthor} dans votre catalogue`);
-      } else if (profile.topGenres.includes(item.genre)) {
-        reasons.push(`En phase avec votre goût marqué pour ${item.genre}`);
-      } else {
-        reasons.push(`Une ouverture pertinente dans la catégorie ${item.genre}`);
-      }
-
-      if (item.reason && item.reason.trim()) {
-        reasons.push(item.reason.trim().replace(/\.$/, ''));
-      }
-      return reasons.join(' — ') + '.';
-    }
-
-    function renderRecoCoverBlock(item, sizeClasses = 'w-20 h-28 sm:w-24 sm:h-36') {
-      const title = escapeHtml(item.title);
-      const initial = escapeHtml((item.title || '?').charAt(0));
-      const grad = getCoverGradient(item.genre);
-      if (item.coverUrl) {
-        return `
-          <div class="${sizeClasses} rounded-xl overflow-hidden bg-gradient-to-br ${grad} text-paper shrink-0 shadow-md relative flex items-center justify-center font-serif text-xl font-bold">
-            <img src="${escapeHtml(item.coverUrl)}" alt="${title}" class="w-full h-full object-cover" onerror="this.remove()" />
-          </div>
-        `;
-      }
-      return `
-        <div class="${sizeClasses} rounded-xl overflow-hidden bg-gradient-to-br ${grad} text-paper p-2.5 shrink-0 shadow-md flex flex-col justify-between">
-          <span class="text-[9px] uppercase tracking-wider opacity-75 truncate">${escapeHtml(item.genre)}</span>
-          <span class="font-serif text-sm font-bold leading-tight line-clamp-3">${title || initial}</span>
-          <span class="text-[9px] opacity-80 truncate">${escapeHtml(item.author || '')}</span>
-        </div>
-      `;
-    }
-
-    function renderNextReadSpotlight() {
-      const spot = document.getElementById('nextReadSpotlight');
-      if (!spot) return;
-
-      const profile = buildLibraryTasteProfile();
-      const validRecos = activeRecommendations.filter(r =>
-        r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author)
-      );
-      const firstReco = validRecos[0];
-
-      if (!firstReco) {
-        spot.innerHTML = '';
-        return;
-      }
-
-      const whyText = buildMatchHook(firstReco, profile);
-      const synText = firstReco.synopsis || firstReco.reason || '';
-      const critText = firstReco.critics || `Œuvre (${firstReco.genre}${firstReco.year ? `, ${firstReco.year}` : ''}) reconnue pour la force de son propos et sa place dans son registre.`;
-      const origNorm = normalizeOrigin(firstReco.origin, firstReco.author, firstReco.title);
-      const { code: sCode, flagHtml: sFlagHtml } = getOriginMeta(origNorm);
-
-      spot.innerHTML = `
-        <div class="flex flex-col lg:flex-row items-start justify-between gap-5">
-          <div class="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
-            ${renderRecoCoverBlock(firstReco, 'w-24 h-36 sm:w-28 sm:h-40')}
-            <div class="space-y-3 flex-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">À lire ensuite · Match ${firstReco.affinity || 92}%</span>
-                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/75 dark:text-paper/75">${sFlagHtml} ${escapeHtml(sCode)} · ${escapeHtml(origNorm)}</span>
-                <span class="text-[11px] text-ink/60 dark:text-paper/60">· ${escapeHtml(firstReco.genre)}${firstReco.pages ? ` · ${escapeHtml(firstReco.pages)} p.` : ''}</span>
-              </div>
-              <div>
-                <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(firstReco.title)}</h3>
-                <p class="text-xs sm:text-sm font-semibold text-terracotta mt-0.5">${escapeHtml(firstReco.author)}</p>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
-                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(synText)}</p>
-                </div>
-                <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
-                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(critText)}</p>
-                </div>
-                <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
-                  <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
-                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(whyText)}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-wrap sm:flex-nowrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
-            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">+ À lire</button>
-            <button type="button" onclick="markRecommendationAsRead('${escapeHtml(firstReco._uid)}')" class="bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">✓ Lu</button>
-            <button type="button" onclick="dismissRecommendation('${escapeHtml(firstReco._uid)}')" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/70 dark:text-paper/70 hover:text-red-600 text-xs font-semibold px-3.5 py-2 rounded-xl transition">Masquer la suggestion pour 30 jours</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function getManualFilteredCurated(desiredCount, excludeKeys = new Set()) {
-      const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
-      const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
-      const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
-
-      let pool = CURATED_POOL.filter(c => {
-        const key = normalizeBookLookupKey(c.title, c.author);
-        if (!key || excludeKeys.has(key) || isAlreadyInCatalog(c.title, c.author) || isDismissedFor30Days(c.title, c.author)) return false;
-        const normGenre = normalizeGenre(c.genre, c.category, c.title);
-        const normOrig = normalizeOrigin(c.origin, c.author, c.title);
-        if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
-        if (selectedGenre !== 'ALL' && normGenre !== selectedGenre) return false;
-        if (selectedMood === 'court' && (parseInt(c.pages, 10) || 999) > 260) return false;
-        if (selectedMood !== 'all' && selectedMood !== 'court' && c.mood !== selectedMood) return false;
-        return true;
-      });
-
-      return pool.slice(0, desiredCount).map((c, idx) => ({
-        _uid: 'man_' + Date.now() + '_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
-        title: c.title,
-        author: c.author,
-        genre: normalizeGenre(c.genre, c.category, c.title),
-        category: c.category || c.genre,
-        origin: normalizeOrigin(c.origin, c.author, c.title),
-        year: c.year || '',
-        pages: c.pages || '',
-        affinity: c.affinity || 90,
-        reason: c.reason,
-        synopsis: c.synopsis || c.reason,
-        critics: c.critics || '',
-        coverUrl: '',
-        fromAI: false
-      }));
-    }
-
-    async function hydrateRecommendationCovers(items) {
-      for (const item of items) {
-        if (!item.coverUrl) {
-          try {
-            const pub = await queryPublicSources(item.title, item.author);
-            if (pub.coverUrl) item.coverUrl = pub.coverUrl;
-            if (!item.year && pub.year) item.year = pub.year;
-            if (!item.pages && pub.pages) item.pages = pub.pages;
-          } catch (e) {}
+        if (b.notes && String(b.notes).trim()) {
+          annotatedBooks.push({
+            title: b.title,
+            author: b.author,
+            genre: b.genre,
+            status: b.status,
+            rating: b.rating || 0,
+            note: String(b.notes).trim().slice(0, 220)
+          });
         }
+        if (Number(b.rating) >= 4) {
+          highRatedBooks.push(`${b.title} (${b.author}, ${b.rating}/5)`);
+        }
+      });
+
+      const favoriteAuthors = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, cnt]) => `${name} (${cnt})`);
+      const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name]) => name);
+      const topOrigins = Object.entries(originCounts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name]) => name);
+
+      return {
+        totalBooks: books.length,
+        favoriteAuthors,
+        topGenres,
+        topOrigins,
+        highRatedBooks: highRatedBooks.slice(0, 10),
+        annotatedBooks: annotatedBooks.slice(0, 15)
+      };
+    }
+
+    function buildBooksellerDossierText() {
+      const profile = buildLibraryTasteProfile();
+      const notesLines = profile.annotatedBooks.length
+        ? profile.annotatedBooks.map(ab =>
+            `- "${ab.title}" (${ab.author}, statut: ${ab.status}${ab.rating ? `, note: ${ab.rating}/5` : ''}) -> Commentaire lecteur : "${ab.note}"`
+          ).join('\n')
+        : '- Aucune note personnelle saisie pour le moment.';
+
+      const catalogList = books.slice(0, 110).map(b => {
+        const noteTag = (b.notes && String(b.notes).trim()) ? ` [Note: ${String(b.notes).trim().slice(0, 90)}]` : '';
+        const rateTag = Number(b.rating) > 0 ? ` [${b.rating}/5]` : '';
+        return `${b.title} — ${b.author} (${b.genre}, ${b.status}${rateTag}${noteTag})`;
+      }).join(' ; ');
+
+      return `DOSSIER LIBRAIRE DU LECTEUR (${profile.totalBooks} ouvrages au catalogue) :
+- Auteurs les plus présents : ${profile.favoriteAuthors.join(', ') || 'variés'}.
+- Genres dominants : ${profile.topGenres.join(', ') || 'variés'}.
+- Origines géographiques fréquentes : ${profile.topOrigins.join(', ') || 'variées'}.
+- Ouvrages bien notés (4-5/5) : ${profile.highRatedBooks.join(', ') || 'non renseignés'}.
+- Notes et commentaires personnels sur les livres :
+${notesLines}
+- Catalogue actuel à exclure impérativement : ${catalogList}.`;
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 2600) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const resp = await fetch(url, { ...options, signal: controller ? controller.signal : undefined });
+        return resp;
+      } finally {
+        if (timer) clearTimeout(timer);
       }
+    }
+
+    async function fetchWikipediaContextForTerm(term) {
+      const clean = String(term || '').trim();
+      if (!clean) return '';
+      try {
+        const searchUrl = `https://fr.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(clean)}&limit=1&namespace=0&format=json&origin=*`;
+        const sResp = await fetchWithTimeout(searchUrl, {}, 2200);
+        if (!sResp.ok) return '';
+        const sData = await sResp.json();
+        const bestTitle = Array.isArray(sData) && Array.isArray(sData[1]) && sData[1][0] ? sData[1][0] : '';
+        if (!bestTitle) return '';
+        const sumUrl = `https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(bestTitle)}`;
+        const dResp = await fetchWithTimeout(sumUrl, { headers: { 'Accept': 'application/json' } }, 2400);
+        if (!dResp.ok) return '';
+        const dData = await dResp.json();
+        const extract = String(dData.extract || '').replace(/\s+/g, ' ').trim().slice(0, 260);
+        return extract ? `[Wikipédia · ${dData.title || bestTitle}] ${extract}` : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function fetchWikidataContextForTerm(term) {
+      const clean = String(term || '').trim();
+      if (!clean) return '';
+      try {
+        const sparql = `SELECT ?item ?itemLabel ?genreLabel ?countryLabel ?date WHERE {
+          SERVICE wikibase:mwapi {
+            bd:serviceParam wikibase:endpoint "www.wikidata.org";
+                          wikibase:api "EntitySearch";
+                          mwapi:search "${clean.replace(/"/g, '')}";
+                          mwapi:language "fr".
+            ?item wikibase:apiOutputItem mwapi:item.
+          }
+          OPTIONAL { ?item wdt:P136 ?genre. }
+          OPTIONAL { ?item wdt:P27 ?country. }
+          OPTIONAL { ?item wdt:P577 ?date. }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "fr,en". }
+        } LIMIT 2`;
+        const url = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(sparql)}`;
+        const resp = await fetchWithTimeout(url, { headers: { 'Accept': 'application/sparql-results+json' } }, 2800);
+        if (!resp.ok) return '';
+        const data = await resp.json();
+        const bindings = data?.results?.bindings || [];
+        if (!bindings.length) return '';
+        const parts = bindings.map(b => {
+          const lbl = b.itemLabel?.value || '';
+          const gnr = b.genreLabel?.value || '';
+          const cnt = b.countryLabel?.value || '';
+          const yr = b.date?.value ? String(b.date.value).slice(0, 4) : '';
+          return [lbl, gnr ? `genre: ${gnr}` : '', cnt ? `origine: ${cnt}` : '', yr ? `année: ${yr}` : ''].filter(Boolean).join(' · ');
+        }).filter(Boolean);
+        return parts.length ? `[Wikidata] ${parts.join(' | ')}` : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function fetchOpenAlexContextForTerm(term) {
+      const clean = String(term || '').trim();
+      if (!clean) return '';
+      try {
+        const url = `https://api.openalex.org/works?search=${encodeURIComponent(clean)}&per-page=2&select=title,publication_year,primary_topic`;
+        const resp = await fetchWithTimeout(url, {}, 2400);
+        if (!resp.ok) return '';
+        const data = await resp.json();
+        const results = Array.isArray(data?.results) ? data.results : [];
+        if (!results.length) return '';
+        const items = results.map(w => {
+          const t = w.title || '';
+          const y = w.publication_year ? String(w.publication_year) : '';
+          const topic = w.primary_topic?.display_name || '';
+          return [t, y, topic ? `thème: ${topic}` : ''].filter(Boolean).join(' · ');
+        }).filter(Boolean);
+        return items.length ? `[OpenAlex] ${items.join(' | ')}` : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function fetchBnfContextForTerm(term) {
+      const clean = String(term || '').trim();
+      if (!clean) return '';
+      try {
+        const sparql = `PREFIX dcterms: <http://purl.org/dc/terms/>
+        PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+        SELECT ?title ?creatorName ?date WHERE {
+          ?work dcterms:title ?title .
+          FILTER(CONTAINS(LCASE(STR(?title)), LCASE("${clean.replace(/"/g, '')}")))
+          OPTIONAL { ?work dcterms:creator ?creator . OPTIONAL { ?creator foaf:name ?creatorName . } }
+          OPTIONAL { ?work dcterms:date ?date . }
+        } LIMIT 3`;
+        const url = `https://data.bnf.fr/sparql?query=${encodeURIComponent(sparql)}&format=application/sparql-results+json`;
+        const resp = await fetchWithTimeout(url, { headers: { 'Accept': 'application/sparql-results+json' } }, 2500);
+        if (!resp.ok) return '';
+        const data = await resp.json();
+        const bindings = data?.results?.bindings || [];
+        if (!bindings.length) return '';
+        const entries = bindings.map(b => {
+          const t = b.title?.value || '';
+          const a = b.creatorName?.value || '';
+          const d = b.date?.value ? String(b.date.value).slice(0, 4) : '';
+          return [t, a, d].filter(Boolean).join(' · ');
+        }).filter(Boolean);
+        return entries.length ? `[BnF data.bnf.fr] ${entries.join(' | ')}` : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function buildExternalEnrichmentContext(queryText = '') {
+      const profile = buildLibraryTasteProfile();
+      const seedTerm = String(queryText || '').trim()
+        || String(profile.favoriteAuthors[0] || '').replace(/\s*\(\d+\)\s*$/, '').trim()
+        || String(profile.topGenres[0] || 'roman').trim();
+
+      const [wikiRes, wdRes, oaRes, bnfRes] = await Promise.allSettled([
+        fetchWikipediaContextForTerm(seedTerm),
+        fetchWikidataContextForTerm(seedTerm),
+        fetchOpenAlexContextForTerm(seedTerm),
+        fetchBnfContextForTerm(seedTerm)
+      ]);
+
+      const lines = [
+        wikiRes.status === 'fulfilled' ? wikiRes.value : '',
+        wdRes.status === 'fulfilled' ? wdRes.value : '',
+        oaRes.status === 'fulfilled' ? oaRes.value : '',
+        bnfRes.status === 'fulfilled' ? bnfRes.value : ''
+      ].filter(Boolean);
+
+      if (!lines.length) return '';
+      return `REPÈRES DOCUMENTAIRES EXTERNES (Wikipédia, Wikidata, OpenAlex, BnF) :
+${lines.join('
+')}`;
     }
 
     async function replenishOneRecommendation(remainingItems) {
       const desiredCount = getDesiredRecoCount();
       const usedKeys = new Set(remainingItems.map(r => normalizeBookLookupKey(r.title, r.author)));
 
-      // 1. Try curated pool first for instant replacement
-      const curatedCandidates = getManualFilteredCurated(1, usedKeys);
+      const curatedCandidates = getManualFilteredCurated(1, usedKeys, true);
       if (curatedCandidates.length > 0) {
         const replacement = curatedCandidates[0];
         const nextList = [...remainingItems, replacement].slice(0, desiredCount);
@@ -3288,28 +3460,32 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         return;
       }
 
-      // 2. If curated pool is exhausted, ask Gemini if configured
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (apiKey && !isRecoUpdating) {
         setRecoLoading(true, 'Actualisation en cours : recherche d’une nouvelle suggestion...');
         try {
-          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
+          const dossier = buildBooksellerDossierText();
+          const externalCtx = await buildExternalEnrichmentContext('');
           const currentShown = [...usedKeys].join(', ');
-          const prompt = `Propose 1 seul livre pertinent et inédit (ni dans ma bibliothèque : ${ownedSample}, ni déjà affiché : ${currentShown}).
+          const prompt = `Tu es un libraire exigeant spécialisé en littérature française et internationale traduite en français.
+${dossier}
+${externalCtx ? `${externalCtx}
+` : ''}Évite également ces titres déjà affichés : ${currentShown}.
+Propose 1 seul ouvrage pertinent, finement choisi selon les goûts, notes et commentaires du lecteur.
 Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
     {
-      "title": "Titre",
+      "title": "Titre en français",
       "author": "Auteur",
       "origin": "France",
       "year": "1950",
       "pages": "280",
       "genre": "Roman historique",
-      "category": "Sous-genre",
-      "affinity": 91,
-      "reason": "Pourquoi ça plaira en 1 phrase",
-      "synopsis": "Résumé et synopsis en 2 à 3 phrases",
+      "category": "Sous-genre précis",
+      "affinity": 92,
+      "reason": "Explication fine reliant l'œuvre au catalogue et aux notes/commentaires du lecteur (1 à 2 phrases)",
+      "synopsis": "Résumé et synopsis précis en 2 à 3 phrases",
       "critics": "Critique et réception littéraire en 1 à 2 phrases"
     }
   ]
@@ -3327,7 +3503,7 @@ Retourne UNIQUEMENT un JSON valide :
               pages: candidate.pages ? String(candidate.pages) : '',
               genre: normalizeGenre(candidate.genre, candidate.category, candidate.title),
               category: candidate.category || '',
-              affinity: parseInt(candidate.affinity, 10) || 91,
+              affinity: parseInt(candidate.affinity, 10) || 92,
               reason: candidate.reason || 'Nouvelle suggestion de remplacement.',
               synopsis: candidate.synopsis || candidate.reason || '',
               critics: candidate.critics || '',
@@ -3352,32 +3528,37 @@ Retourne UNIQUEMENT un JSON valide :
       renderNextReadSpotlight();
     }
 
-    async function rollDiceSuggestion() {
+    async function rollDiceSuggestion(extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
+      lastRecommendationMode = 'dice';
       const desiredCount = getDesiredRecoCount();
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      const profile = buildLibraryTasteProfile();
 
-      setRecoLoading(true, 'Actualisation en cours : lancer de dé en cours...');
+      setRecoLoading(true, 'Actualisation en cours : tirage de découverte en cours...');
       try {
         if (apiKey) {
-          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
-          const randomSeed = Math.floor(Math.random() * 9000) + 1000;
-          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) qui ne sont PAS déjà dans cette bibliothèque : ${ownedSample}.
-Profil indicatif : ${profile.topGenres.join(', ') || 'littérature'}.
+          const dossier = buildBooksellerDossierText();
+          const externalCtx = await buildExternalEnrichmentContext('');
+          const randomSeed = Math.floor(Math.random() * 90000) + 10000;
+          const excludedList = [...extraExcludedKeys].join(', ');
+          const prompt = `Tu es un libraire d'aujourd'hui (tirage découverte #${randomSeed}), fin connaisseur du roman français et de la littérature étrangère traduite en français.
+${dossier}
+${externalCtx ? `${externalCtx}
+` : ''}${excludedList ? `Ne propose pas non plus ces titres déjà proposés récemment : ${excludedList}.` : ''}
+Mission : propose ${desiredCount} ouvrages surprenants et pertinents (roman français ou étranger traduit en français), en croisant la tonalité du catalogue et les notes/commentaires du lecteur tout en ouvrant de nouvelles pistes (auteurs, pays, époques). Évite plusieurs titres du même auteur dans le même lot.
 Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
     {
-      "title": "Titre",
+      "title": "Titre en français",
       "author": "Auteur",
       "origin": "France",
       "year": "1950",
       "pages": "260",
       "genre": "Roman d'aventure",
-      "category": "Sous-genre",
-      "affinity": 88,
-      "reason": "Pourquoi ça plaira (1 phrase)",
+      "category": "Sous-genre précis",
+      "affinity": 89,
+      "reason": "Pourquoi un libraire vous glisserait ce titre en tenant compte de votre bibliothèque et de vos notes (1 à 2 phrases)",
       "synopsis": "Résumé et synopsis en 2 à 3 phrases",
       "critics": "Critique et réception littéraire en 1 à 2 phrases"
     }
@@ -3388,7 +3569,7 @@ Retourne UNIQUEMENT un JSON valide :
           const aiRes = await callGeminiAPI(prompt);
           if (aiRes && Array.isArray(aiRes.recommendations) && aiRes.recommendations.length > 0) {
             const items = aiRes.recommendations
-              .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author))
+              .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author) && !extraExcludedKeys.has(normalizeBookLookupKey(r.title, r.author)))
               .slice(0, desiredCount)
               .map((r, i) => ({
                 _uid: 'dice_' + Date.now() + '_' + i,
@@ -3399,8 +3580,8 @@ Retourne UNIQUEMENT un JSON valide :
                 pages: r.pages ? String(r.pages) : '',
                 genre: normalizeGenre(r.genre, r.category, r.title),
                 category: r.category || '',
-                affinity: parseInt(r.affinity, 10) || 88,
-                reason: r.reason || 'Tirage surprise de votre conseiller.',
+                affinity: parseInt(r.affinity, 10) || 89,
+                reason: r.reason || 'Sélection surprise de votre libraire.',
                 synopsis: r.synopsis || r.reason || '',
                 critics: r.critics || '',
                 coverUrl: '',
@@ -3414,13 +3595,16 @@ Retourne UNIQUEMENT un JSON valide :
               await hydrateRecommendationCovers(activeRecommendations);
               renderRecommendationsList();
               renderNextReadSpotlight();
-              showToast('Nouveau lancer de dé effectué.', 'success');
+              showToast(`${items.length} nouvelle(s) suggestion(s) proposée(s).`, 'success');
               return;
             }
           }
         }
 
-        const available = CURATED_POOL.filter(c => !isAlreadyInCatalog(c.title, c.author) && !isDismissedFor30Days(c.title, c.author));
+        const available = CURATED_POOL.filter(c => {
+          const k = normalizeBookLookupKey(c.title, c.author);
+          return !isAlreadyInCatalog(c.title, c.author) && !isDismissedFor30Days(c.title, c.author) && !extraExcludedKeys.has(k);
+        });
         const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, desiredCount);
         activeRecommendations = shuffled.map((c, i) => ({
           _uid: 'dice_loc_' + Date.now() + '_' + i,
@@ -3431,8 +3615,8 @@ Retourne UNIQUEMENT un JSON valide :
           category: c.category || c.genre,
           year: c.year || '',
           pages: c.pages || '',
-          affinity: c.affinity || 87,
-          reason: `Tirage au dé : ${c.reason}`,
+          affinity: c.affinity || 88,
+          reason: c.reason,
           synopsis: c.synopsis || c.reason,
           critics: c.critics || '',
           coverUrl: '',
@@ -3443,16 +3627,17 @@ Retourne UNIQUEMENT un JSON valide :
         await hydrateRecommendationCovers(activeRecommendations);
         renderRecommendationsList();
         renderNextReadSpotlight();
-        showToast('Nouveau lancer de dé effectué.', 'info');
+        showToast('Nouvelle sélection proposée.', 'info');
       } catch (err) {
-        showToast('Erreur lancer de dé : ' + err.message, 'error');
+        showToast('Erreur tirage : ' + err.message, 'error');
       } finally {
         setRecoLoading(false);
       }
     }
 
-    async function searchRecommendationsByAI() {
+    async function searchRecommendationsByAI(extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
+      lastRecommendationMode = 'ai';
       const query = (document.getElementById('recoPromptInput')?.value || '').trim();
       const desiredCount = getDesiredRecoCount();
       const manualGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
@@ -3462,39 +3647,47 @@ Retourne UNIQUEMENT un JSON valide :
 
       if (!apiKey) {
         showToast('Clé Gemini non configurée : application des filtres manuels.', 'info');
-        activeRecommendations = getManualFilteredCurated(desiredCount);
+        activeRecommendations = getManualFilteredCurated(desiredCount, extraExcludedKeys, extraExcludedKeys.size > 0);
         renderRecommendationsList();
         renderNextReadSpotlight();
         return;
       }
 
-      setRecoLoading(true, 'Actualisation en cours : recherche IA en cours...');
+      setRecoLoading(true, 'Actualisation en cours : recherche libraire IA en cours...');
       try {
-        const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
+        const dossier = buildBooksellerDossierText();
+        const externalCtx = await buildExternalEnrichmentContext(query);
         const genreConstraint = manualGenre !== 'ALL' ? `Catégorie imposée : "${manualGenre}".` : '';
         const moodConstraint = manualMood !== 'all' ? `Critère/ambiance : "${manualMood}".` : '';
-        const originConstraint = manualOrigin !== 'ALL' ? `Nationalité / origine : "${manualOrigin}".` : '';
-        const searchText = query || 'ouvrages pertinents selon ma bibliothèque';
+        const originConstraint = manualOrigin !== 'ALL' ? `Origine / nationalité souhaitée : "${manualOrigin}".` : '';
+        const excludedList = [...extraExcludedKeys].join(', ');
+        const searchText = query || 'recommandations fines de libraire (roman français ou étranger traduit en français) alignées sur mon catalogue et mes notes';
 
-        const prompt = `Recherche littéraire IA pour : "${searchText}".
-Nombre de suggestions demandées : ${desiredCount}.
+        const prompt = `Tu es un libraire d'aujourd'hui, précis, exigeant et attentif aux nuances de style, aux romans français et à la littérature étrangère traduite en français.
+Requête / souhait du lecteur : "${searchText}".
+Nombre exact de références à proposer : ${desiredCount}.
 ${genreConstraint}
 ${moodConstraint}
 ${originConstraint}
-Exclus strictement ces livres déjà possédés : ${ownedSample}.
+${dossier}
+${externalCtx ? `${externalCtx}
+` : ''}${excludedList ? `Exclus également ces titres déjà affichés : ${excludedList}.` : ''}
+Exigences éditoriales :
+- Propose des œuvres qui dialoguent finement avec la bibliothèque du lecteur, ses notes et commentaires personnels, et la demande exprimée.
+- Explique précisément dans "reason" pourquoi c'est un vrai choix de libraire au regard du catalogue et des commentaires du lecteur.
 Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
     {
-      "title": "Titre",
+      "title": "Titre en français",
       "author": "Auteur",
       "origin": "France",
       "year": "1950",
       "pages": "300",
       "genre": "Roman historique",
-      "category": "Sous-genre",
-      "affinity": 93,
-      "reason": "Pourquoi ça plaira en 1 phrase",
+      "category": "Sous-genre précis",
+      "affinity": 94,
+      "reason": "Analyse fine de libraire reliant l'œuvre au catalogue et aux notes/commentaires du lecteur (1 à 2 phrases)",
       "synopsis": "Résumé et synopsis en 2 à 3 phrases",
       "critics": "Critique et réception littéraire en 1 à 2 phrases"
     }
@@ -3505,7 +3698,7 @@ Retourne UNIQUEMENT un JSON valide :
         const aiData = await callGeminiAPI(prompt);
         if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
           const items = aiData.recommendations
-            .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author))
+            .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author) && !extraExcludedKeys.has(normalizeBookLookupKey(r.title, r.author)))
             .slice(0, desiredCount)
             .map((r, i) => ({
               _uid: 'search_ai_' + Date.now() + '_' + i,
@@ -3516,8 +3709,8 @@ Retourne UNIQUEMENT un JSON valide :
               pages: r.pages ? String(r.pages) : '',
               genre: normalizeGenre(r.genre, r.category, r.title),
               category: r.category || '',
-              affinity: parseInt(r.affinity, 10) || 92,
-              reason: r.reason || 'Correspond à votre recherche IA.',
+              affinity: parseInt(r.affinity, 10) || 93,
+              reason: r.reason || 'Sélection ciblée selon votre catalogue et vos notes.',
               synopsis: r.synopsis || r.reason || '',
               critics: r.critics || '',
               coverUrl: '',
@@ -3530,12 +3723,12 @@ Retourne UNIQUEMENT un JSON valide :
           await hydrateRecommendationCovers(activeRecommendations);
           renderRecommendationsList();
           renderNextReadSpotlight();
-          showToast(`${activeRecommendations.length} suggestion(s) trouvée(s) par IA.`, 'success');
+          showToast(`${activeRecommendations.length} suggestion(s) proposée(s).`, 'success');
         } else {
-          activeRecommendations = getManualFilteredCurated(desiredCount);
+          activeRecommendations = getManualFilteredCurated(desiredCount, extraExcludedKeys, extraExcludedKeys.size > 0);
           renderRecommendationsList();
           renderNextReadSpotlight();
-          showToast('Aucune suggestion IA retournée, affichage des résultats filtrés.', 'info');
+          showToast('Aucune nouvelle suggestion IA retournée, affichage des résultats filtrés.', 'info');
         }
       } catch (err) {
         showToast('Gemini : ' + err.message, 'error');
@@ -3544,16 +3737,32 @@ Retourne UNIQUEMENT un JSON valide :
       }
     }
 
-    function applyManualFilters() {
+    function applyManualFilters(shufflePool = false, extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
+      lastRecommendationMode = 'manual';
       const desiredCount = getDesiredRecoCount();
-      activeRecommendations = getManualFilteredCurated(desiredCount);
+      activeRecommendations = getManualFilteredCurated(desiredCount, extraExcludedKeys, shufflePool);
       renderRecommendationsList();
       renderNextReadSpotlight();
       hydrateRecommendationCovers(activeRecommendations).then(() => {
         renderRecommendationsList();
         renderNextReadSpotlight();
       });
+    }
+
+    async function relaunchRecommendations() {
+      if (isRecoUpdating) return;
+      const currentKeys = new Set(activeRecommendations.map(r => normalizeBookLookupKey(r.title, r.author)).filter(Boolean));
+      const query = (document.getElementById('recoPromptInput')?.value || '').trim();
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+
+      if (lastRecommendationMode === 'ai' || (query && apiKey)) {
+        await searchRecommendationsByAI(currentKeys);
+      } else if (apiKey) {
+        await rollDiceSuggestion(currentKeys);
+      } else {
+        applyManualFilters(true, currentKeys);
+      }
     }
 
     function handleRecoCountChange() {
@@ -3569,14 +3778,6 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     async function generateRecommendations(useAI = false) {
-      const profile = buildLibraryTasteProfile();
-      const summaryEl = document.getElementById('recoProfileSummary');
-      if (summaryEl) {
-        const authorsTxt = profile.favoriteAuthors.slice(0, 3).join(', ') || 'variés';
-        const genresTxt = profile.topGenres.slice(0, 2).join(' & ') || 'variés';
-        summaryEl.textContent = `${profile.totalBooks} ouvrages · Auteurs : ${authorsTxt} · Catégories : ${genresTxt}.`;
-      }
-
       if (useAI) {
         await searchRecommendationsByAI();
         return;
