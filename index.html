@@ -129,6 +129,9 @@
               <option value="ENRICHED">✨ Enrichis IA</option>
               <option value="NOT_ENRICHED">Non enrichis</option>
             </select>
+            <select id="originFilter" onchange="renderBooks()" aria-label="Filtrer par origine" class="flex-1 sm:flex-none bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
+              <option value="ALL">Toutes origines</option>
+            </select>
             <select id="sortFilter" onchange="renderBooks()" aria-label="Tri et classement" class="w-full sm:w-auto bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-paper focus:outline-none">
               <option value="recent">Ajout récent</option>
               <option value="author">Auteur (A → Z)</option>
@@ -199,7 +202,32 @@
         </form>
 
         <!-- 2. FILTRES MANUELS + NOMBRE DE SUGGESTIONS -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 border-t border-ink/10 dark:border-white/10">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 border-t border-ink/10 dark:border-white/10">
+          <div>
+            <label for="recoManualOrigin" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Origine</label>
+            <select
+              id="recoManualOrigin"
+              onchange="applyManualFilters()"
+              class="w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+            >
+              <option value="ALL">Toutes origines</option>
+              <option value="France">🇫🇷 FR · France</option>
+              <option value="États-Unis">🇺🇸 US · États-Unis</option>
+              <option value="Royaume-Uni">🇬🇧 GB · Royaume-Uni</option>
+              <option value="Russie">🇷🇺 RU · Russie</option>
+              <option value="Colombie">🇨🇴 CO · Colombie</option>
+              <option value="Pérou">🇵🇪 PE · Pérou</option>
+              <option value="Chili">🇨🇱 CL · Chili</option>
+              <option value="Turquie">🇹🇷 TR · Turquie</option>
+              <option value="Japon">🇯🇵 JP · Japon</option>
+              <option value="Chine">🇨🇳 CN · Chine</option>
+              <option value="Italie">🇮🇹 IT · Italie</option>
+              <option value="Espagne">🇪🇸 ES · Espagne</option>
+              <option value="Tchéquie">🇨🇿 CZ · Tchéquie</option>
+              <option value="International">🌐 INT · International</option>
+            </select>
+          </div>
+
           <div>
             <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
             <select
@@ -299,10 +327,14 @@
     <!-- VIEW: STATS -->
     <section id="view-stats" class="hidden space-y-6">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpiCards"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
           <h3 class="font-serif text-xl font-bold mb-4">Répartition par genre</h3>
           <div id="genreBars" class="space-y-3"></div>
+        </div>
+        <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
+          <h3 class="font-serif text-xl font-bold mb-4">Origines (Drapeau &amp; Code)</h3>
+          <div id="originBars" class="space-y-3"></div>
         </div>
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
           <h3 class="font-serif text-xl font-bold mb-4">Auteurs les plus présents</h3>
@@ -420,6 +452,26 @@
           <div><label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Année</label><input type="number" id="bookYearInput" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-sm text-ink dark:text-paper" placeholder="Ex: 1862" /></div>
           <div><label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Pages</label><input type="number" id="bookPagesInput" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-sm text-ink dark:text-paper" placeholder="Ex: 512" /></div>
           <div><label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Sous-genre / Cat.</label><input type="text" id="bookCategoryInput" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-sm text-ink dark:text-paper" placeholder="Ex: Réalisme social" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Origine (Pays)</label>
+          <input type="text" id="bookOriginInput" list="originDatalist" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Ex: France, États-Unis, Royaume-Uni..." />
+          <datalist id="originDatalist">
+            <option value="France"></option>
+            <option value="États-Unis"></option>
+            <option value="Royaume-Uni"></option>
+            <option value="Russie"></option>
+            <option value="Allemagne"></option>
+            <option value="Espagne"></option>
+            <option value="Colombie"></option>
+            <option value="Pérou"></option>
+            <option value="Chili"></option>
+            <option value="Turquie"></option>
+            <option value="Japon"></option>
+            <option value="Chine"></option>
+            <option value="Italie"></option>
+            <option value="International"></option>
+          </datalist>
         </div>
         <div>
           <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Progression de lecture (pages lues)</label>
@@ -802,6 +854,157 @@
 
     function isBookEnriched(b) { return Boolean(b && b.aiEnriched); }
 
+    // --- ORIGIN / COUNTRY HELPERS (FLAG + ISO CODE) ---
+    const ORIGIN_META = {
+      'France': { flag: '🇫🇷', code: 'FR' },
+      'États-Unis': { flag: '🇺🇸', code: 'US' },
+      'Royaume-Uni': { flag: '🇬🇧', code: 'GB' },
+      'Russie': { flag: '🇷🇺', code: 'RU' },
+      'Allemagne': { flag: '🇩🇪', code: 'DE' },
+      'Espagne': { flag: '🇪🇸', code: 'ES' },
+      'Colombie': { flag: '🇨🇴', code: 'CO' },
+      'Pérou': { flag: '🇵🇪', code: 'PE' },
+      'Chili': { flag: '🇨🇱', code: 'CL' },
+      'Turquie': { flag: '🇹🇷', code: 'TR' },
+      'Égypte': { flag: '🇪🇬', code: 'EG' },
+      'Japon': { flag: '🇯🇵', code: 'JP' },
+      'Chine': { flag: '🇨🇳', code: 'CN' },
+      'Inde': { flag: '🇮🇳', code: 'IN' },
+      'Italie': { flag: '🇮🇹', code: 'IT' },
+      'Suisse': { flag: '🇨🇭', code: 'CH' },
+      'Belgique': { flag: '🇧🇪', code: 'BE' },
+      'Irlande': { flag: '🇮🇪', code: 'IE' },
+      'Tchéquie': { flag: '🇨🇿', code: 'CZ' },
+      'Autriche': { flag: '🇦🇹', code: 'AT' },
+      'Grèce': { flag: '🇬🇷', code: 'GR' },
+      'Pologne': { flag: '🇵🇱', code: 'PL' },
+      'Argentine': { flag: '🇦🇷', code: 'AR' },
+      'Brésil': { flag: '🇧🇷', code: 'BR' },
+      'Mexique': { flag: '🇲🇽', code: 'MX' },
+      'Canada': { flag: '🇨🇦', code: 'CA' },
+      'Suède': { flag: '🇸🇪', code: 'SE' },
+      'Norvège': { flag: '🇳🇴', code: 'NO' },
+      'Danemark': { flag: '🇩🇰', code: 'DK' },
+      'Pays-Bas': { flag: '🇳🇱', code: 'NL' },
+      'Portugal': { flag: '🇵🇹', code: 'PT' },
+      'International': { flag: '🌐', code: 'INT' }
+    };
+
+    const AUTHOR_ORIGIN_HINTS = {
+      'arlette farge': 'France',
+      'stendhal': 'France',
+      'edmond rostand': 'France',
+      'antoine de saint-exupéry': 'France',
+      'jean giono': 'France',
+      'jean-christophe rufin': 'France',
+      'marcel pagnol': 'France',
+      'victor hugo': 'France',
+      'dai sijie': 'Chine',
+      'marguerite yourcenar': 'France',
+      'george sand': 'France',
+      'sandrine collette': 'France',
+      'yutaka yazawa': 'Japon',
+      'gilbert sinoué': 'France',
+      'orhan pamuk': 'Turquie',
+      'raymond queneau': 'France',
+      'rené frégni': 'France',
+      'edgar allan poe': 'États-Unis',
+      'emmanuel carrère': 'France',
+      'marcel proust': 'France',
+      'j.m.g. le clézio': 'France',
+      'lyman frank baum': 'États-Unis',
+      'émile zola': 'France',
+      'gabriel garcía márquez': 'Colombie',
+      'primo levi': 'Italie',
+      'jean racine': 'France',
+      'hunter s. thompson': 'États-Unis',
+      'guy de maupassant': 'France',
+      'herman melville': 'États-Unis',
+      'john steinbeck': 'États-Unis',
+      'patrick modiano': 'France',
+      'robert louis stevenson': 'Royaume-Uni',
+      'andré malraux': 'France',
+      'fiodor dostoïevski': 'Russie',
+      'vladimir nabokov': 'Russie',
+      'anatole france': 'France',
+      'jules verne': 'France',
+      'jean de la fontaine': 'France',
+      'charles baudelaire': 'France',
+      'ernest hemingway': 'États-Unis',
+      'rudyard kipling': 'Royaume-Uni',
+      'alexandre dumas': 'France',
+      'mario vargas llosa': 'Pérou',
+      'romain gary': 'France',
+      'harriet beecher stowe': 'États-Unis',
+      'william shakespeare': 'Royaume-Uni',
+      'albert camus': 'France',
+      'charles dickens': 'Royaume-Uni',
+      'tristan egolf': 'États-Unis',
+      'daniel defoe': 'Royaume-Uni',
+      'franz kafka': 'Tchéquie',
+      'william golding': 'Royaume-Uni',
+      'louis-ferdinand céline': 'France',
+      'joseph kessel': 'France',
+      'miguel de cervantès': 'Espagne',
+      'isabel allende': 'Chili',
+      'maurice druon': 'France',
+      'jack london': 'États-Unis',
+      'george orwell': 'Royaume-Uni',
+      'd.h. lawrence': 'Royaume-Uni',
+      'sherwood anderson': 'États-Unis'
+    };
+
+    function normalizeOrigin(rawOrigin, author = '', title = '') {
+      const val = String(rawOrigin || '').trim();
+      const low = val.toLowerCase();
+
+      if (low) {
+        if (ORIGIN_META[val]) return val;
+        if (low === 'france' || low === 'fr') return 'France';
+        if (['états-unis', 'etats-unis', 'etats unis', 'état unis', 'usa', 'u.s.a.', 'united states', 'us'].includes(low)) return 'États-Unis';
+        if (['royaume-uni', 'royaume uni', 'angleterre', 'uk', 'u.k.', 'united kingdom', 'grande-bretagne', 'grande bretagne', 'gb'].includes(low)) return 'Royaume-Uni';
+        if (['russie', 'russia', 'ru'].includes(low)) return 'Russie';
+        if (['allemagne', 'germany', 'de'].includes(low)) return 'Allemagne';
+        if (['espagne', 'spain', 'es'].includes(low)) return 'Espagne';
+        if (['colombie', 'colombia', 'co'].includes(low)) return 'Colombie';
+        if (['pérou', 'perou', 'peru', 'pe'].includes(low)) return 'Pérou';
+        if (['chili', 'chile', 'cl'].includes(low)) return 'Chili';
+        if (['turquie', 'turkey', 'tr'].includes(low)) return 'Turquie';
+        if (['égypte', 'egypte', 'egypt', 'eg'].includes(low)) return 'Égypte';
+        if (['japon', 'japan', 'jp'].includes(low)) return 'Japon';
+        if (['chine', 'china', 'cn'].includes(low)) return 'Chine';
+        if (['italie', 'italy', 'it'].includes(low)) return 'Italie';
+        if (['suisse', 'switzerland', 'ch'].includes(low)) return 'Suisse';
+        if (['belgique', 'belgium', 'be'].includes(low)) return 'Belgique';
+        if (['irlande', 'ireland', 'ie'].includes(low)) return 'Irlande';
+        if (['tchéquie', 'tchequie', 'czechia', 'czech republic', 'cz'].includes(low)) return 'Tchéquie';
+        if (['international', 'collectif', 'mondial', 'int'].includes(low)) return 'International';
+      }
+
+      const authLow = String(author || '').toLowerCase();
+      for (const [k, country] of Object.entries(AUTHOR_ORIGIN_HINTS)) {
+        if (authLow.includes(k)) return country;
+      }
+      if (authLow.includes('collectif')) {
+        const tLow = String(title || '').toLowerCase();
+        if (tLow.includes('paris')) return 'France';
+        if (tLow.includes('japon')) return 'Japon';
+        return 'International';
+      }
+      return val || 'France';
+    }
+
+    function getOriginMeta(origin) {
+      const norm = normalizeOrigin(origin);
+      return ORIGIN_META[norm] || { flag: '🏳️', code: norm.slice(0, 2).toUpperCase() || 'XX' };
+    }
+
+    function formatOriginBadge(origin) {
+      const norm = normalizeOrigin(origin);
+      const { flag, code } = getOriginMeta(norm);
+      return `${flag} ${escapeHtml(code)} · ${escapeHtml(norm)}`;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -885,6 +1088,7 @@
         search: document.getElementById('searchInput')?.value ?? prev.search ?? '',
         genre: document.getElementById('genreFilter')?.value ?? prev.genre ?? 'ALL',
         aiFilter: document.getElementById('aiFilter')?.value ?? prev.aiFilter ?? 'ALL',
+        origin: document.getElementById('originFilter')?.value ?? prev.origin ?? 'ALL',
         sort: document.getElementById('sortFilter')?.value ?? prev.sort ?? 'recent',
         status: currentStatusFilter,
         viewMode: currentViewMode,
@@ -912,6 +1116,10 @@
       if (st.aiFilter) {
         const aEl = document.getElementById('aiFilter');
         if (aEl && [...aEl.options].some(o => o.value === st.aiFilter)) aEl.value = st.aiFilter;
+      }
+      if (st.origin) {
+        const rEl = document.getElementById('originFilter');
+        if (rEl && [...rEl.options].some(o => o.value === st.origin)) rEl.value = st.origin;
       }
       if (st.sort) {
         const oEl = document.getElementById('sortFilter');
@@ -1019,6 +1227,7 @@
         pages: b.pages || '',
         pagesRead: b.pagesRead || '',
         category: b.category || '',
+        origin: normalizeOrigin(b.origin, b.author, b.title),
         coverUrl: b.coverUrl || '',
         description: b.description || '',
         critics: b.critics || '',
@@ -1156,8 +1365,9 @@
         snapshot.forEach(doc => {
           const raw = { id: doc.id, ...doc.data() };
           const normalized = normalizeGenre(raw.genre, raw.category, raw.title);
-          if (raw.genre !== normalized) needsCloudGenreMigration = true;
-          cloudBooks.push({ ...raw, genre: normalized });
+          const normOrig = normalizeOrigin(raw.origin, raw.author, raw.title);
+          if (raw.genre !== normalized || raw.origin !== normOrig) needsCloudGenreMigration = true;
+          cloudBooks.push({ ...raw, genre: normalized, origin: normOrig });
         });
         if (cloudBooks.length > 0) {
           books = cloudBooks;
@@ -1258,6 +1468,18 @@
       select.innerHTML = '<option value="ALL">Tous les genres (' + genres.length + ')</option>' +
         genres.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
       if (genres.includes(current)) select.value = current;
+
+      const originSel = document.getElementById('originFilter');
+      if (originSel) {
+        const curOrigin = originSel.value;
+        const origins = [...new Set(books.map(b => normalizeOrigin(b.origin, b.author, b.title)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+        originSel.innerHTML = '<option value="ALL">Toutes origines (' + origins.length + ')</option>' +
+          origins.map(o => {
+            const { flag, code: cCode } = getOriginMeta(o);
+            return `<option value="${escapeHtml(o)}">${flag} ${escapeHtml(cCode)} · ${escapeHtml(o)}</option>`;
+          }).join('');
+        if (origins.includes(curOrigin)) originSel.value = curOrigin;
+      }
     }
 
     function setStatusFilter(status) {
@@ -1287,15 +1509,18 @@
     function getFilteredBooks() {
       const q = document.getElementById('searchInput').value.toLowerCase().trim();
       const genre = document.getElementById('genreFilter').value;
+      const originVal = document.getElementById('originFilter') ? document.getElementById('originFilter').value : 'ALL';
       const aiMode = document.getElementById('aiFilter') ? document.getElementById('aiFilter').value : 'ALL';
       const sort = document.getElementById('sortFilter').value;
 
       let res = books.filter(b => {
-        const matchQ = !q || (b.title || '').toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q);
+        const bOrigin = normalizeOrigin(b.origin, b.author, b.title);
+        const matchQ = !q || (b.title || '').toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q) || bOrigin.toLowerCase().includes(q);
         const matchG = genre === 'ALL' || b.genre === genre;
+        const matchO = originVal === 'ALL' || bOrigin === originVal;
         const matchS = currentStatusFilter === 'ALL' || b.status === currentStatusFilter;
         const matchAI = aiMode === 'ALL' || (aiMode === 'ENRICHED' ? isBookEnriched(b) : !isBookEnriched(b));
-        return matchQ && matchG && matchS && matchAI;
+        return matchQ && matchG && matchO && matchS && matchAI;
       });
 
       const parseYear = (val) => {
@@ -1640,6 +1865,7 @@
       document.getElementById('bookPagesInput').value = '';
       document.getElementById('bookPagesReadInput').value = '';
       document.getElementById('bookCategoryInput').value = '';
+      document.getElementById('bookOriginInput').value = '';
       document.getElementById('bookCoverInput').value = '';
       document.getElementById('bookDescriptionInput').value = '';
       document.getElementById('bookCriticsInput').value = '';
@@ -1674,6 +1900,7 @@
       document.getElementById('bookPagesInput').value = b.pages || '';
       document.getElementById('bookPagesReadInput').value = b.pagesRead || '';
       document.getElementById('bookCategoryInput').value = b.category || '';
+      document.getElementById('bookOriginInput').value = normalizeOrigin(b.origin, b.author, b.title);
       document.getElementById('bookCoverInput').value = b.coverUrl || '';
       document.getElementById('bookDescriptionInput').value = b.description || '';
       document.getElementById('bookCriticsInput').value = b.critics || '';
@@ -1826,6 +2053,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       if (chosen.year) document.getElementById('bookYearInput').value = chosen.year;
       if (chosen.pages) document.getElementById('bookPagesInput').value = chosen.pages;
       if (chosen.category) document.getElementById('bookCategoryInput').value = chosen.category;
+      document.getElementById('bookOriginInput').value = normalizeOrigin(chosen.origin, chosen.author, chosen.title);
       if (chosen.coverUrl) {
         document.getElementById('bookCoverInput').value = chosen.coverUrl;
         updateCoverPreview(chosen.coverUrl);
@@ -1840,6 +2068,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
           if (fullInfo.pages) document.getElementById('bookPagesInput').value = fullInfo.pages;
           if (fullInfo.genre) setGenreSelectValue(fullInfo.genre);
           if (fullInfo.category) document.getElementById('bookCategoryInput').value = fullInfo.category;
+          if (fullInfo.origin) document.getElementById('bookOriginInput').value = normalizeOrigin(fullInfo.origin, chosen.author, chosen.title);
           if (fullInfo.coverUrl) {
             document.getElementById('bookCoverInput').value = fullInfo.coverUrl;
             updateCoverPreview(fullInfo.coverUrl);
@@ -1887,6 +2116,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         pages: document.getElementById('bookPagesInput').value.trim(),
         pagesRead: document.getElementById('bookPagesReadInput').value.trim(),
         category: document.getElementById('bookCategoryInput').value.trim(),
+        origin: normalizeOrigin(document.getElementById('bookOriginInput').value, author, title),
         coverUrl: document.getElementById('bookCoverInput').value.trim(),
         description: document.getElementById('bookDescriptionInput').value.trim(),
         critics: document.getElementById('bookCriticsInput').value.trim(),
@@ -2194,7 +2424,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       if (apiKey) {
         try {
-          const prompt = `Tu es un expert littéraire. Fournis les informations pour le livre : Titre: "${title}", Auteur: "${author}".\nRetourne exclusivement un JSON valide en français avec les clés exactes suivantes :\n- "year": année de première publication (ex: "1862")\n- "pages": nombre de pages approximatif d'une édition courante (ex: "520")\n- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}\n- "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")\n- "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)\n- "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
+          const prompt = `Tu es un expert littéraire. Fournis les informations pour le livre : Titre: "${title}", Auteur: "${author}".\nRetourne exclusivement un JSON valide en français avec les clés exactes suivantes :\n- "year": année de première publication (ex: "1862")\n- "pages": nombre de pages approximatif d'une édition courante (ex: "520")\n- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}\n- "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")\n- "origin": pays d'origine principal de l'œuvre ou de l'auteur en français (ex: "France", "États-Unis", "Royaume-Uni", "Russie", "Colombie", "Pérou", "Turquie", "Japon", "International")\n- "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)\n- "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
           geminiData = await callGeminiAPI(prompt);
         } catch (e) {
           showToast('Gemini : ' + e.message, 'error');
@@ -2221,6 +2451,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         pages: String(geminiData?.pages || baseInfo.pages || ''),
         genre: candidateGenre,
         category: geminiData?.category || baseInfo.category || '',
+        origin: normalizeOrigin(geminiData?.origin || baseInfo.origin || '', author, title),
         coverUrl: baseInfo.coverUrl || '',
         description: geminiData?.description || baseInfo.description || '',
         critics: geminiData?.critics || baseInfo.critics || '',
@@ -2306,6 +2537,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         if (data.pages && !document.getElementById('bookPagesInput').value) document.getElementById('bookPagesInput').value = data.pages;
         if (data.genre && !document.getElementById('editBookId').value) setGenreSelectValue(data.genre);
         if (data.category && !document.getElementById('bookCategoryInput').value) document.getElementById('bookCategoryInput').value = data.category;
+        if (data.origin) document.getElementById('bookOriginInput').value = normalizeOrigin(data.origin, author, title);
         if (data.coverUrl && !document.getElementById('bookCoverInput').value) {
           document.getElementById('bookCoverInput').value = data.coverUrl;
           updateCoverPreview(data.coverUrl);
@@ -2343,7 +2575,9 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
           aiStatusEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-ink/5 dark:bg-white/10 text-ink/50 dark:text-paper/50';
         }
       }
-      const metaParts = [];
+      const normOrigin = normalizeOrigin(b.origin, b.author, b.title);
+      const { flag: oFlag, code: oCode } = getOriginMeta(normOrigin);
+      const metaParts = [`${oFlag} ${oCode} · ${normOrigin}`];
       if (b.year) metaParts.push('Publié en ' + b.year);
       if (b.pages) metaParts.push(b.pages + ' pages');
       if (b.category) metaParts.push(b.category);
@@ -2446,6 +2680,8 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         if (info.pages) b.pages = info.pages;
         if (info.genre) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
         if (info.category) b.category = info.category;
+              if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
+        if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description) b.description = info.description;
         if (info.critics) b.critics = info.critics;
@@ -2534,20 +2770,20 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
     // --- 6. RECOMMENDATIONS ENGINE ---
     const CURATED_POOL = [
-      { title: "L'Homme qui rit", author: "Victor Hugo", genre: "Roman d'apprentissage & société", mood: "classique", year: "1869", pages: "640", affinity: 95, synopsis: "Dans l'Angleterre du XVIIe siècle, Gwynplaine, enfant enlevé et défiguré par des comprachicos, découvre son origine aristocratique au cœur d'une société contrastée.", reason: "Prolonge la puissance dramatique de Victor Hugo et votre goût pour les fresques sociales." },
-      { title: "L'Assommoir", author: "Émile Zola", genre: "Roman d'apprentissage & société", mood: "classique", year: "1877", pages: "510", affinity: 94, synopsis: "À Paris, Gervaise tente de construire une vie digne autour de sa blanchisserie avant que la misère et les drames ne rattrapent son foyer.", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
-      { title: "Le Lion", author: "Joseph Kessel", genre: "Roman d'aventure", mood: "aventure", year: "1958", pages: "224", affinity: 96, synopsis: "Au pied du mont Kenya, une jeune fille entretient un lien sauvage et exclusif avec King, un lion redoutable et majestueux.", reason: "Un chef-d'œuvre d'humanité et de grands espaces après Les Cavaliers." },
-      { title: "Cent ans de solitude", author: "Gabriel García Márquez", genre: "Roman historique", mood: "classique", year: "1967", pages: "448", affinity: 93, synopsis: "L'histoire de la famille Buendía sur plusieurs générations dans le village mythique de Macondo, entre prodiges et mémoire.", reason: "Un écho puissant à Chronique d'une mort annoncée et aux romans de Mario Vargas Llosa." },
-      { title: "Des souris et des hommes", author: "John Steinbeck", genre: "Roman d'apprentissage & société", mood: "classique", year: "1937", pages: "128", affinity: 95, synopsis: "Deux travailleurs saisonniers parcourent la Californie des années 1930 en partageant le rêve d'une petite ferme à eux.", reason: "Un format court et bouleversant qui complète votre belle bibliothèque Steinbeck." },
-      { title: "Le Hussard sur le toit", author: "Jean Giono", genre: "Roman historique", mood: "histoire", year: "1951", pages: "416", affinity: 97, synopsis: "En 1838, un jeune colonel de hussards traverse une Provence ravagée par le choléra et rencontre une jeune femme d'une bravoure rare.", reason: "Retrouve le souffle provençal de Jean Giono dans une grande chevauchée historique." },
-      { title: "Les Rois maudits (Tome 1)", author: "Maurice Druon", genre: "Roman historique", mood: "histoire", year: "1955", pages: "352", affinity: 91, synopsis: "Au XIVe siècle, les intrigues de cour autour de Philippe le Bel et la malédiction des Templiers bouleversent le destin de la royauté.", reason: "Idéal si vous appréciez les grandes intrigues historiques d'Alexandre Dumas." },
-      { title: "La Maison aux esprits", author: "Isabel Allende", genre: "Roman historique", mood: "histoire", year: "1982", pages: "480", affinity: 90, synopsis: "Le destin de la famille Trueba sur plusieurs décennies en Amérique latine, porté par des figures féminines inoubliables.", reason: "Une saga familiale riche en contrastes dans la veine de Vargas Llosa." },
-      { title: "Croc-Blanc", author: "Jack London", genre: "Roman d'aventure", mood: "aventure", year: "1906", pages: "288", affinity: 96, synopsis: "Né dans le Grand Nord sauvage, un jeune loup-chien apprend les lois brutales de la nature puis l'apprivoisement au contact des hommes.", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
-      { title: "Courrier Sud", author: "Antoine de Saint-Exupéry", genre: "Roman d'aventure", mood: "aventure", year: "1929", pages: "176", affinity: 94, synopsis: "Entre Toulouse, Dakar et le désert saharien, un pilote de l'Aéropostale vit une quête intérieure marquée par l'amour et le risque.", reason: "Pour prolonger Vol de nuit et Terre des hommes dans un format ramassé." },
-      { title: "Alexis ou le Traité du vain combat", author: "Marguerite Yourcenar", genre: "Roman d'apprentissage & société", mood: "classique", year: "1929", pages: "144", affinity: 92, synopsis: "Dans une longue lettre adressée à son épouse, un jeune musicien retrace avec lucidité son parcours intime et sa vérité.", reason: "Prolonge la finesse psychologique de Marguerite Yourcenar dans un récit bref." },
-      { title: "Éducation européenne", author: "Romain Gary", genre: "Récit & Témoignage", mood: "histoire", year: "1945", pages: "240", affinity: 93, synopsis: "Dans les forêts enneigées occupées pendant la Seconde Guerre mondiale, de jeunes partisans apprennent le courage et la fraternité.", reason: "Très proche de L'Armée des ombres et de l'univers de Romain Gary." },
-      { title: "La Planète des singes", author: "Pierre Boulle", genre: "Imaginaire & Science-Fiction", mood: "aventure", year: "1963", pages: "256", affinity: 89, synopsis: "Un journaliste spatial échoue sur une planète où des singes dotés de parole et de science dominent des humains réduits à l'état sauvage.", reason: "Un classique de science-fiction vif et percutant." },
-      { title: "Le Rivage des Syrtes", author: "Julien Gracq", genre: "Roman historique", mood: "histoire", year: "1951", pages: "352", affinity: 91, synopsis: "Dans une province maritime en sommeil depuis trois siècles, un jeune officier franchit une limite interdite qui réveille d'anciennes tensions.", reason: "Une atmosphère contemplative et tendue proche de vos récits classiques." }
+      { title: "L'Homme qui rit", origin: "France", author: "Victor Hugo", genre: "Roman d'apprentissage & société", mood: "classique", year: "1869", pages: "640", affinity: 95, synopsis: "Dans l'Angleterre du XVIIe siècle, Gwynplaine, enfant enlevé et défiguré par des comprachicos, découvre son origine aristocratique au cœur d'une société contrastée.", reason: "Prolonge la puissance dramatique de Victor Hugo et votre goût pour les fresques sociales." },
+      { title: "L'Assommoir", origin: "France", author: "Émile Zola", genre: "Roman d'apprentissage & société", mood: "classique", year: "1877", pages: "510", affinity: 94, synopsis: "À Paris, Gervaise tente de construire une vie digne autour de sa blanchisserie avant que la misère et les drames ne rattrapent son foyer.", reason: "Dans la droite ligne de Germinal et Au Bonheur des Dames." },
+      { title: "Le Lion", origin: "France", author: "Joseph Kessel", genre: "Roman d'aventure", mood: "aventure", year: "1958", pages: "224", affinity: 96, synopsis: "Au pied du mont Kenya, une jeune fille entretient un lien sauvage et exclusif avec King, un lion redoutable et majestueux.", reason: "Un chef-d'œuvre d'humanité et de grands espaces après Les Cavaliers." },
+      { title: "Cent ans de solitude", origin: "Colombie", author: "Gabriel García Márquez", genre: "Roman historique", mood: "classique", year: "1967", pages: "448", affinity: 93, synopsis: "L'histoire de la famille Buendía sur plusieurs générations dans le village mythique de Macondo, entre prodiges et mémoire.", reason: "Un écho puissant à Chronique d'une mort annoncée et aux romans de Mario Vargas Llosa." },
+      { title: "Des souris et des hommes", origin: "États-Unis", author: "John Steinbeck", genre: "Roman d'apprentissage & société", mood: "classique", year: "1937", pages: "128", affinity: 95, synopsis: "Deux travailleurs saisonniers parcourent la Californie des années 1930 en partageant le rêve d'une petite ferme à eux.", reason: "Un format court et bouleversant qui complète votre belle bibliothèque Steinbeck." },
+      { title: "Le Hussard sur le toit", origin: "France", author: "Jean Giono", genre: "Roman historique", mood: "histoire", year: "1951", pages: "416", affinity: 97, synopsis: "En 1838, un jeune colonel de hussards traverse une Provence ravagée par le choléra et rencontre une jeune femme d'une bravoure rare.", reason: "Retrouve le souffle provençal de Jean Giono dans une grande chevauchée historique." },
+      { title: "Les Rois maudits (Tome 1)", origin: "France", author: "Maurice Druon", genre: "Roman historique", mood: "histoire", year: "1955", pages: "352", affinity: 91, synopsis: "Au XIVe siècle, les intrigues de cour autour de Philippe le Bel et la malédiction des Templiers bouleversent le destin de la royauté.", reason: "Idéal si vous appréciez les grandes intrigues historiques d'Alexandre Dumas." },
+      { title: "La Maison aux esprits", origin: "Chili", author: "Isabel Allende", genre: "Roman historique", mood: "histoire", year: "1982", pages: "480", affinity: 90, synopsis: "Le destin de la famille Trueba sur plusieurs décennies en Amérique latine, porté par des figures féminines inoubliables.", reason: "Une saga familiale riche en contrastes dans la veine de Vargas Llosa." },
+      { title: "Croc-Blanc", origin: "États-Unis", author: "Jack London", genre: "Roman d'aventure", mood: "aventure", year: "1906", pages: "288", affinity: 96, synopsis: "Né dans le Grand Nord sauvage, un jeune loup-chien apprend les lois brutales de la nature puis l'apprivoisement au contact des hommes.", reason: "Le pendant naturel de L'Appel de la forêt et du Loup des mers." },
+      { title: "Courrier Sud", origin: "France", author: "Antoine de Saint-Exupéry", genre: "Roman d'aventure", mood: "aventure", year: "1929", pages: "176", affinity: 94, synopsis: "Entre Toulouse, Dakar et le désert saharien, un pilote de l'Aéropostale vit une quête intérieure marquée par l'amour et le risque.", reason: "Pour prolonger Vol de nuit et Terre des hommes dans un format ramassé." },
+      { title: "Alexis ou le Traité du vain combat", origin: "France", author: "Marguerite Yourcenar", genre: "Roman d'apprentissage & société", mood: "classique", year: "1929", pages: "144", affinity: 92, synopsis: "Dans une longue lettre adressée à son épouse, un jeune musicien retrace avec lucidité son parcours intime et sa vérité.", reason: "Prolonge la finesse psychologique de Marguerite Yourcenar dans un récit bref." },
+      { title: "Éducation européenne", origin: "France", author: "Romain Gary", genre: "Récit & Témoignage", mood: "histoire", year: "1945", pages: "240", affinity: 93, synopsis: "Dans les forêts enneigées occupées pendant la Seconde Guerre mondiale, de jeunes partisans apprennent le courage et la fraternité.", reason: "Très proche de L'Armée des ombres et de l'univers de Romain Gary." },
+      { title: "La Planète des singes", origin: "France", author: "Pierre Boulle", genre: "Imaginaire & Science-Fiction", mood: "aventure", year: "1963", pages: "256", affinity: 89, synopsis: "Un journaliste spatial échoue sur une planète où des singes dotés de parole et de science dominent des humains réduits à l'état sauvage.", reason: "Un classique de science-fiction vif et percutant." },
+      { title: "Le Rivage des Syrtes", origin: "France", author: "Julien Gracq", genre: "Roman historique", mood: "histoire", year: "1951", pages: "352", affinity: 91, synopsis: "Dans une province maritime en sommeil depuis trois siècles, un jeune officier franchit une limite interdite qui réveille d'anciennes tensions.", reason: "Une atmosphère contemplative et tendue proche de vos récits classiques." }
     ];
 
     let recoDismissedKeys = new Set();
@@ -2577,13 +2813,17 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     function buildLibraryTasteProfile() {
       const authorCounts = {};
       const genreCounts = {};
+      const originCounts = {};
       books.forEach(b => {
         if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
         if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
+        const orig = normalizeOrigin(b.origin, b.author, b.title);
+        originCounts[orig] = (originCounts[orig] || 0) + 1;
       });
       const favoriteAuthors = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name]) => name);
       const topGenres = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
-      return { totalBooks: books.length, favoriteAuthors, topGenres };
+      const topOrigins = Object.entries(originCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name]) => name);
+      return { totalBooks: books.length, favoriteAuthors, topGenres, topOrigins };
     }
 
     function renderNextReadSpotlight() {
@@ -2640,6 +2880,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
     function getManualFilteredCurated(desiredCount) {
       const ownedTitles = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
+      const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
       const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
       const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
 
@@ -2647,6 +2888,8 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         const key = c.title.toLowerCase().trim();
         if (ownedTitles.has(key) || recoDismissedKeys.has(key)) return false;
         const normGenre = normalizeGenre(c.genre, c.category, c.title);
+        const normOrig = normalizeOrigin(c.origin, c.author, c.title);
+        if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
         if (selectedGenre !== 'ALL' && normGenre !== selectedGenre) return false;
         if (selectedMood === 'court' && (parseInt(c.pages, 10) || 999) > 260) return false;
         if (selectedMood !== 'all' && selectedMood !== 'court' && c.mood !== selectedMood) return false;
@@ -2659,6 +2902,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         author: c.author,
         genre: normalizeGenre(c.genre, c.category, c.title),
         category: c.category || c.genre,
+        origin: normalizeOrigin(c.origin, c.author, c.title),
         year: c.year || '',
         pages: c.pages || '',
         affinity: c.affinity || 90,
@@ -2930,7 +3174,9 @@ Retourne UNIQUEMENT un JSON valide :
         const genre = escapeHtml(item.genre);
         const reason = escapeHtml(item.reason);
         const cover = escapeHtml(item.coverUrl);
-        const metaBits = [item.year ? item.year : '', item.pages ? item.pages + ' p.' : '', item.category && item.category !== item.genre ? item.category : ''].filter(Boolean).join(' · ');
+        const itemOrig = normalizeOrigin(item.origin, item.author, item.title);
+        const { flag: rFlag, code: rCode } = getOriginMeta(itemOrig);
+        const metaBits = [`${rFlag} ${rCode}`, item.year ? item.year : '', item.pages ? item.pages + ' p.' : '', item.category && item.category !== item.genre ? item.category : ''].filter(Boolean).join(' · ');
 
         return `
           <article class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-ink/25 dark:hover:border-white/25 transition">
@@ -2976,7 +3222,9 @@ Retourne UNIQUEMENT un JSON valide :
       document.getElementById('recoPreviewBadge').textContent = `${item.genre} · ${item.affinity || 90}%`;
       document.getElementById('recoPreviewTitle').textContent = item.title;
       document.getElementById('recoPreviewAuthor').textContent = item.author;
-      document.getElementById('recoPreviewMeta').textContent = [item.year ? 'Publié en ' + item.year : '', item.pages ? item.pages + ' pages' : '', item.category || ''].filter(Boolean).join(' · ');
+      const prevOrig = normalizeOrigin(item.origin, item.author, item.title);
+      const { flag: pFlag, code: pCode } = getOriginMeta(prevOrig);
+      document.getElementById('recoPreviewMeta').textContent = [`${pFlag} ${pCode} · ${prevOrig}`, item.year ? 'Publié en ' + item.year : '', item.pages ? item.pages + ' pages' : '', item.category || ''].filter(Boolean).join(' · ');
       document.getElementById('recoPreviewReason').textContent = item.reason;
       document.getElementById('recoPreviewSynopsis').textContent = item.synopsis || item.reason;
 
@@ -3098,7 +3346,17 @@ Retourne UNIQUEMENT un JSON valide :
         `).join('');
       };
 
+      const originMap = {};
+      books.forEach(b => {
+        const orig = normalizeOrigin(b.origin, b.author, b.title);
+        const { flag, code: cCode } = getOriginMeta(orig);
+        const label = `${flag} ${cCode} · ${orig}`;
+        originMap[label] = (originMap[label] || 0) + 1;
+      });
+      const topOrigins = Object.entries(originMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
       renderBars(countBy('genre'), 'genreBars');
+      renderBars(topOrigins, 'originBars');
       renderBars(countBy('author'), 'authorBars');
     }
 
@@ -3174,6 +3432,7 @@ Retourne UNIQUEMENT un JSON valide :
             pages: b.pages || '',
             pagesRead: b.pagesRead || '',
             category: b.category || '',
+        origin: normalizeOrigin(b.origin, b.author, b.title),
             coverUrl: b.coverUrl || '',
             description: b.description || '',
             critics: b.critics || '',
