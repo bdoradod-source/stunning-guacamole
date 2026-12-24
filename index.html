@@ -288,7 +288,7 @@
       </div>
 
       <!-- NEXT READ SPOTLIGHT -->
-      <div id="nextReadSpotlight" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-sm"></div>
+      <div id="nextReadSpotlight" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm"></div>
 
       <!-- RECOMMENDATIONS GRID -->
       <div id="recoList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
@@ -317,9 +317,8 @@
           <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Synopsis / Aperçu</p>
           <p id="recoPreviewSynopsis" class="text-xs sm:text-sm text-ink/80 dark:text-paper/80 leading-relaxed"></p>
         </div>
-        <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeRecoPreviewModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper">Fermer</button>
-          <button type="button" id="recoPreviewReadBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sage text-white hover:opacity-90">Lu</button>
           <button type="button" id="recoPreviewAddBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta text-white hover:bg-terracotta/90">+ Ajouter à « À lire »</button>
         </div>
       </div>
@@ -1015,39 +1014,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    function canonicalizeTitleKey(rawTitle) {
-      return String(rawTitle || '')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .toLowerCase()
-        .replace(/\([^)]*\)/g, ' ')
-        .replace(/(tome|vol\.?|volume|partie|livre)\s*(i|ii|iii|iv|v|1|2|3|4|5|un|deux|trois)/gi, ' ')
-        .replace(/[^a-z0-9\s]/g, ' ')
-        .replace(/(le|la|les|l|un|une|des|du|de|d)/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function isBookAlreadyInCatalog(title, author = '') {
-      const targetKey = canonicalizeTitleKey(title);
-      if (!targetKey) return false;
-      const targetAuthorKey = canonicalizeTitleKey(author);
-
-      return books.some((b) => {
-        const existingKey = canonicalizeTitleKey(b.title);
-        if (!existingKey) return false;
-        if (existingKey === targetKey) return true;
-        if (targetKey.length >= 6 && existingKey.length >= 6 && (existingKey.includes(targetKey) || targetKey.includes(existingKey))) {
-          if (!targetAuthorKey || !b.author) return true;
-          const existingAuthorKey = canonicalizeTitleKey(b.author);
-          if (existingAuthorKey.includes(targetAuthorKey) || targetAuthorKey.includes(existingAuthorKey)) {
-            return true;
-          }
-        }
-        return false;
-      });
-    }
-
     function hasEnrichmentPayload(info) {
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (apiKey) return Boolean(info && info.fromGemini);
@@ -1562,24 +1528,32 @@
         return match ? parseInt(match[0], 10) : null;
       };
 
+      // Extrait une clé de tri centrée sur le nom de famille (en gérant les pseudonymes entre parenthèses,
+      // les particules comme "de", "du", "des", "d'", "von", "van" et les co-auteurs séparés par "&")
       const getAuthorLastNameSortKey = (authorStr) => {
         if (!authorStr) return '';
+        // Prend le premier auteur si plusieurs sont séparés par "&"
         const primaryAuthor = String(authorStr).split('&')[0].trim();
+        // Retire les mentions entre parenthèses, ex. "Romain Gary (Émile Ajar)" -> "Romain Gary"
         const withoutParens = primaryAuthor.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
         if (!withoutParens) return '';
 
+        // Cas particulier : "Collectif" ou nom unique
         const tokens = withoutParens.split(' ').filter(Boolean);
         if (tokens.length === 1) return tokens[0].toLowerCase();
 
         const particles = new Set(['de', 'du', 'des', 'del', 'della', 'di', 'da', 'van', 'von', 'le', 'la', 'les']);
         let startIdx = tokens.length - 1;
 
+        // Remonte d'éventuelles particules avant le nom de famille (ex: "Guy de Maupassant" -> "maupassant")
         while (startIdx > 1 && particles.has(tokens[startIdx - 1].toLowerCase())) {
           startIdx--;
         }
+        // Si le nom commence par "d'" ou "l'" (ex: "d'Ormesson"), garde la partie après l'apostrophe
         let lastName = tokens.slice(startIdx).join(' ');
         lastName = lastName.replace(/^(?:d'|l'|d’|l’)/i, '');
 
+        // Ajoute le reste du nom complet en suffixe pour départager deux ouvrages du même auteur
         return `${lastName} ${withoutParens}`.toLowerCase();
       };
 
@@ -1638,7 +1612,7 @@
 
       const stripDiacritics = (str) => String(str || '')
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .trim();
 
       const extractLastNameInitial = (authorStr) => {
@@ -1984,6 +1958,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         aiFailedReason = 'Clé API Gemini non configurée dans les réglages.';
       }
 
+      // Complément par Open Library / Google Books si besoin
       try {
         const olRes = await fetch(`https://openlibrary.org/search.json?title=${encodeURIComponent(cleanQ)}&limit=5`);
         if (olRes.ok) {
@@ -2157,7 +2132,6 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       }
 
       saveLocalBooks();
-      pruneActiveRecommendationsAgainstCatalog();
       closeBookModal();
       await upsertBookCloud(bookObj);
     }
@@ -2242,7 +2216,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     async function queryPublicSources(title, author) {
       const info = { year: '', pages: '', category: '', coverUrl: '', description: '', critics: '' };
       const cleanTitle = String(title || '').replace(/\s*\([^)]*\)\s*$/g, '').trim() || String(title || '').trim();
-      const cleanAuthor = String(author || '').replace(/\s*\([^)]*\)\s*$/g, '').replace(/(Collectif|Émile Ajar)/gi, '').trim();
+      const cleanAuthor = String(author || '').replace(/\s*\([^)]*\)\s*$/g, '').replace(/\b(Collectif|Émile Ajar)\b/gi, '').trim();
       const queriesToTry = [...new Set([
         `${title} ${author}`.trim(),
         `${cleanTitle} ${cleanAuthor}`.trim(),
@@ -2276,6 +2250,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         return gData.items.length > 0;
       };
 
+      // 1. Google Books (requête élargie + repli sans langRestrict=fr)
       if (Date.now() > googleBooksRateLimitedUntil) {
         for (const rawQ of queriesToTry) {
           if (Date.now() > googleBooksRateLimitedUntil) {
@@ -2303,6 +2278,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         }
       }
 
+      // 2. Open Library Search (jusqu'à 5 éditions pour trouver un cover_i valide)
       try {
         const olUrl = cleanAuthor
           ? `https://openlibrary.org/search.json?title=${encodeURIComponent(cleanTitle)}&author=${encodeURIComponent(cleanAuthor)}&limit=5`
@@ -2324,6 +2300,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         }
       } catch (err) {}
 
+      // 3. Repli automatique sur l'API Wikidata / Wikimedia Commons (très utile pour classiques, titres collectifs ou éditions rares)
       if (candidateCovers.length === 0) {
         try {
           const searchTerm = encodeURIComponent(`${cleanTitle} ${cleanAuthor}`.trim());
@@ -2345,6 +2322,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         } catch (err) {}
       }
 
+      // 4. Vérification automatique que l'URL d'image charge réellement (ignore les images fantômes 1x1 ou cassées)
       for (const cand of candidateCovers) {
         if (await verifyImageUrlLoads(cand)) {
           info.coverUrl = cand;
@@ -2355,6 +2333,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       return info;
     }
 
+    // Détecte automatiquement un modèle Gemini Flash actif sur la clé API de l'utilisateur
     async function resolveGeminiModel(apiKey) {
       if (cachedGeminiModelName) return cachedGeminiModelName;
       try {
@@ -2445,15 +2424,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       if (apiKey) {
         try {
-          const prompt = `Tu es un expert littéraire. Fournis les informations pour le livre : Titre: "${title}", Auteur: "${author}".
-Retourne exclusivement un JSON valide en français avec les clés exactes suivantes :
-- "year": année de première publication (ex: "1862")
-- "pages": nombre de pages approximatif d'une édition courante (ex: "520")
-- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}
-- "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")
-- "origin": pays d'origine principal de l'œuvre ou de l'auteur en français (ex: "France", "États-Unis", "Royaume-Uni", "Russie", "Colombie", "Pérou", "Turquie", "Japon", "International")
-- "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)
-- "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
+          const prompt = `Tu es un expert littéraire. Fournis les informations pour le livre : Titre: "${title}", Auteur: "${author}".\nRetourne exclusivement un JSON valide en français avec les clés exactes suivantes :\n- "year": année de première publication (ex: "1862")\n- "pages": nombre de pages approximatif d'une édition courante (ex: "520")\n- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}\n- "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")\n- "origin": pays d'origine principal de l'œuvre ou de l'auteur en français (ex: "France", "États-Unis", "Royaume-Uni", "Russie", "Colombie", "Pérou", "Turquie", "Japon", "International")\n- "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)\n- "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
           geminiData = await callGeminiAPI(prompt);
         } catch (e) {
           showToast('Gemini : ' + e.message, 'error');
@@ -2500,15 +2471,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         let extracted = null;
         const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
         if (apiKey) {
-          const photoPrompt = `Analyse cette photo de livre (couverture, dos ou page de titre). Identifie précisément l'ouvrage et retourne exclusivement un objet JSON en français avec les clés exactes suivantes :
-- "title": titre exact du livre
-- "author": nom complet de l'auteur
-- "year": année de publication de l’œuvre originale
-- "pages": nombre de pages approximatif d'une édition courante
-- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}
-- "category": courant ou sous-genre précis (ex: "Réalisme", "Tragédie classique")
-- "description": résumé riche et élégant en français (4 à 6 lignes)
-- "critics": postérité, analyse critique et accueil de l’œuvre en français (3 à 5 lignes)`;
+          const photoPrompt = `Analyse cette photo de livre (couverture, dos ou page de titre). Identifie précisément l'ouvrage et retourne exclusivement un objet JSON en français avec les clés exactes suivantes :\n- "title": titre exact du livre\n- "author": nom complet de l'auteur\n- "year": année de publication de l’œuvre originale\n- "pages": nombre de pages approximatif d'une édition courante\n- "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}\n- "category": courant ou sous-genre précis (ex: "Réalisme", "Tragédie classique")\n- "description": résumé riche et élégant en français (4 à 6 lignes)\n- "critics": postérité, analyse critique et accueil de l’œuvre en français (3 à 5 lignes)`;
           try {
             extracted = await callGeminiAPI(photoPrompt, selectedPhotoBase64);
           } catch (e) {
@@ -2717,6 +2680,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         if (info.pages) b.pages = info.pages;
         if (info.genre) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
         if (info.category) b.category = info.category;
+              if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
         if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description) b.description = info.description;
@@ -2827,19 +2791,6 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
     let currentRecoPreviewItem = null;
     let isRecoUpdating = false;
 
-    function isCandidateExcluded(title, author = '') {
-      const key = canonicalizeTitleKey(title);
-      if (!key) return true;
-      if (recoDismissedKeys.has(key)) return true;
-      return isBookAlreadyInCatalog(title, author);
-    }
-
-    function pruneActiveRecommendationsAgainstCatalog() {
-      activeRecommendations = activeRecommendations.filter((item) => !isCandidateExcluded(item.title, item.author));
-      renderRecommendationsList();
-      renderNextReadSpotlight();
-    }
-
     function getDesiredRecoCount() {
       const sel = document.getElementById('recoCountSelect');
       const parsed = parseInt(sel?.value || '6', 10);
@@ -2875,102 +2826,67 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       return { totalBooks: books.length, favoriteAuthors, topGenres, topOrigins };
     }
 
-    function buildMatchExplanation(item) {
-      const profile = buildLibraryTasteProfile();
-      const authorLower = String(item.author || '').toLowerCase();
-      const matchingAuthor = profile.favoriteAuthors.find((a) => {
-        const aKey = canonicalizeTitleKey(a);
-        const itemKey = canonicalizeTitleKey(item.author);
-        return (aKey && itemKey && (aKey.includes(itemKey) || itemKey.includes(aKey))) || authorLower.includes(a.toLowerCase());
-      });
-
-      const parts = [];
-      if (item.reason) parts.push(item.reason);
-      if (matchingAuthor) {
-        parts.push(`Vous appréciez déjà ${matchingAuthor} dans votre bibliothèque (${profile.totalBooks} ouvrages lus ou répertoriés).`);
-      } else if (profile.topGenres.includes(item.genre)) {
-        parts.push(`En phase avec votre goût marqué pour « ${item.genre} » et vos lectures de ${profile.favoriteAuthors.slice(0, 2).join(' ou ') || 'référence'}.`);
-      } else if (profile.favoriteAuthors.length > 0) {
-        parts.push(`Un contrepoint stimulant à vos auteurs phares (${profile.favoriteAuthors.slice(0, 2).join(', ')}) pour élargir vos horizons.`);
-      }
-      return parts.join(' ');
-    }
-
     function renderNextReadSpotlight() {
       const spot = document.getElementById('nextReadSpotlight');
       if (!spot) return;
 
-      const firstReco = activeRecommendations.find((r) => !isCandidateExcluded(r.title, r.author));
-      if (firstReco) {
-        const uid = escapeHtml(firstReco._uid);
-        const title = escapeHtml(firstReco.title);
-        const author = escapeHtml(firstReco.author);
-        const genre = escapeHtml(firstReco.genre);
-        const orig = normalizeOrigin(firstReco.origin, firstReco.author, firstReco.title);
-        const { flag, code } = getOriginMeta(orig);
-        const metaLine = [`${flag} ${code} · ${orig}`, firstReco.year ? `${firstReco.year}` : '', firstReco.pages ? `${firstReco.pages} p.` : ''].filter(Boolean).join(' · ');
-        const matchText = escapeHtml(buildMatchExplanation(firstReco));
-        const synopsisText = escapeHtml(firstReco.synopsis || firstReco.reason || '');
-        const cover = escapeHtml(firstReco.coverUrl);
-
-        spot.innerHTML = `
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-            <div class="flex items-start gap-4 min-w-0">
-              <div onclick="openRecoPreview('${uid}')" class="w-20 h-28 sm:w-24 sm:h-36 rounded-xl overflow-hidden bg-gradient-to-br ${getCoverGradient(firstReco.genre)} text-paper shrink-0 shadow-md cursor-pointer flex items-center justify-center font-serif text-2xl font-bold">
-                ${cover ? `<img src="${cover}" alt="${title}" class="w-full h-full object-cover" onerror="this.remove()" />` : `<span>${escapeHtml((firstReco.title || '?').charAt(0))}</span>`}
-              </div>
-              <div class="min-w-0 flex-1 space-y-2">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite</span>
-                  <span class="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">${genre}</span>
-                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">${firstReco.fromAI ? '✨ IA' : 'Match'} · ${firstReco.affinity || 92}%</span>
-                </div>
-                <div>
-                  <h3 onclick="openRecoPreview('${uid}')" class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight cursor-pointer hover:text-terracotta transition">${title}</h3>
-                  <p class="text-sm font-semibold text-terracotta">${author}${metaLine ? ` <span class="text-xs font-normal text-ink/60 dark:text-paper/60">· ${escapeHtml(metaLine)}</span>` : ''}</p>
-                </div>
-                <div class="bg-paper/90 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1.5">
-                  <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi c’est un match pour vous</p>
-                  <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${matchText}</p>
-                  ${synopsisText ? `<p class="text-xs text-ink/70 dark:text-paper/70 leading-relaxed pt-1 border-t border-ink/10 dark:border-white/10"><strong class="font-semibold text-ink dark:text-paper">Ce qui vous attend :</strong> ${synopsisText}</p>` : ''}
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-row lg:flex-col gap-2 shrink-0 lg:w-40">
-              <button type="button" onclick="addRecommendedCandidateById('${uid}', 'À lire')" class="flex-1 lg:flex-none bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">+ À lire</button>
-              <button type="button" onclick="addRecommendedCandidateById('${uid}', 'Lu')" class="flex-1 lg:flex-none bg-sage hover:opacity-90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">Lu</button>
-              <button type="button" onclick="openRecoPreview('${uid}')" class="flex-1 lg:flex-none bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-4 py-2.5 rounded-xl transition">Aperçu</button>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
       const inProgress = books.find(b => b.status === 'En cours');
+      const toReadBook = books.find(b => b.status === 'À lire');
+      const firstReco = activeRecommendations[0];
+
       if (inProgress) {
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="space-y-1.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">Lecture en cours</span>
-              <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">${escapeHtml(inProgress.title)}</h3>
-              <p class="text-xs text-ink/75 dark:text-paper/75">${escapeHtml(inProgress.author)} · ${escapeHtml(inProgress.genre)} — Poursuivez votre lecture en cours ou piochez une nouveauté ci-dessous.</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">En cours</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(inProgress.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(inProgress.author)} · ${escapeHtml(inProgress.genre)}</p>
             </div>
-            <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2.5 rounded-xl shrink-0">Ouvrir la fiche</button>
+            <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Ouvrir</button>
           </div>
         `;
         return;
       }
 
-      spot.innerHTML = '';
+      if (toReadBook) {
+        spot.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(toReadBook.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(toReadBook.author)} · ${escapeHtml(toReadBook.genre)}</p>
+            </div>
+            <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Voir la fiche</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (firstReco) {
+        spot.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">Suggestion mise en avant</span>
+              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(firstReco.title)}</h3>
+              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(firstReco.author)} — ${escapeHtml(firstReco.reason)}</p>
+            </div>
+            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ À lire</button>
+          </div>
+        `;
+      } else {
+        spot.innerHTML = '';
+      }
     }
 
     function getManualFilteredCurated(desiredCount) {
+      const ownedTitles = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
       const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
       const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
       const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
 
       let pool = CURATED_POOL.filter(c => {
-        if (isCandidateExcluded(c.title, c.author)) return false;
+        const key = c.title.toLowerCase().trim();
+        if (ownedTitles.has(key) || recoDismissedKeys.has(key)) return false;
         const normGenre = normalizeGenre(c.genre, c.category, c.title);
         const normOrig = normalizeOrigin(c.origin, c.author, c.title);
         if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
@@ -3010,6 +2926,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       }
     }
 
+    // Lance un dé : sélectionne une suggestion surprise (avec l'IA si configurée, sinon au hasard dans le catalogue curaté)
     async function rollDiceSuggestion() {
       if (isRecoUpdating) return;
       const desiredCount = getDesiredRecoCount();
@@ -3018,10 +2935,11 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
 
       setRecoLoading(true, 'Actualisation en cours : lancer de dé en cours...');
       try {
+        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
         if (apiKey) {
-          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
+          const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
           const randomSeed = Math.floor(Math.random() * 9000) + 1000;
-          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) qui NE figurent PAS dans cette liste déjà possédée : ${ownedSample}.
+          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) (hors bibliothèque : ${ownedSample}).
 Profil indicatif : ${profile.topGenres.join(', ') || 'littérature'}.
 Retourne UNIQUEMENT un JSON valide :
 {
@@ -3044,7 +2962,7 @@ Retourne UNIQUEMENT un JSON valide :
           const aiRes = await callGeminiAPI(prompt);
           if (aiRes && Array.isArray(aiRes.recommendations) && aiRes.recommendations.length > 0) {
             const items = aiRes.recommendations
-              .filter(r => r && r.title && !isCandidateExcluded(r.title, r.author))
+              .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
               .slice(0, desiredCount)
               .map((r, i) => ({
                 _uid: 'dice_' + Date.now() + '_' + i,
@@ -3067,14 +2985,17 @@ Retourne UNIQUEMENT un JSON valide :
               renderNextReadSpotlight();
               await hydrateRecommendationCovers(activeRecommendations);
               renderRecommendationsList();
-              renderNextReadSpotlight();
               showToast('Nouveau lancer de dé effectué.', 'success');
               return;
             }
           }
         }
 
-        const available = CURATED_POOL.filter(c => !isCandidateExcluded(c.title, c.author));
+        // Repli aléatoire local sur CURATED_POOL
+        const available = CURATED_POOL.filter(c => {
+          const k = c.title.toLowerCase().trim();
+          return !ownedSet.has(k) && !recoDismissedKeys.has(k);
+        });
         const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, desiredCount);
         activeRecommendations = shuffled.map((c, i) => ({
           _uid: 'dice_loc_' + Date.now() + '_' + i,
@@ -3094,7 +3015,6 @@ Retourne UNIQUEMENT un JSON valide :
         renderNextReadSpotlight();
         await hydrateRecommendationCovers(activeRecommendations);
         renderRecommendationsList();
-        renderNextReadSpotlight();
         showToast('Nouveau lancer de dé effectué.', 'info');
       } catch (err) {
         showToast('Erreur lancer de dé : ' + err.message, 'error');
@@ -3103,6 +3023,7 @@ Retourne UNIQUEMENT un JSON valide :
       }
     }
 
+    // Recherche dédiée via la barre de recherche IA
     async function searchRecommendationsByAI() {
       if (isRecoUpdating) return;
       const query = (document.getElementById('recoPromptInput')?.value || '').trim();
@@ -3121,7 +3042,8 @@ Retourne UNIQUEMENT un JSON valide :
 
       setRecoLoading(true, 'Actualisation en cours : recherche IA en cours...');
       try {
-        const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
+        const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
+        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
         const genreConstraint = manualGenre !== 'ALL' ? `Catégorie imposée : "${manualGenre}".` : '';
         const moodConstraint = manualMood !== 'all' ? `Critère/ambiance : "${manualMood}".` : '';
         const searchText = query || 'ouvrages pertinents selon ma bibliothèque';
@@ -3130,7 +3052,7 @@ Retourne UNIQUEMENT un JSON valide :
 Nombre de suggestions demandées : ${desiredCount}.
 ${genreConstraint}
 ${moodConstraint}
-Exclus strictement ces livres déjà possédés : ${ownedSample}.
+Exclus ces livres déjà possédés : ${ownedSample}.
 Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
@@ -3152,7 +3074,7 @@ Retourne UNIQUEMENT un JSON valide :
         const aiData = await callGeminiAPI(prompt);
         if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
           const items = aiData.recommendations
-            .filter(r => r && r.title && !isCandidateExcluded(r.title, r.author))
+            .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
             .slice(0, desiredCount)
             .map((r, i) => ({
               _uid: 'search_ai_' + Date.now() + '_' + i,
@@ -3174,7 +3096,6 @@ Retourne UNIQUEMENT un JSON valide :
           renderNextReadSpotlight();
           await hydrateRecommendationCovers(activeRecommendations);
           renderRecommendationsList();
-          renderNextReadSpotlight();
           showToast(`${activeRecommendations.length} suggestion(s) trouvée(s) par IA.`, 'success');
         } else {
           activeRecommendations = getManualFilteredCurated(desiredCount);
@@ -3189,16 +3110,14 @@ Retourne UNIQUEMENT un JSON valide :
       }
     }
 
+    // Filtrage manuel local sans déclencher d'appel IA conflictuel
     function applyManualFilters() {
       if (isRecoUpdating) return;
       const desiredCount = getDesiredRecoCount();
       activeRecommendations = getManualFilteredCurated(desiredCount);
       renderRecommendationsList();
       renderNextReadSpotlight();
-      hydrateRecommendationCovers(activeRecommendations).then(() => {
-        renderRecommendationsList();
-        renderNextReadSpotlight();
-      });
+      hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
     }
 
     function handleRecoCountChange() {
@@ -3230,33 +3149,25 @@ Retourne UNIQUEMENT un JSON valide :
       activeRecommendations = getManualFilteredCurated(getDesiredRecoCount());
       renderRecommendationsList();
       renderNextReadSpotlight();
-      hydrateRecommendationCovers(activeRecommendations).then(() => {
-        renderRecommendationsList();
-        renderNextReadSpotlight();
-      });
+      hydrateRecommendationCovers(activeRecommendations).then(() => renderRecommendationsList());
     }
 
     function renderRecommendationsList() {
       const container = document.getElementById('recoList');
       if (!container) return;
 
-      const visibleRecos = (activeRecommendations || []).filter((item) => !isCandidateExcluded(item.title, item.author));
-
-      if (visibleRecos.length === 0) {
+      if (!activeRecommendations || activeRecommendations.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-8 text-center space-y-3">
-            <p class="font-serif text-2xl font-bold text-ink dark:text-paper">Aucune nouvelle suggestion disponible</p>
-            <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Tous les titres correspondants sont déjà dans votre catalogue ou masqués. Lancez le dé, élargissez vos filtres ou utilisez la recherche IA.</p>
-            <div class="flex flex-wrap justify-center gap-2">
-              <button type="button" onclick="resetRecoFiltersAndHidden()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl">Réinitialiser</button>
-              <button type="button" onclick="rollDiceSuggestion()" class="bg-indigo-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">🎲 Lancer le dé</button>
-            </div>
+            <p class="font-serif text-2xl font-bold text-ink dark:text-paper">Aucune suggestion pour ces critères</p>
+            <p class="text-xs sm:text-sm text-ink/70 dark:text-paper/70">Essayez un autre filtre, lancez le dé ou utilisez la recherche IA.</p>
+            <button type="button" onclick="resetRecoFiltersAndHidden()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl">Réinitialiser</button>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = visibleRecos.map((item) => {
+      container.innerHTML = activeRecommendations.map((item) => {
         const uid = escapeHtml(item._uid);
         const title = escapeHtml(item.title);
         const author = escapeHtml(item.author);
@@ -3288,14 +3199,11 @@ Retourne UNIQUEMENT un JSON valide :
               ${reason}
             </p>
 
-            <div class="flex flex-wrap items-center gap-1.5 pt-1">
-              <button type="button" onclick="addRecommendedCandidateById('${uid}', 'À lire')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-2.5 rounded-xl transition">
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" onclick="addRecommendedCandidateById('${uid}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-3 rounded-xl transition">
                 + À lire
               </button>
-              <button type="button" onclick="addRecommendedCandidateById('${uid}', 'Lu')" class="bg-sage hover:opacity-90 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
-                Lu
-              </button>
-              <button type="button" onclick="openRecoPreview('${uid}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold py-2 px-2.5 rounded-xl transition">
+              <button type="button" onclick="openRecoPreview('${uid}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
                 Aperçu
               </button>
               <button type="button" onclick="dismissRecommendation('${uid}')" title="Masquer cette suggestion" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/60 dark:text-paper/60 hover:text-red-600 text-xs font-semibold py-2 px-2.5 rounded-xl transition" aria-label="Masquer cette suggestion">
@@ -3317,7 +3225,7 @@ Retourne UNIQUEMENT un JSON valide :
       const prevOrig = normalizeOrigin(item.origin, item.author, item.title);
       const { flag: pFlag, code: pCode } = getOriginMeta(prevOrig);
       document.getElementById('recoPreviewMeta').textContent = [`${pFlag} ${pCode} · ${prevOrig}`, item.year ? 'Publié en ' + item.year : '', item.pages ? item.pages + ' pages' : '', item.category || ''].filter(Boolean).join(' · ');
-      document.getElementById('recoPreviewReason').textContent = buildMatchExplanation(item);
+      document.getElementById('recoPreviewReason').textContent = item.reason;
       document.getElementById('recoPreviewSynopsis').textContent = item.synopsis || item.reason;
 
       const coverEl = document.getElementById('recoPreviewCover');
@@ -3327,17 +3235,9 @@ Retourne UNIQUEMENT un JSON valide :
         coverEl.innerHTML = `<div class="w-full h-full bg-gradient-to-br ${getCoverGradient(item.genre)} text-paper flex items-center justify-center font-serif text-lg font-bold">${escapeHtml((item.title || '?').charAt(0))}</div>`;
       }
 
-      const readBtn = document.getElementById('recoPreviewReadBtn');
-      if (readBtn) {
-        readBtn.onclick = async () => {
-          await addRecommendedCandidateById(item._uid, 'Lu');
-          closeRecoPreviewModal();
-        };
-      }
-
       const addBtn = document.getElementById('recoPreviewAddBtn');
       addBtn.onclick = async () => {
-        await addRecommendedCandidateById(item._uid, 'À lire');
+        await addRecommendedCandidateById(item._uid);
         closeRecoPreviewModal();
       };
 
@@ -3356,49 +3256,37 @@ Retourne UNIQUEMENT un JSON valide :
 
     function dismissRecommendation(uid) {
       const target = activeRecommendations.find(r => r._uid === uid);
-      if (target) recoDismissedKeys.add(canonicalizeTitleKey(target.title));
+      if (target) recoDismissedKeys.add(target.title.toLowerCase().trim());
       activeRecommendations = activeRecommendations.filter(r => r._uid !== uid);
       renderRecommendationsList();
-      renderNextReadSpotlight();
     }
 
     function resetRecoFiltersAndHidden() {
       recoDismissedKeys.clear();
-      const oSel = document.getElementById('recoManualOrigin');
       const gSel = document.getElementById('recoManualGenre');
       const mSel = document.getElementById('recoManualMood');
       const pInp = document.getElementById('recoPromptInput');
-      if (oSel) oSel.value = 'ALL';
       if (gSel) gSel.value = 'ALL';
       if (mSel) mSel.value = 'all';
       if (pInp) pInp.value = '';
       applyManualFilters();
     }
 
-    async function addRecommendedCandidateById(uid, targetStatus = 'À lire') {
+    async function addRecommendedCandidateById(uid) {
       const item = activeRecommendations.find(r => r._uid === uid);
       if (!item) return;
-
-      if (isBookAlreadyInCatalog(item.title, item.author)) {
-        pruneActiveRecommendationsAgainstCatalog();
-        showToast(`« ${item.title} » figure déjà dans votre bibliothèque.`, 'info');
-        return;
-      }
-
-      const status = targetStatus === 'Lu' ? 'Lu' : 'À lire';
       const bookObj = {
         id: 'reco_' + Date.now(),
         title: item.title,
         author: item.author,
         genre: normalizeGenre(item.genre, item.category, item.title),
-        status,
+        status: 'À lire',
         rating: 0,
-        notes: item.reason || `Ajouté depuis les recommandations (${status})`,
+        notes: item.reason || 'Ajouté depuis les recommandations',
         year: item.year || '',
         pages: item.pages || '',
-        pagesRead: status === 'Lu' && item.pages ? String(item.pages) : '',
+        pagesRead: '',
         category: item.category || '',
-        origin: normalizeOrigin(item.origin, item.author, item.title),
         coverUrl: item.coverUrl || '',
         description: item.synopsis || '',
         critics: '',
@@ -3406,18 +3294,11 @@ Retourne UNIQUEMENT un JSON valide :
         updatedAt: Date.now()
       };
       books.unshift(bookObj);
-      recoDismissedKeys.add(canonicalizeTitleKey(item.title));
-      activeRecommendations = activeRecommendations.filter(r => r._uid !== uid);
+      recoDismissedKeys.add(item.title.toLowerCase().trim());
       saveLocalBooks();
-      renderRecommendationsList();
-      renderNextReadSpotlight();
+      applyManualFilters();
       await upsertBookCloud(bookObj);
-      showToast(
-        status === 'Lu'
-          ? `« ${item.title} » ajouté comme Lu à votre bibliothèque.`
-          : `« ${item.title} » ajouté à vos livres à lire.`,
-        'success'
-      );
+      showToast(`« ${item.title} » ajouté à vos livres à lire.`, 'success');
     }
 
     // --- 7. STATS ---
@@ -3522,14 +3403,11 @@ Retourne UNIQUEMENT un JSON valide :
 
     function exportCSV() {
       const headers = ['Titre', 'Auteur', 'Genre', 'Statut', 'Note', 'Annee', 'Pages', 'PagesLues', 'SousGenre', 'EnrichiIA', 'Notes'];
-      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/?
-/g, ' ') + '"';
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
       const rows = books.map(b => [
         b.title, b.author, b.genre, b.status, b.rating || 0, b.year || '', b.pages || '', b.pagesRead || '', b.category || '', isBookEnriched(b) ? 'Oui' : 'Non', b.notes || ''
       ].map(esc).join(','));
-      const csv = '﻿' + headers.join(',') + '
-' + rows.join('
-');
+      const csv = '\uFEFF' + headers.join(',') + '\n' + rows.join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3554,7 +3432,7 @@ Retourne UNIQUEMENT un JSON valide :
             pages: b.pages || '',
             pagesRead: b.pagesRead || '',
             category: b.category || '',
-            origin: normalizeOrigin(b.origin, b.author, b.title),
+        origin: normalizeOrigin(b.origin, b.author, b.title),
             coverUrl: b.coverUrl || '',
             description: b.description || '',
             critics: b.critics || '',
