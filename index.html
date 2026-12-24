@@ -106,8 +106,23 @@
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
-      <!-- STICKY COMPACT SEARCH & FILTERS -->
-      <div class="sticky top-16 z-20 bg-white/95 dark:bg-[#24201c]/95 backdrop-blur-md border border-ink/10 dark:border-white/10 rounded-2xl px-3 py-2.5 mb-5 shadow-sm space-y-2 max-w-full">
+      <!-- STICKY COMPACT SEARCH & FILTERS (COLLAPSIBLE ON MOBILE) -->
+      <div id="catalogSearchCard" class="sticky top-16 z-20 bg-white/95 dark:bg-[#24201c]/95 backdrop-blur-md border border-ink/10 dark:border-white/10 rounded-2xl px-3 py-2.5 mb-5 shadow-sm space-y-2 max-w-full">
+        <div class="flex md:hidden items-center justify-between gap-2 pb-1 border-b border-ink/10 dark:border-white/10">
+          <button
+            type="button"
+            onclick="toggleMobileCatalogSearch()"
+            aria-expanded="true"
+            id="mobileCatalogSearchToggle"
+            class="flex items-center gap-1.5 text-xs font-bold text-ink dark:text-paper"
+          >
+            <span id="mobileCatalogSearchChevron">▾</span>
+            <span>Recherche &amp; filtres</span>
+          </button>
+          <span id="mobileCatalogSearchSummary" class="text-[11px] text-ink/60 dark:text-paper/60 truncate"></span>
+        </div>
+
+        <div id="catalogSearchCollapsibleBody" class="space-y-2">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2 items-center">
           <input
             type="text"
@@ -212,6 +227,7 @@
             <button onclick="setViewMode('grid')" id="modeGrid" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Grille</button>
             <button onclick="setViewMode('list')" id="modeList" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70">Liste</button>
           </div>
+        </div>
         </div>
       </div>
 
@@ -416,18 +432,43 @@
 
     <!-- VIEW: STATS -->
     <section id="view-stats" class="hidden space-y-6">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="kpiCards"></div>
+      <!-- PORTRAIT LECTEUR DYNAMIQUE -->
+      <div id="readerPersonaCard" class="bg-gradient-to-br from-[#231f1b] via-[#2c251f] to-[#3c2822] text-paper border border-ink/15 dark:border-white/15 rounded-2xl p-5 sm:p-6 shadow-md"></div>
+
+      <!-- INDICATEURS CLÉS -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="kpiCards"></div>
+
+      <!-- GRAPHIQUES VISUELS : STATUTS (ANNEAU SVG) & CHRONOLOGIE PAR SIÈCLE (HISTOGRAMME SVG) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl font-bold text-ink dark:text-paper">Avancement de lecture</h3>
+            <p class="text-xs text-ink/60 dark:text-paper/60 mt-0.5">Répartition des statuts sur votre catalogue</p>
+          </div>
+          <div id="statusDonutChart" class="flex flex-col sm:flex-row items-center gap-5"></div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div>
+            <h3 class="font-serif text-xl font-bold text-ink dark:text-paper">Époques &amp; siècles de parution</h3>
+            <p class="text-xs text-ink/60 dark:text-paper/60 mt-0.5">Répartition chronologique des ouvrages datés</p>
+          </div>
+          <div id="centuryBarChart" class="w-full"></div>
+        </div>
+      </div>
+
+      <!-- DÉTAILS PAR GENRE, ORIGINE ET AUTEURS -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-          <h3 class="font-serif text-xl font-bold mb-4">Répartition par genre</h3>
+          <h3 class="font-serif text-xl font-bold mb-4 text-ink dark:text-paper">Répartition par genre</h3>
           <div id="genreBars" class="space-y-3"></div>
         </div>
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-          <h3 class="font-serif text-xl font-bold mb-4">Origines (Drapeau &amp; Code)</h3>
+          <h3 class="font-serif text-xl font-bold mb-4 text-ink dark:text-paper">Origines (Drapeau &amp; Code)</h3>
           <div id="originBars" class="space-y-3"></div>
         </div>
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 shadow-sm">
-          <h3 class="font-serif text-xl font-bold mb-4">Auteurs les plus présents</h3>
+          <h3 class="font-serif text-xl font-bold mb-4 text-ink dark:text-paper">Auteurs les plus présents</h3>
           <div id="authorBars" class="space-y-3"></div>
         </div>
       </div>
@@ -1600,10 +1641,7 @@
         const curOrigin = originSel.value;
         const origins = [...new Set(books.map(b => normalizeOrigin(b.origin, b.author, b.title)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
         originSel.innerHTML = '<option value="ALL">Toutes origines (' + origins.length + ')</option>' +
-          origins.map(o => {
-            const { code: cCode } = getOriginMeta(o);
-            return `<option value="${escapeHtml(o)}">[${escapeHtml(cCode)}] ${escapeHtml(o)}</option>`;
-          }).join('');
+          origins.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
         if (origins.includes(curOrigin)) originSel.value = curOrigin;
       }
     }
@@ -2878,11 +2916,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         refreshMode = true;
       }
       const btn = document.getElementById('batchEnrichBtn');
-      const deskBtnText = document.getElementById('batchEnrichBtnTextDesk');
-      const mobBtnText = document.getElementById('batchEnrichBtnTextMob');
       if (btn) btn.disabled = true;
-      if (deskBtnText) deskBtnText.textContent = `Enrichissement (${toEnrich.length})...`;
-      if (mobBtnText) mobBtnText.textContent = `Enrichissement (${toEnrich.length})...`;
       let successCount = 0;
       try {
         for (const b of toEnrich) {
@@ -4251,27 +4285,197 @@ Retourne UNIQUEMENT un JSON valide :
       showToast(`« ${item.title} » ajouté à votre bibliothèque comme Lu.`, 'success');
     }
 
+    let mobileCatalogSearchCollapsed = false;
+
+    function updateMobileCatalogSearchSummary() {
+      const sumEl = document.getElementById('mobileCatalogSearchSummary');
+      if (!sumEl) return;
+      const parts = [];
+      const q = (document.getElementById('searchInput')?.value || '').trim();
+      const g = document.getElementById('genreFilter')?.value || 'ALL';
+      const c = document.getElementById('centuryFilter')?.value || 'ALL';
+      const o = document.getElementById('originFilter')?.value || 'ALL';
+      if (q) parts.push(`«${q}»`);
+      if (g !== 'ALL') parts.push(g);
+      if (c !== 'ALL') {
+        const cLabel = document.getElementById('centuryFilter')?.selectedOptions?.[0]?.text || '';
+        if (cLabel) parts.push(cLabel.split(' ')[0]);
+      }
+      if (o !== 'ALL') parts.push(o);
+      if (currentStatusFilter !== 'ALL') parts.push(currentStatusFilter);
+      sumEl.textContent = parts.length ? parts.join(' · ') : `${getFilteredBooks().length} livres`;
+    }
+
+    function toggleMobileCatalogSearch(forceState = null) {
+      mobileCatalogSearchCollapsed = typeof forceState === 'boolean' ? forceState : !mobileCatalogSearchCollapsed;
+      const bodyEl = document.getElementById('catalogSearchCollapsibleBody');
+      const chevEl = document.getElementById('mobileCatalogSearchChevron');
+      const btnEl = document.getElementById('mobileCatalogSearchToggle');
+      if (bodyEl) bodyEl.classList.toggle('hidden', mobileCatalogSearchCollapsed);
+      if (chevEl) chevEl.textContent = mobileCatalogSearchCollapsed ? '▸' : '▾';
+      if (btnEl) btnEl.setAttribute('aria-expanded', String(!mobileCatalogSearchCollapsed));
+      updateMobileCatalogSearchSummary();
+    }
+
     // --- 7. STATS ---
     function renderStats() {
+      updateMobileCatalogSearchSummary();
       const total = books.length;
       const read = books.filter(b => b.status === 'Lu').length;
+      const reading = books.filter(b => b.status === 'En cours').length;
+      const toRead = books.filter(b => b.status === 'À lire').length;
+      const abandoned = books.filter(b => b.status === 'Abandonné').length;
       const enriched = books.filter(b => isBookEnriched(b)).length;
       const totalPagesRead = books.reduce((sum, b) => {
         if (b.status === 'Lu') return sum + (parseInt(b.pages, 10) || 0);
         return sum + (parseInt(b.pagesRead, 10) || 0);
       }, 0);
 
+      const authorCounts = {};
+      const genreCounts = {};
+      const originCounts = {};
+      const centuryCounts = {
+        '16': { label: 'XVIIe', count: 0 },
+        '17': { label: 'XVIIIe', count: 0 },
+        '18': { label: 'XIXe', count: 0 },
+        '19': { label: 'XXe', count: 0 },
+        '20': { label: 'XXIe', count: 0 }
+      };
+      let notesCount = 0;
+
+      books.forEach(b => {
+        if (b.author) authorCounts[b.author] = (authorCounts[b.author] || 0) + 1;
+        if (b.genre) genreCounts[b.genre] = (genreCounts[b.genre] || 0) + 1;
+        const orig = normalizeOrigin(b.origin, b.author, b.title);
+        originCounts[orig] = (originCounts[orig] || 0) + 1;
+        const cCode = getBookCenturyCode(b.year);
+        if (centuryCounts[cCode]) centuryCounts[cCode].count += 1;
+        if (b.notes && String(b.notes).trim()) notesCount += 1;
+      });
+
+      const topAuthorsSorted = Object.entries(authorCounts).sort((a, b) => b[1] - a[1]);
+      const topGenresSorted = Object.entries(genreCounts).sort((a, b) => b[1] - a[1]);
+      const topOriginsSorted = Object.entries(originCounts).sort((a, b) => b[1] - a[1]);
+
+      const leadAuthor = topAuthorsSorted[0]?.[0] || 'auteurs variés';
+      const leadAuthorCount = topAuthorsSorted[0]?.[1] || 0;
+      const leadGenre = topGenresSorted[0]?.[0] || 'récits littéraires';
+      const leadOrigin = topOriginsSorted[0]?.[0] || 'France';
+      const readPct = total > 0 ? Math.round((read / total) * 100) : 0;
+
+      let personaTitle = 'Lecteur éclectique';
+      if (readPct >= 75 && total >= 20) personaTitle = 'Grand lecteur de bibliothèque';
+      else if (leadGenre.includes('historique')) personaTitle = 'Explorateur des fresques historiques';
+      else if (leadGenre.includes('aventure')) personaTitle = 'Amateur de grands récits d’aventure';
+      else if (leadGenre.includes('apprentissage')) personaTitle = 'Fin observateur des destins & sociétés';
+
+      const personaNarrative = `Avec <strong>${total} ouvrages</strong> répertoriés dont <strong>${readPct}% lus</strong>, votre bibliothèque s’articule particulièrement autour de <strong>${escapeHtml(leadGenre)}</strong> et d’origines dominées par <strong>${escapeHtml(leadOrigin)}</strong>${leadAuthorCount >= 2 ? ` (avec une fidélité marquée à <strong>${escapeHtml(leadAuthor)}</strong> et ses ${leadAuthorCount} titres)` : ''}. ${notesCount > 0 ? `Vous avez déjà consigné <strong>${notesCount} commentaire(s) personnel(s)</strong> qui nourrissent l’analyse de vos suggestions.` : 'Ajouter des commentaires personnels sur vos lectures affinera encore vos recommandations.'}`;
+
+      const personaEl = document.getElementById('readerPersonaCard');
+      if (personaEl) {
+        personaEl.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="space-y-1.5 max-w-3xl">
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/10 text-[11px] font-semibold uppercase tracking-wider text-amber-200">
+                <span>✦</span><span>Portrait de lecteur</span>
+              </div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold text-paper">${escapeHtml(personaTitle)}</h3>
+              <p class="text-xs sm:text-sm text-paper/85 leading-relaxed">${personaNarrative}</p>
+            </div>
+            <div class="flex flex-wrap md:flex-col gap-2 shrink-0 text-xs">
+              <div class="bg-white/10 border border-white/10 rounded-xl px-3.5 py-2">
+                <span class="text-paper/65 block text-[10px] uppercase tracking-wider">Genre phare</span>
+                <span class="font-semibold text-paper">${escapeHtml(leadGenre)}</span>
+              </div>
+              <div class="bg-white/10 border border-white/10 rounded-xl px-3.5 py-2">
+                <span class="text-paper/65 block text-[10px] uppercase tracking-wider">Auteur principal</span>
+                <span class="font-semibold text-paper">${escapeHtml(leadAuthor)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
       document.getElementById('kpiCards').innerHTML = [
-        { label: 'Total ouvrages', val: total },
-        { label: 'Livres lus', val: read },
-        { label: 'Enrichis par IA', val: enriched },
-        { label: 'Pages lues (connues)', val: totalPagesRead.toLocaleString('fr-FR') }
+        { label: 'Total ouvrages', val: total, sub: `${Object.keys(authorCounts).length} auteurs` },
+        { label: 'Livres lus', val: read, sub: `${readPct}% du catalogue` },
+        { label: 'Enrichis par IA', val: enriched, sub: `${notesCount} notes perso` },
+        { label: 'Pages lues (connues)', val: totalPagesRead.toLocaleString('fr-FR'), sub: `${reading} en cours` }
       ].map(k => `
         <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 shadow-sm">
           <p class="text-xs text-ink/60 dark:text-paper/60 font-medium">${k.label}</p>
           <p class="font-serif text-3xl font-bold text-ink dark:text-paper mt-1">${k.val}</p>
+          <p class="text-[11px] text-ink/55 dark:text-paper/55 mt-0.5">${escapeHtml(k.sub)}</p>
         </div>
       `).join('');
+
+      // Donut SVG chart for reading status
+      const donutEl = document.getElementById('statusDonutChart');
+      if (donutEl) {
+        const segments = [
+          { label: 'Lu', count: read, color: '#4b6b57' },
+          { label: 'En cours', count: reading, color: '#c68b38' },
+          { label: 'À lire', count: toRead, color: '#4f46e5' },
+          { label: 'Abandonné', count: abandoned, color: '#b85038' }
+        ];
+        const radius = 44;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+        const circles = segments.map(seg => {
+          const pct = total > 0 ? seg.count / total : 0;
+          const dash = pct * circumference;
+          const circle = `<circle cx="56" cy="56" r="${radius}" fill="none" stroke="${seg.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 56 56)" />`;
+          offset += dash;
+          return circle;
+        }).join('');
+
+        const legendHtml = segments.map(seg => {
+          const pct = total > 0 ? Math.round((seg.count / total) * 100) : 0;
+          return `
+            <div class="flex items-center justify-between gap-3 text-xs">
+              <span class="flex items-center gap-2 font-medium text-ink/85 dark:text-paper/85">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${seg.color}"></span>
+                <span>${escapeHtml(seg.label)}</span>
+              </span>
+              <span class="font-semibold text-ink/70 dark:text-paper/70">${seg.count} <span class="text-[11px] opacity-70">(${pct}%)</span></span>
+            </div>
+          `;
+        }).join('');
+
+        donutEl.innerHTML = `
+          <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+            <svg class="w-28 h-28" viewBox="0 0 112 112" aria-label="Graphique de répartition des statuts">
+              <circle cx="56" cy="56" r="${radius}" fill="none" stroke="currentColor" class="text-ink/10 dark:text-white/10" stroke-width="14" />
+              ${circles}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="font-serif text-xl font-bold text-ink dark:text-paper leading-none">${readPct}%</span>
+              <span class="text-[10px] text-ink/60 dark:text-paper/60 mt-0.5">lus</span>
+            </div>
+          </div>
+          <div class="flex-1 w-full space-y-2">${legendHtml}</div>
+        `;
+      }
+
+      // Century SVG bar chart
+      const centuryChartEl = document.getElementById('centuryBarChart');
+      if (centuryChartEl) {
+        const cEntries = Object.values(centuryCounts);
+        const maxC = Math.max(1, ...cEntries.map(x => x.count));
+        const barsHtml = cEntries.map(c => {
+          const hPct = Math.round((c.count / maxC) * 100);
+          return `
+            <div class="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+              <span class="text-[11px] font-bold text-ink dark:text-paper">${c.count}</span>
+              <div class="w-full h-28 bg-cream/70 dark:bg-white/5 rounded-xl flex items-end p-1 overflow-hidden">
+                <div class="w-full rounded-lg bg-gradient-to-t from-terracotta to-ochre transition-all duration-300" style="height: ${c.count > 0 ? Math.max(10, hPct) : 0}%"></div>
+              </div>
+              <span class="text-[11px] font-semibold text-ink/75 dark:text-paper/75 truncate">${escapeHtml(c.label)}</span>
+            </div>
+          `;
+        }).join('');
+        centuryChartEl.innerHTML = `<div class="flex items-end justify-between gap-2 sm:gap-4 pt-1">${barsHtml}</div>`;
+      }
 
       const countBy = (key) => {
         const map = {};
