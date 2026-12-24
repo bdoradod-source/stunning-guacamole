@@ -791,6 +791,8 @@
     const GEMINI_KEY_STORAGE = 'ma_bibliotheque_gemini_key';
     const WORKER_KEY = 'ma_bibliotheque_worker_url';
     const THEME_KEY = 'ma_bibliotheque_theme';
+    const UI_STATE_KEY = 'ma_bibliotheque_ui_state_v1';
+    let scrollSaveTimer = null;
 
     let selectedPhotoBase64 = null;
     let currentDetailBookId = null;
@@ -866,7 +868,78 @@
       applyTheme(next);
     }
 
-    // --- 2. INITIALIZATION ---
+    // --- 2. INITIALIZATION & STATE PERSISTENCE ---
+    function readSavedUiState() {
+      try {
+        const raw = sessionStorage.getItem(UI_STATE_KEY) || localStorage.getItem(UI_STATE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveUiState(extra = {}) {
+      const prev = readSavedUiState() || {};
+      const state = {
+        tab: extra.tab || prev.tab || 'catalog',
+        search: document.getElementById('searchInput')?.value ?? prev.search ?? '',
+        genre: document.getElementById('genreFilter')?.value ?? prev.genre ?? 'ALL',
+        aiFilter: document.getElementById('aiFilter')?.value ?? prev.aiFilter ?? 'ALL',
+        sort: document.getElementById('sortFilter')?.value ?? prev.sort ?? 'recent',
+        status: currentStatusFilter,
+        viewMode: currentViewMode,
+        scrollY: typeof extra.scrollY === 'number' ? extra.scrollY : (prev.scrollY || 0)
+      };
+      try {
+        const serialized = JSON.stringify(state);
+        sessionStorage.setItem(UI_STATE_KEY, serialized);
+        localStorage.setItem(UI_STATE_KEY, serialized);
+      } catch (e) {}
+    }
+
+    function restoreUiStateBeforeRender() {
+      const st = readSavedUiState();
+      if (!st) return null;
+
+      if (typeof st.search === 'string') {
+        const sEl = document.getElementById('searchInput');
+        if (sEl) sEl.value = st.search;
+      }
+      if (st.genre) {
+        const gEl = document.getElementById('genreFilter');
+        if (gEl && [...gEl.options].some(o => o.value === st.genre)) gEl.value = st.genre;
+      }
+      if (st.aiFilter) {
+        const aEl = document.getElementById('aiFilter');
+        if (aEl && [...aEl.options].some(o => o.value === st.aiFilter)) aEl.value = st.aiFilter;
+      }
+      if (st.sort) {
+        const oEl = document.getElementById('sortFilter');
+        if (oEl && [...oEl.options].some(o => o.value === st.sort)) oEl.value = st.sort;
+      }
+      if (st.status) {
+        currentStatusFilter = st.status;
+        document.querySelectorAll('.status-pill').forEach(btn => {
+          const active = btn.dataset.status === currentStatusFilter;
+          btn.className = active
+            ? 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
+            : 'status-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80';
+        });
+      }
+      if (st.viewMode === 'list' || st.viewMode === 'grid') {
+        currentViewMode = st.viewMode;
+        const gBtn = document.getElementById('modeGrid');
+        const lBtn = document.getElementById('modeList');
+        if (gBtn) gBtn.className = currentViewMode === 'grid'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70';
+        if (lBtn) lBtn.className = currentViewMode === 'list'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70';
+      }
+      return st;
+    }
+
     function initApp() {
       const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
       applyTheme(savedTheme);
@@ -888,9 +961,32 @@
       }
 
       populateGenreFilter();
+      const restoredState = restoreUiStateBeforeRender();
+      if (restoredState && restoredState.tab) {
+        switchTab(restoredState.tab, false);
+      }
+
       renderBooks();
       generateRecommendations();
       renderStats();
+
+      if (restoredState && typeof restoredState.scrollY === 'number' && restoredState.scrollY > 0) {
+        requestAnimationFrame(() => {
+          window.scrollTo(0, restoredState.scrollY);
+          setTimeout(() => window.scrollTo(0, restoredState.scrollY), 120);
+        });
+      }
+
+      window.addEventListener('scroll', () => {
+        if (scrollSaveTimer) clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = setTimeout(() => {
+          saveUiState({ scrollY: window.scrollY || window.pageYOffset || 0 });
+        }, 120);
+      }, { passive: true });
+
+      window.addEventListener('beforeunload', () => {
+        saveUiState({ scrollY: window.scrollY || window.pageYOffset || 0 });
+      });
 
       const savedFb = localStorage.getItem(FB_CONFIG_KEY);
       if (savedFb) {
@@ -1166,6 +1262,7 @@
 
     function setStatusFilter(status) {
       currentStatusFilter = status;
+      saveUiState();
       document.querySelectorAll('.status-pill').forEach(btn => {
         const active = btn.dataset.status === status;
         btn.className = active
@@ -1177,6 +1274,7 @@
 
     function setViewMode(mode) {
       currentViewMode = mode;
+      saveUiState();
       document.getElementById('modeGrid').className = mode === 'grid'
         ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
         : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70';
@@ -1269,6 +1367,7 @@
     }
 
     function renderBooks() {
+      saveUiState();
       const list = getFilteredBooks();
       const container = document.getElementById('booksContainer');
       document.getElementById('headerCount').textContent = list.length + ' / ' + books.length + ' ouvrages affichés';
@@ -1284,124 +1383,152 @@
         return;
       }
 
+      const sortMode = document.getElementById('sortFilter').value;
+
+      const stripDiacritics = (str) => String(str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+
+      const extractLastNameInitial = (authorStr) => {
+        const primary = String(authorStr || '').split('&')[0].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!primary) return '#';
+        const tokens = primary.split(' ').filter(Boolean);
+        if (tokens.length === 1) {
+          const c = stripDiacritics(tokens[0]).charAt(0).toUpperCase();
+          return /[A-Z]/.test(c) ? c : '#';
+        }
+        const particles = new Set(['de', 'du', 'des', 'del', 'della', 'di', 'da', 'van', 'von', 'le', 'la', 'les']);
+        let idx = tokens.length - 1;
+        while (idx > 1 && particles.has(tokens[idx - 1].toLowerCase())) {
+          idx--;
+        }
+        const lastName = tokens.slice(idx).join(' ').replace(/^(?:d'|l'|d’|l’)/i, '').trim();
+        const c = stripDiacritics(lastName || primary).charAt(0).toUpperCase();
+        return /[A-Z]/.test(c) ? c : '#';
+      };
+
+      const extractTitleInitial = (titleStr) => {
+        const cleaned = stripDiacritics(titleStr).replace(/^[^a-zA-Z0-9]+/, '');
+        const c = cleaned.charAt(0).toUpperCase();
+        return /[A-Z]/.test(c) ? c : '#';
+      };
+
+      const extractYearGroup = (yearVal) => {
+        const m = String(yearVal || '').match(/-?\d{1,4}/);
+        return m ? m[0] : 'Année inconnue';
+      };
+
+      const extractMonthYearGroup = (ts) => {
+        const date = new Date(Number(ts) || Date.now());
+        if (Number.isNaN(date.getTime())) return 'Date inconnue';
+        const formatted = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+        return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+      };
+
+      const extractRatingGroup = (ratingVal) => {
+        const num = Number(ratingVal);
+        if (!Number.isFinite(num) || num <= 0) return 'Non noté';
+        const rounded = Math.min(5, Math.max(1, Math.round(num)));
+        return `${rounded} / 5 (${'★'.repeat(rounded)})`;
+      };
+
+      const extractPagesBucketGroup = (pagesVal) => {
+        const pages = parseInt(pagesVal, 10);
+        if (!Number.isFinite(pages) || pages <= 0) return 'Pages inconnues';
+        const start = Math.floor((pages - 1) / 50) * 50 + 1;
+        const end = start + 49;
+        return `${start} – ${end} pages`;
+      };
+
+      const getGroupLabel = (book) => {
+        if (sortMode === 'author' || sortMode === 'author_desc') {
+          return extractLastNameInitial(book.author);
+        }
+        if (sortMode === 'title' || sortMode === 'title_desc') {
+          return extractTitleInitial(book.title);
+        }
+        if (sortMode === 'year' || sortMode === 'year_desc') {
+          return extractYearGroup(book.year);
+        }
+        if (sortMode === 'rating') {
+          return extractRatingGroup(book.rating);
+        }
+        if (sortMode === 'pages') {
+          return extractPagesBucketGroup(book.pages);
+        }
+        return extractMonthYearGroup(book.updatedAt);
+      };
+
       if (currentViewMode === 'grid') {
-        container.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4';
-        container.innerHTML = list.map(b => {
-          const totalPages = parseInt(b.pages, 10) || 0;
-          const pagesRead = parseInt(b.pagesRead, 10) || 0;
-          const pct = totalPages > 0 && pagesRead > 0 ? Math.min(100, Math.round((pagesRead / totalPages) * 100)) : 0;
-          const safeId = escapeHtml(b.id);
-          const safeTitle = escapeHtml(b.title);
-          const safeAuthor = escapeHtml(b.author);
-          const safeGenre = escapeHtml(b.genre);
-          const safeYear = escapeHtml(b.year);
-          const safeCover = escapeHtml(b.coverUrl);
+        container.className = 'space-y-5';
+        const groups = [];
+        const groupMap = new Map();
+
+        list.forEach((b) => {
+          const label = getGroupLabel(b);
+          if (!groupMap.has(label)) {
+            const arr = [];
+            groupMap.set(label, arr);
+            groups.push({ label, items: arr });
+          }
+          groupMap.get(label).push(b);
+        });
+
+        container.innerHTML = groups.map((grp) => {
+          const cardsHtml = grp.items.map(b => {
+            const totalPages = parseInt(b.pages, 10) || 0;
+            const pagesRead = parseInt(b.pagesRead, 10) || 0;
+            const pct = totalPages > 0 && pagesRead > 0 ? Math.min(100, Math.round((pagesRead / totalPages) * 100)) : 0;
+            const safeId = escapeHtml(b.id);
+            const safeTitle = escapeHtml(b.title);
+            const safeAuthor = escapeHtml(b.author);
+            const safeGenre = escapeHtml(b.genre);
+            const safeYear = escapeHtml(b.year);
+            const safeCover = escapeHtml(b.coverUrl);
+            return `
+            <div onclick="openDetailModal('${safeId}')" class="group cursor-pointer flex flex-col">
+              <div class="book-spine aspect-[2/3] rounded-r-xl rounded-l-sm bg-gradient-to-br ${getCoverGradient(b.genre)} p-4 flex flex-col justify-between text-paper relative overflow-hidden transition-transform duration-200 group-hover:-translate-y-1">
+                ${safeCover ? `<img src="${safeCover}" alt="${safeTitle}" class="absolute inset-0 w-full h-full object-cover z-0" onerror="this.remove()" /><div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-black/40 z-0"></div>` : ''}
+                <div class="flex items-center justify-between gap-1 relative z-10">
+                  <span class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full truncate">${safeGenre}</span>
+                  ${b.rating ? `<span class="text-[11px] text-amber-300 font-bold">★${b.rating}</span>` : ''}
+                </div>
+                <div class="my-auto py-2 relative z-10">
+                  <h3 class="font-serif text-lg sm:text-xl font-bold leading-snug line-clamp-4">${safeTitle}</h3>
+                </div>
+                <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80 relative z-10">
+                  <span class="truncate font-medium">${safeAuthor}</span>${safeYear ? `<span class="text-[10px] opacity-75 shrink-0 ml-1">${safeYear}</span>` : ''}
+                </div>
+                ${pct > 0 && b.status === 'En cours' ? `<div class="absolute bottom-0 inset-x-0 h-1 bg-black/40 z-10"><div class="h-full bg-ochre" style="width:${pct}%"></div></div>` : ''}
+              </div>
+              <div class="mt-2 px-0.5 flex items-center justify-between gap-1">
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre dark:text-amber-200' : 'bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70'}">${escapeHtml(b.status)}${pct > 0 && b.status === 'En cours' ? ' · ' + pct + '%' : ''}</span>
+                ${isBookEnriched(b) ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60">✨ IA</span>' : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-ink/5 dark:bg-white/5 text-ink/45 dark:text-paper/45">Non enrichi</span>'}
+              </div>
+            </div>
+          `;
+          }).join('');
+
           return `
-          <div onclick="openDetailModal('${safeId}')" class="group cursor-pointer flex flex-col">
-            <div class="book-spine aspect-[2/3] rounded-r-xl rounded-l-sm bg-gradient-to-br ${getCoverGradient(b.genre)} p-4 flex flex-col justify-between text-paper relative overflow-hidden transition-transform duration-200 group-hover:-translate-y-1">
-              ${safeCover ? `<img src="${safeCover}" alt="${safeTitle}" class="absolute inset-0 w-full h-full object-cover z-0" onerror="this.remove()" /><div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/30 to-black/40 z-0"></div>` : ''}
-              <div class="flex items-center justify-between gap-1 relative z-10">
-                <span class="text-[10px] uppercase tracking-wider bg-white/15 px-2 py-0.5 rounded-full truncate">${safeGenre}</span>
-                ${b.rating ? `<span class="text-[11px] text-amber-300 font-bold">★${b.rating}</span>` : ''}
+            <div class="space-y-3">
+              <div class="flex items-center gap-3 pt-1">
+                <span class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75 shrink-0">${escapeHtml(grp.label)}</span>
+                <span class="h-px flex-1 bg-ink/15 dark:bg-white/15"></span>
+                <span class="text-[11px] text-ink/50 dark:text-paper/50 shrink-0">${grp.items.length}</span>
               </div>
-              <div class="my-auto py-2 relative z-10">
-                <h3 class="font-serif text-lg sm:text-xl font-bold leading-snug line-clamp-4">${safeTitle}</h3>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                ${cardsHtml}
               </div>
-              <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80 relative z-10">
-                <span class="truncate font-medium">${safeAuthor}</span>${safeYear ? `<span class="text-[10px] opacity-75 shrink-0 ml-1">${safeYear}</span>` : ''}
-              </div>
-              ${pct > 0 && b.status === 'En cours' ? `<div class="absolute bottom-0 inset-x-0 h-1 bg-black/40 z-10"><div class="h-full bg-ochre" style="width:${pct}%"></div></div>` : ''}
             </div>
-            <div class="mt-2 px-0.5 flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${b.status === 'Lu' ? 'bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200' : b.status === 'En cours' ? 'bg-ochre/20 text-ochre dark:text-amber-200' : 'bg-cream dark:bg-white/10 text-ink/70 dark:text-paper/70'}">${escapeHtml(b.status)}${pct > 0 && b.status === 'En cours' ? ' · ' + pct + '%' : ''}</span>
-              ${isBookEnriched(b) ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60">✨ IA</span>' : '<span class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-ink/5 dark:bg-white/5 text-ink/45 dark:text-paper/45">Non enrichi</span>'}
-            </div>
-          </div>
-        `;
+          `;
         }).join('');
       } else {
-        const sortMode = document.getElementById('sortFilter').value;
-
-        const stripDiacritics = (str) => String(str || '')
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .trim();
-
-        const extractLastNameInitial = (authorStr) => {
-          const primary = String(authorStr || '').split('&')[0].replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-          if (!primary) return '#';
-          const tokens = primary.split(' ').filter(Boolean);
-          if (tokens.length === 1) {
-            const c = stripDiacritics(tokens[0]).charAt(0).toUpperCase();
-            return /[A-Z]/.test(c) ? c : '#';
-          }
-          const particles = new Set(['de', 'du', 'des', 'del', 'della', 'di', 'da', 'van', 'von', 'le', 'la', 'les']);
-          let idx = tokens.length - 1;
-          while (idx > 1 && particles.has(tokens[idx - 1].toLowerCase())) {
-            idx--;
-          }
-          const lastName = tokens.slice(idx).join(' ').replace(/^(?:d'|l'|d’|l’)/i, '').trim();
-          const c = stripDiacritics(lastName || primary).charAt(0).toUpperCase();
-          return /[A-Z]/.test(c) ? c : '#';
-        };
-
-        const extractTitleInitial = (titleStr) => {
-          const cleaned = stripDiacritics(titleStr).replace(/^[^a-zA-Z0-9]+/, '');
-          const c = cleaned.charAt(0).toUpperCase();
-          return /[A-Z]/.test(c) ? c : '#';
-        };
-
-        const extractYearGroup = (yearVal) => {
-          const m = String(yearVal || '').match(/-?\d{1,4}/);
-          return m ? m[0] : 'Année inconnue';
-        };
-
-        const extractMonthYearGroup = (ts) => {
-          const date = new Date(Number(ts) || Date.now());
-          if (Number.isNaN(date.getTime())) return 'Date inconnue';
-          const formatted = date.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-          return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-        };
-
-        const extractRatingGroup = (ratingVal) => {
-          const num = Number(ratingVal);
-          if (!Number.isFinite(num) || num <= 0) return 'Non noté';
-          const rounded = Math.min(5, Math.max(1, Math.round(num)));
-          return `${rounded} / 5 (${'★'.repeat(rounded)})`;
-        };
-
-        const extractPagesBucketGroup = (pagesVal) => {
-          const pages = parseInt(pagesVal, 10);
-          if (!Number.isFinite(pages) || pages <= 0) return 'Pages inconnues';
-          const start = Math.floor((pages - 1) / 50) * 50 + 1;
-          const end = start + 49;
-          return `${start} – ${end} pages`;
-        };
-
-        const getListGroupLabel = (book) => {
-          if (sortMode === 'author' || sortMode === 'author_desc') {
-            return extractLastNameInitial(book.author);
-          }
-          if (sortMode === 'title' || sortMode === 'title_desc') {
-            return extractTitleInitial(book.title);
-          }
-          if (sortMode === 'year' || sortMode === 'year_desc') {
-            return extractYearGroup(book.year);
-          }
-          if (sortMode === 'rating') {
-            return extractRatingGroup(book.rating);
-          }
-          if (sortMode === 'pages') {
-            return extractPagesBucketGroup(book.pages);
-          }
-          return extractMonthYearGroup(book.updatedAt);
-        };
-
         container.className = 'bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl overflow-hidden shadow-sm';
         let prevGroup = null;
 
         container.innerHTML = list.map((b, index) => {
-          const groupLabel = getListGroupLabel(b);
+          const groupLabel = getGroupLabel(b);
           const showSeparator = groupLabel !== prevGroup;
           prevGroup = groupLabel;
 
@@ -2976,7 +3103,8 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     // --- 8. TABS & JSON / CSV IMPORT-EXPORT ---
-    function switchTab(tab) {
+    function switchTab(tab, persist = true) {
+      if (persist) saveUiState({ tab, scrollY: 0 });
       ['catalog', 'reco', 'stats'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const deskBtn = document.getElementById('tab-' + t);
