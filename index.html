@@ -3285,6 +3285,86 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       };
     }
 
+        function renderRecoCoverBlock(item, sizeClasses = 'w-20 h-28 sm:w-24 sm:h-36') {
+      const title = escapeHtml(item.title);
+      const initial = escapeHtml((item.title || '?').charAt(0));
+      const grad = getCoverGradient(item.genre);
+      if (item.coverUrl) {
+        return `
+          <div class="${sizeClasses} rounded-xl overflow-hidden bg-gradient-to-br ${grad} text-paper shrink-0 shadow-md relative flex items-center justify-center font-serif text-xl font-bold">
+            <img src="${escapeHtml(item.coverUrl)}" alt="${title}" class="w-full h-full object-cover" onerror="this.remove()" />
+          </div>
+        `;
+      }
+      return `
+        <div class="${sizeClasses} rounded-xl overflow-hidden bg-gradient-to-br ${grad} text-paper p-2.5 shrink-0 shadow-md flex flex-col justify-between">
+          <span class="text-[9px] uppercase tracking-wider opacity-75 truncate">${escapeHtml(item.genre)}</span>
+          <span class="font-serif text-sm font-bold leading-tight line-clamp-3">${title || initial}</span>
+          <span class="text-[9px] opacity-80 truncate">${escapeHtml(item.author || '')}</span>
+        </div>
+      `;
+    }
+
+    function renderNextReadSpotlight() {
+      const spot = document.getElementById('nextReadSpotlight');
+      if (spot) {
+        spot.innerHTML = '';
+        spot.classList.add('hidden');
+      }
+    }
+
+    function getManualFilteredCurated(desiredCount, excludeKeys = new Set(), shufflePool = false) {
+      const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
+      const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
+      const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
+
+      let pool = CURATED_POOL.filter(c => {
+        const key = normalizeBookLookupKey(c.title, c.author);
+        if (!key || excludeKeys.has(key) || isAlreadyInCatalog(c.title, c.author) || isDismissedFor30Days(c.title, c.author)) return false;
+        const normGenre = normalizeGenre(c.genre, c.category, c.title);
+        const normOrig = normalizeOrigin(c.origin, c.author, c.title);
+        if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
+        if (selectedGenre !== 'ALL' && normGenre !== selectedGenre) return false;
+        if (selectedMood === 'court' && (parseInt(c.pages, 10) || 999) > 260) return false;
+        if (selectedMood !== 'all' && selectedMood !== 'court' && c.mood !== selectedMood) return false;
+        return true;
+      });
+
+      if (shufflePool) {
+        pool = [...pool].sort(() => Math.random() - 0.5);
+      }
+
+      return pool.slice(0, desiredCount).map((c, idx) => ({
+        _uid: 'man_' + Date.now() + '_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
+        title: c.title,
+        author: c.author,
+        genre: normalizeGenre(c.genre, c.category, c.title),
+        category: c.category || c.genre,
+        origin: normalizeOrigin(c.origin, c.author, c.title),
+        year: c.year || '',
+        pages: c.pages || '',
+        affinity: c.affinity || 90,
+        reason: c.reason,
+        synopsis: c.synopsis || c.reason,
+        critics: c.critics || '',
+        coverUrl: '',
+        fromAI: false
+      }));
+    }
+
+    async function hydrateRecommendationCovers(items) {
+      for (const item of items) {
+        if (!item.coverUrl) {
+          try {
+            const pub = await queryPublicSources(item.title, item.author);
+            if (pub.coverUrl) item.coverUrl = pub.coverUrl;
+            if (!item.year && pub.year) item.year = pub.year;
+            if (!item.pages && pub.pages) item.pages = pub.pages;
+          } catch (e) {}
+        }
+      }
+    }
+
     function buildBooksellerDossierText() {
       const profile = buildLibraryTasteProfile();
       const notesLines = profile.annotatedBooks.length
