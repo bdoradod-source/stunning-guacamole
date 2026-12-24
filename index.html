@@ -1747,8 +1747,9 @@
                 <div class="my-auto py-2 relative z-10">
                   <h3 class="font-serif text-lg sm:text-xl font-bold leading-snug line-clamp-4">${safeTitle}</h3>
                 </div>
-                <div class="border-t border-white/15 pt-2 flex items-center justify-between text-[11px] text-paper/80 relative z-10">
-                  <span class="truncate font-medium">${safeAuthor}</span>${safeYear ? `<span class="text-[10px] opacity-75 shrink-0 ml-1">${safeYear}</span>` : ''}
+                <div class="border-t border-white/15 pt-2 flex items-center justify-between gap-1 text-[11px] text-paper/85 relative z-10">
+                  <span class="truncate font-medium">${safeAuthor}</span>
+                  <span class="inline-flex items-center gap-1 text-[10px] shrink-0 bg-black/35 px-1.5 py-0.5 rounded">${getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).flagHtml}<span>${escapeHtml(getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).code)}</span></span>
                 </div>
                 ${pct > 0 && b.status === 'En cours' ? `<div class="absolute bottom-0 inset-x-0 h-1 bg-black/40 z-10"><div class="h-full bg-ochre" style="width:${pct}%"></div></div>` : ''}
               </div>
@@ -1803,7 +1804,7 @@
               ${safeCover ? `<img src="${safeCover}" class="w-10 h-14 object-cover rounded-md shadow-sm shrink-0" onerror="this.remove()" alt="" />` : `<div class="w-10 h-14 rounded-md bg-gradient-to-br ${getCoverGradient(b.genre)} text-paper flex items-center justify-center font-serif text-sm font-bold shadow-sm shrink-0">${initial}</div>`}
               <div class="min-w-0">
                 <p class="font-serif text-lg font-bold text-ink dark:text-paper truncate">${safeTitle}</p>
-                <p class="text-xs text-ink/70 dark:text-paper/70">${safeAuthor} · <span class="text-ink/50 dark:text-paper/50">${safeGenre}</span>${b.year ? ` · <span class="text-ink/50 dark:text-paper/50">${escapeHtml(b.year)}</span>` : ''}${b.pages ? ` · <span class="text-ink/50 dark:text-paper/50">${escapeHtml(b.pages)} p.</span>` : ''}</p>
+                <p class="text-xs text-ink/70 dark:text-paper/70 flex flex-wrap items-center gap-1">${safeAuthor} · <span class="inline-flex items-center gap-1 font-medium text-ink/80 dark:text-paper/80">${getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).flagHtml}<span>${escapeHtml(getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).code)}</span></span> · <span class="text-ink/50 dark:text-paper/50">${safeGenre}</span>${b.year ? ` · <span class="text-ink/50 dark:text-paper/50">${escapeHtml(b.year)}</span>` : ''}${b.pages ? ` · <span class="text-ink/50 dark:text-paper/50">${escapeHtml(b.pages)} p.</span>` : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -2601,12 +2602,12 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         }
       }
       const normOrigin = normalizeOrigin(b.origin, b.author, b.title);
-      const { code: oCode } = getOriginMeta(normOrigin);
-      const metaParts = [`${oCode} · ${normOrigin}`];
-      if (b.year) metaParts.push('Publié en ' + b.year);
-      if (b.pages) metaParts.push(b.pages + ' pages');
-      if (b.category) metaParts.push(b.category);
-      document.getElementById('detailMeta').textContent = metaParts.join(' · ');
+      const { code: oCode, flagHtml: oFlagHtml } = getOriginMeta(normOrigin);
+      const extraDetailParts = [];
+      if (b.year) extraDetailParts.push('Publié en ' + b.year);
+      if (b.pages) extraDetailParts.push(b.pages + ' pages');
+      if (b.category) extraDetailParts.push(b.category);
+      document.getElementById('detailMeta').innerHTML = `<span class="inline-flex items-center gap-1 font-semibold text-ink/80 dark:text-paper/80">${oFlagHtml}<span>${escapeHtml(oCode)} · ${escapeHtml(normOrigin)}</span></span>${extraDetailParts.length ? ' · ' + escapeHtml(extraDetailParts.join(' · ')) : ''}`;
 
       const totalPages = parseInt(b.pages, 10) || 0;
       const pagesRead = parseInt(b.pagesRead, 10) || 0;
@@ -2794,6 +2795,9 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     }
 
     // --- 6. RECOMMENDATIONS ENGINE ---
+    const RECO_DISMISSED_30D_KEY = 'ma_bibliotheque_reco_dismissed_30d_v1';
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
     const CURATED_POOL = [
       {
         title: "L'Homme qui rit",
@@ -2807,7 +2811,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         affinity: 95,
         synopsis: "Dans l'Angleterre de la fin du XVIIe siècle, Gwynplaine, enfant enlevé puis défiguré par des comprachicos pour amuser les foules, grandit aux côtés de la jeune aveugle Déa avant de découvrir ses origines aristocratiques.",
         critics: "Salué pour son souffle épique et sa charge contre l'injustice sociale, le roman a inspiré de nombreuses adaptations théâtrales et cinématographiques et demeure l'une des grandes fresques tardives de Victor Hugo.",
-        reason: "Prolonge la puissance dramatique de Victor Hugo (déjà présent avec Les Misérables et Notre-Dame de Paris) et votre goût pour les destins marqués par la société."
+        reason: "Prolonge la puissance dramatique de Victor Hugo et votre goût pour les destins marqués par la société."
       },
       {
         title: "L'Assommoir",
@@ -2849,7 +2853,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         affinity: 93,
         synopsis: "Sur plusieurs générations, la famille Buendía façonne et traverse l'histoire de Macondo, village fondé par José Arcadio Buendía, où l'ordinaire et le prodigieux cohabitent au rythme des guerres, des amours et des malédictions.",
         critics: "Œuvre majeure du boom latino-américain et référence mondiale du réalisme magique, saluée unanimement pour sa virtuosité narrative et décisive dans l'attribution du prix Nobel de littérature à son auteur en 1982.",
-        reason: "Prolonge l'univers de Gabriel García Márquez (présent avec Chronique d'une mort annoncée) et votre intérêt pour les récits d'Amérique latine."
+        reason: "Prolonge l'univers de Gabriel García Márquez et votre intérêt pour les récits d'Amérique latine."
       },
       {
         title: "Des souris et des hommes",
@@ -2877,7 +2881,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         affinity: 97,
         synopsis: "En 1838, Angelo Pardi, jeune colonel de hussards italien exilé en Haute-Provence, traverse des villages frappés par le choléra et escorte Pauline de Théus dans une périlleuse traversée placée sous le signe du courage et de la dignité.",
         critics: "Considéré comme l'un des sommets de l'œuvre de Jean Giono, le roman a été salué pour la clarté de sa prose et la tension constante de sa chevauchée, avant d'être porté à l'écran par Jean-Paul Rappeneau.",
-        reason: "Un choix évident au vu de votre goût pour Jean Giono (Un roi sans divertissement, Le Chant du monde, Colline, Regain) et les récits historiques."
+        reason: "Un choix évident au vu de votre goût pour Jean Giono et les récits historiques de grande ampleur."
       },
       {
         title: "Les Rois maudits (Tome 1)",
@@ -2947,7 +2951,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         affinity: 92,
         synopsis: "Dans une longue lettre adressée à Monique, son épouse, un jeune musicien revient sur son enfance, son éducation et les choix intimes qui l'amènent à s'éloigner.",
         critics: "Remarqué dès sa parution pour la retenue, la clarté classique et la justesse psychologique de l'écriture de Marguerite Yourcenar.",
-        reason: "Permet de retrouver la précision d'analyse de Marguerite Yourcenar (présente avec Mémoires d'Hadrien et L'Œuvre au Noir) dans un texte bref."
+        reason: "Permet de retrouver la précision d'analyse de Marguerite Yourcenar dans un texte bref."
       },
       {
         title: "Éducation européenne",
@@ -2993,10 +2997,60 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       }
     ];
 
-    let recoDismissedKeys = new Set();
+    function loadDismissed30dMap() {
+      const now = Date.now();
+      const map = new Map();
+      try {
+        const raw = localStorage.getItem(RECO_DISMISSED_30D_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            for (const [k, exp] of Object.entries(parsed)) {
+              if (Number(exp) > now) {
+                map.set(k, Number(exp));
+              }
+            }
+          }
+        }
+      } catch (e) {}
+      saveDismissed30dMap(map);
+      return map;
+    }
+
+    function saveDismissed30dMap(map) {
+      const obj = {};
+      for (const [k, exp] of map.entries()) {
+        obj[k] = exp;
+      }
+      try {
+        localStorage.setItem(RECO_DISMISSED_30D_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    let recoDismissed30dMap = loadDismissed30dMap();
     let activeRecommendations = [];
     let currentRecoPreviewItem = null;
     let isRecoUpdating = false;
+
+    function isDismissedFor30Days(title, author = '') {
+      const key = normalizeBookLookupKey(title, author);
+      if (!key) return false;
+      const exp = recoDismissed30dMap.get(key);
+      if (!exp) return false;
+      if (Date.now() >= exp) {
+        recoDismissed30dMap.delete(key);
+        saveDismissed30dMap(recoDismissed30dMap);
+        return false;
+      }
+      return true;
+    }
+
+    function dismissRecommendationFor30DaysKey(title, author = '') {
+      const key = normalizeBookLookupKey(title, author);
+      if (!key) return;
+      recoDismissed30dMap.set(key, Date.now() + THIRTY_DAYS_MS);
+      saveDismissed30dMap(recoDismissed30dMap);
+    }
 
     function normalizeBookLookupKey(title, author = '') {
       return String(title || '')
@@ -3019,8 +3073,8 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         const bKey = normalizeBookLookupKey(b.title, b.author);
         if (!bKey) return false;
         if (bKey === targetKey) return true;
-        if (targetKey.length >= 10 && bKey.includes(targetKey)) return true;
-        if (bKey.length >= 10 && targetKey.includes(bKey)) return true;
+        if (targetKey.length >= 8 && bKey.includes(targetKey)) return true;
+        if (bKey.length >= 8 && targetKey.includes(bKey)) return true;
         const bAuthor = String(b.author || '').toLowerCase().split('(')[0].trim();
         if (targetAuthor && bAuthor && targetAuthor === bAuthor && bKey.split(' ').slice(0, 3).join(' ') === targetKey.split(' ').slice(0, 3).join(' ')) {
           return true;
@@ -3109,170 +3163,69 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       if (!spot) return;
 
       const profile = buildLibraryTasteProfile();
-      const inProgress = books.find(b => b.status === 'En cours');
-      const toReadBook = books.find(b => b.status === 'À lire');
-      const firstReco = activeRecommendations.find(r => !isAlreadyInCatalog(r.title, r.author)) || activeRecommendations[0];
+      const validRecos = activeRecommendations.filter(r =>
+        r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author)
+      );
+      const firstReco = validRecos[0];
 
-      if (inProgress) {
-        const totalPages = parseInt(inProgress.pages, 10) || 0;
-        const pagesRead = parseInt(inProgress.pagesRead, 10) || 0;
-        const pct = totalPages > 0 && pagesRead > 0 ? Math.min(100, Math.round((pagesRead / totalPages) * 100)) : 0;
-        const origNorm = normalizeOrigin(inProgress.origin, inProgress.author, inProgress.title);
-        const { code: pCode, flagHtml: pFlagHtml } = getOriginMeta(origNorm);
-        const synopsisText = (inProgress.description && inProgress.description.trim())
-          ? inProgress.description.trim()
-          : `Ouvrage de ${inProgress.author} (${inProgress.genre}) actuellement en cours de lecture. Poursuivre ce livre permet de garder le fil de l'intrigue et de votre progression.`;
-        const criticsText = (inProgress.critics && inProgress.critics.trim())
-          ? inProgress.critics.trim()
-          : `Un titre déjà intégré à votre bibliothèque personnelle (${inProgress.genre})${inProgress.year ? `, paru en ${inProgress.year}` : ''}.`;
-        const whyText = pct > 0
-          ? `Vous avez déjà parcouru ${pct}% de l'ouvrage : c'est le moment idéal pour en voir le dénouement.`
-          : `Ce livre est déjà ouvert dans votre suivi de lecture (${inProgress.genre}) : lui consacrer quelques pages relance naturellement votre rythme.`;
-
-        spot.innerHTML = `
-          <div class="flex flex-col lg:flex-row items-start justify-between gap-5">
-            <div class="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
-              ${renderRecoCoverBlock(inProgress, 'w-24 h-36 sm:w-28 sm:h-40')}
-              <div class="space-y-3 flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">À lire ensuite · Lecture en cours</span>
-                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/75 dark:text-paper/75">${pFlagHtml} ${escapeHtml(pCode)} · ${escapeHtml(origNorm)}</span>
-                  <span class="text-[11px] text-ink/60 dark:text-paper/60">· ${escapeHtml(inProgress.genre)}${inProgress.pages ? ` · ${escapeHtml(inProgress.pages)} p.` : ''}</span>
-                </div>
-                <div>
-                  <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(inProgress.title)}</h3>
-                  <p class="text-xs sm:text-sm font-semibold text-terracotta mt-0.5">${escapeHtml(inProgress.author)}</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(synopsisText)}</p>
-                  </div>
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(criticsText)}</p>
-                  </div>
-                  <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(whyText)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0 self-end lg:self-center">
-              <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold px-4 py-2.5 rounded-xl transition">Reprendre la fiche</button>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      if (toReadBook) {
-        const origNorm = normalizeOrigin(toReadBook.origin, toReadBook.author, toReadBook.title);
-        const { code: tCode, flagHtml: tFlagHtml } = getOriginMeta(origNorm);
-        const synopsisText = (toReadBook.description && toReadBook.description.trim())
-          ? toReadBook.description.trim()
-          : `Ouvrage de ${toReadBook.author} (${toReadBook.genre}) mis de côté dans votre liste « À lire » pour votre prochaine étape de lecture.`;
-        const criticsText = (toReadBook.critics && toReadBook.critics.trim())
-          ? toReadBook.critics.trim()
-          : `Répertorié dans votre catalogue (${toReadBook.genre})${toReadBook.year ? `, publié en ${toReadBook.year}` : ''} — vous pouvez enrichir sa fiche via l'IA pour obtenir davantage de repères critiques.`;
-        const whyText = `Vous l'avez placé dans votre pile « À lire » : il correspond aux thèmes (${toReadBook.genre}) et aux auteurs que vous explorez.`;
-
-        spot.innerHTML = `
-          <div class="flex flex-col lg:flex-row items-start justify-between gap-5">
-            <div class="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
-              ${renderRecoCoverBlock(toReadBook, 'w-24 h-36 sm:w-28 sm:h-40')}
-              <div class="space-y-3 flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite · Priorité de votre pile</span>
-                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/75 dark:text-paper/75">${tFlagHtml} ${escapeHtml(tCode)} · ${escapeHtml(origNorm)}</span>
-                  <span class="text-[11px] text-ink/60 dark:text-paper/60">· ${escapeHtml(toReadBook.genre)}${toReadBook.pages ? ` · ${escapeHtml(toReadBook.pages)} p.` : ''}</span>
-                </div>
-                <div>
-                  <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(toReadBook.title)}</h3>
-                  <p class="text-xs sm:text-sm font-semibold text-terracotta mt-0.5">${escapeHtml(toReadBook.author)}</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(synopsisText)}</p>
-                  </div>
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(criticsText)}</p>
-                  </div>
-                  <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(whyText)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0 self-end lg:self-center">
-              <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Découvrir la fiche</button>
-            </div>
-          </div>
-        `;
-        return;
-      }
-
-      if (firstReco) {
-        const whyText = buildMatchHook(firstReco, profile);
-        const synText = firstReco.synopsis || firstReco.reason || '';
-        const critText = firstReco.critics || `Œuvre (${firstReco.genre}${firstReco.year ? `, ${firstReco.year}` : ''}) reconnue pour la force de son propos et sa place dans son registre.`;
-        const origNorm = normalizeOrigin(firstReco.origin, firstReco.author, firstReco.title);
-        const { code: sCode, flagHtml: sFlagHtml } = getOriginMeta(origNorm);
-
-        spot.innerHTML = `
-          <div class="flex flex-col lg:flex-row items-start justify-between gap-5">
-            <div class="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
-              ${renderRecoCoverBlock(firstReco, 'w-24 h-36 sm:w-28 sm:h-40')}
-              <div class="space-y-3 flex-1 min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">À lire ensuite · Match ${firstReco.affinity || 92}%</span>
-                  <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/75 dark:text-paper/75">${sFlagHtml} ${escapeHtml(sCode)} · ${escapeHtml(origNorm)}</span>
-                  <span class="text-[11px] text-ink/60 dark:text-paper/60">· ${escapeHtml(firstReco.genre)}${firstReco.pages ? ` · ${escapeHtml(firstReco.pages)} p.` : ''}</span>
-                </div>
-                <div>
-                  <h3 onclick="openRecoPreview('${escapeHtml(firstReco._uid)}')" class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight cursor-pointer hover:text-terracotta transition">${escapeHtml(firstReco.title)}</h3>
-                  <p class="text-xs sm:text-sm font-semibold text-terracotta mt-0.5">${escapeHtml(firstReco.author)}</p>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(synText)}</p>
-                  </div>
-                  <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(critText)}</p>
-                  </div>
-                  <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
-                    <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(whyText)}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="flex flex-wrap sm:flex-nowrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
-              <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">+ Ajouter à « À lire »</button>
-              <button type="button" onclick="markRecommendationAsRead('${escapeHtml(firstReco._uid)}')" class="bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">✓ Marquer comme Lu</button>
-              <button type="button" onclick="openRecoPreview('${escapeHtml(firstReco._uid)}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-4 py-2 rounded-xl transition">Lire l’aperçu</button>
-            </div>
-          </div>
-        `;
-      } else {
+      if (!firstReco) {
         spot.innerHTML = '';
+        return;
       }
+
+      const whyText = buildMatchHook(firstReco, profile);
+      const synText = firstReco.synopsis || firstReco.reason || '';
+      const critText = firstReco.critics || `Œuvre (${firstReco.genre}${firstReco.year ? `, ${firstReco.year}` : ''}) reconnue pour la force de son propos et sa place dans son registre.`;
+      const origNorm = normalizeOrigin(firstReco.origin, firstReco.author, firstReco.title);
+      const { code: sCode, flagHtml: sFlagHtml } = getOriginMeta(origNorm);
+
+      spot.innerHTML = `
+        <div class="flex flex-col lg:flex-row items-start justify-between gap-5">
+          <div class="flex flex-col sm:flex-row items-start gap-4 flex-1 min-w-0">
+            ${renderRecoCoverBlock(firstReco, 'w-24 h-36 sm:w-28 sm:h-40')}
+            <div class="space-y-3 flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">À lire ensuite · Match ${firstReco.affinity || 92}%</span>
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-ink/75 dark:text-paper/75">${sFlagHtml} ${escapeHtml(sCode)} · ${escapeHtml(origNorm)}</span>
+                <span class="text-[11px] text-ink/60 dark:text-paper/60">· ${escapeHtml(firstReco.genre)}${firstReco.pages ? ` · ${escapeHtml(firstReco.pages)} p.` : ''}</span>
+              </div>
+              <div>
+                <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(firstReco.title)}</h3>
+                <p class="text-xs sm:text-sm font-semibold text-terracotta mt-0.5">${escapeHtml(firstReco.author)}</p>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
+                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(synText)}</p>
+                </div>
+                <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
+                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(critText)}</p>
+                </div>
+                <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
+                  <p class="text-xs text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(whyText)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-wrap sm:flex-nowrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
+            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">+ À lire</button>
+            <button type="button" onclick="markRecommendationAsRead('${escapeHtml(firstReco._uid)}')" class="bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">✓ Lu</button>
+            <button type="button" onclick="dismissRecommendation('${escapeHtml(firstReco._uid)}')" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/70 dark:text-paper/70 hover:text-red-600 text-xs font-semibold px-3.5 py-2 rounded-xl transition">Masquer la suggestion pour 30 jours</button>
+          </div>
+        </div>
+      `;
     }
 
-    function getManualFilteredCurated(desiredCount) {
+    function getManualFilteredCurated(desiredCount, excludeKeys = new Set()) {
       const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
       const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
       const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
 
       let pool = CURATED_POOL.filter(c => {
         const key = normalizeBookLookupKey(c.title, c.author);
-        if (isAlreadyInCatalog(c.title, c.author) || recoDismissedKeys.has(key)) return false;
+        if (!key || excludeKeys.has(key) || isAlreadyInCatalog(c.title, c.author) || isDismissedFor30Days(c.title, c.author)) return false;
         const normGenre = normalizeGenre(c.genre, c.category, c.title);
         const normOrig = normalizeOrigin(c.origin, c.author, c.title);
         if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
@@ -3283,7 +3236,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       });
 
       return pool.slice(0, desiredCount).map((c, idx) => ({
-        _uid: 'man_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
+        _uid: 'man_' + Date.now() + '_' + idx + '_' + c.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10),
         title: c.title,
         author: c.author,
         genre: normalizeGenre(c.genre, c.category, c.title),
@@ -3311,6 +3264,92 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
           } catch (e) {}
         }
       }
+    }
+
+    async function replenishOneRecommendation(remainingItems) {
+      const desiredCount = getDesiredRecoCount();
+      const usedKeys = new Set(remainingItems.map(r => normalizeBookLookupKey(r.title, r.author)));
+
+      // 1. Try curated pool first for instant replacement
+      const curatedCandidates = getManualFilteredCurated(1, usedKeys);
+      if (curatedCandidates.length > 0) {
+        const replacement = curatedCandidates[0];
+        const nextList = [...remainingItems, replacement].slice(0, desiredCount);
+        activeRecommendations = nextList;
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+        queryPublicSources(replacement.title, replacement.author).then((pub) => {
+          if (pub && pub.coverUrl) {
+            replacement.coverUrl = pub.coverUrl;
+            renderRecommendationsList();
+            renderNextReadSpotlight();
+          }
+        }).catch(() => {});
+        return;
+      }
+
+      // 2. If curated pool is exhausted, ask Gemini if configured
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (apiKey && !isRecoUpdating) {
+        setRecoLoading(true, 'Actualisation en cours : recherche d’une nouvelle suggestion...');
+        try {
+          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
+          const currentShown = [...usedKeys].join(', ');
+          const prompt = `Propose 1 seul livre pertinent et inédit (ni dans ma bibliothèque : ${ownedSample}, ni déjà affiché : ${currentShown}).
+Retourne UNIQUEMENT un JSON valide :
+{
+  "recommendations": [
+    {
+      "title": "Titre",
+      "author": "Auteur",
+      "origin": "France",
+      "year": "1950",
+      "pages": "280",
+      "genre": "Roman historique",
+      "category": "Sous-genre",
+      "affinity": 91,
+      "reason": "Pourquoi ça plaira en 1 phrase",
+      "synopsis": "Résumé et synopsis en 2 à 3 phrases",
+      "critics": "Critique et réception littéraire en 1 à 2 phrases"
+    }
+  ]
+}
+"genre" doit appartenir à : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}.`;
+          const aiRes = await callGeminiAPI(prompt);
+          const candidate = aiRes?.recommendations?.[0];
+          if (candidate && candidate.title && !isAlreadyInCatalog(candidate.title, candidate.author) && !isDismissedFor30Days(candidate.title, candidate.author)) {
+            const replacement = {
+              _uid: 'repl_ai_' + Date.now(),
+              title: candidate.title.trim(),
+              author: (candidate.author || 'Auteur inconnu').trim(),
+              origin: normalizeOrigin(candidate.origin, candidate.author, candidate.title),
+              year: candidate.year ? String(candidate.year).slice(0, 4) : '',
+              pages: candidate.pages ? String(candidate.pages) : '',
+              genre: normalizeGenre(candidate.genre, candidate.category, candidate.title),
+              category: candidate.category || '',
+              affinity: parseInt(candidate.affinity, 10) || 91,
+              reason: candidate.reason || 'Nouvelle suggestion de remplacement.',
+              synopsis: candidate.synopsis || candidate.reason || '',
+              critics: candidate.critics || '',
+              coverUrl: '',
+              fromAI: true
+            };
+            activeRecommendations = [...remainingItems, replacement].slice(0, desiredCount);
+            renderRecommendationsList();
+            renderNextReadSpotlight();
+            await hydrateRecommendationCovers([replacement]);
+            renderRecommendationsList();
+            renderNextReadSpotlight();
+            return;
+          }
+        } catch (e) {} finally {
+          setRecoLoading(false);
+        }
+      }
+
+      activeRecommendations = remainingItems.slice(0, desiredCount);
+      renderRecommendationsList();
+      renderNextReadSpotlight();
     }
 
     async function rollDiceSuggestion() {
@@ -3349,7 +3388,7 @@ Retourne UNIQUEMENT un JSON valide :
           const aiRes = await callGeminiAPI(prompt);
           if (aiRes && Array.isArray(aiRes.recommendations) && aiRes.recommendations.length > 0) {
             const items = aiRes.recommendations
-              .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !recoDismissedKeys.has(normalizeBookLookupKey(r.title, r.author)))
+              .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author))
               .slice(0, desiredCount)
               .map((r, i) => ({
                 _uid: 'dice_' + Date.now() + '_' + i,
@@ -3381,10 +3420,7 @@ Retourne UNIQUEMENT un JSON valide :
           }
         }
 
-        const available = CURATED_POOL.filter(c => {
-          const k = normalizeBookLookupKey(c.title, c.author);
-          return !isAlreadyInCatalog(c.title, c.author) && !recoDismissedKeys.has(k);
-        });
+        const available = CURATED_POOL.filter(c => !isAlreadyInCatalog(c.title, c.author) && !isDismissedFor30Days(c.title, c.author));
         const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, desiredCount);
         activeRecommendations = shuffled.map((c, i) => ({
           _uid: 'dice_loc_' + Date.now() + '_' + i,
@@ -3469,7 +3505,7 @@ Retourne UNIQUEMENT un JSON valide :
         const aiData = await callGeminiAPI(prompt);
         if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
           const items = aiData.recommendations
-            .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !recoDismissedKeys.has(normalizeBookLookupKey(r.title, r.author)))
+            .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !isDismissedFor30Days(r.title, r.author))
             .slice(0, desiredCount)
             .map((r, i) => ({
               _uid: 'search_ai_' + Date.now() + '_' + i,
@@ -3559,7 +3595,9 @@ Retourne UNIQUEMENT un JSON valide :
       const container = document.getElementById('recoList');
       if (!container) return;
 
-      activeRecommendations = activeRecommendations.filter(item => !isAlreadyInCatalog(item.title, item.author));
+      activeRecommendations = activeRecommendations.filter(item =>
+        item && item.title && !isAlreadyInCatalog(item.title, item.author) && !isDismissedFor30Days(item.title, item.author)
+      );
 
       if (!activeRecommendations || activeRecommendations.length === 0) {
         container.innerHTML = `
@@ -3588,15 +3626,13 @@ Retourne UNIQUEMENT un JSON valide :
           <article class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-ink/25 dark:hover:border-white/25 transition">
             <div class="space-y-3">
               <div class="flex items-start gap-3.5">
-                <div onclick="openRecoPreview('${uid}')" class="cursor-pointer">
-                  ${renderRecoCoverBlock(item, 'w-16 h-24')}
-                </div>
+                ${renderRecoCoverBlock(item, 'w-16 h-24')}
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 truncate">${genre}</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">${item.fromAI ? '✨ IA' : 'Filtre'} · ${item.affinity || 90}%</span>
                   </div>
-                  <h3 onclick="openRecoPreview('${uid}')" class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug line-clamp-2 cursor-pointer hover:text-terracotta transition">${title}</h3>
+                  <h3 class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug line-clamp-2">${title}</h3>
                   <p class="text-xs font-semibold text-terracotta truncate">${author}</p>
                   <p class="text-[11px] text-ink/65 dark:text-paper/65 flex flex-wrap items-center gap-1">
                     <span class="inline-flex items-center gap-1 font-semibold">${rFlagHtml} ${escapeHtml(rCode)} · ${escapeHtml(itemOrig)}</span>
@@ -3608,12 +3644,12 @@ Retourne UNIQUEMENT un JSON valide :
               <div class="space-y-2 text-xs leading-relaxed">
                 <div class="bg-paper/80 dark:bg-[#1a1714] rounded-xl p-2.5 border border-ink/5 dark:border-white/5 space-y-0.5">
                   <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Résumé &amp; synopsis</p>
-                  <p class="text-ink/85 dark:text-paper/85 line-clamp-3">${synopsis}</p>
+                  <p class="text-ink/85 dark:text-paper/85">${synopsis}</p>
                 </div>
                 ${critics ? `
                 <div class="bg-paper/80 dark:bg-[#1a1714] rounded-xl p-2.5 border border-ink/5 dark:border-white/5 space-y-0.5">
                   <p class="text-[10px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Critique &amp; réception littéraire</p>
-                  <p class="text-ink/80 dark:text-paper/80 line-clamp-2">${critics}</p>
+                  <p class="text-ink/80 dark:text-paper/80">${critics}</p>
                 </div>` : ''}
                 <div class="bg-indigo-50/60 dark:bg-indigo-950/30 rounded-xl p-2.5 border border-indigo-200/50 dark:border-indigo-800/40 space-y-0.5">
                   <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ça vous plaira</p>
@@ -3622,18 +3658,17 @@ Retourne UNIQUEMENT un JSON valide :
               </div>
             </div>
 
-            <div class="flex items-center gap-2 pt-1">
-              <button type="button" onclick="addRecommendedCandidateById('${uid}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-3 rounded-xl transition">
-                + À lire
-              </button>
-              <button type="button" onclick="markRecommendationAsRead('${uid}')" class="flex-1 bg-sage hover:bg-sage/90 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
-                ✓ Lu
-              </button>
-              <button type="button" onclick="openRecoPreview('${uid}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
-                Aperçu
-              </button>
-              <button type="button" onclick="dismissRecommendation('${uid}')" title="Masquer cette suggestion" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/60 dark:text-paper/60 hover:text-red-600 text-xs font-semibold py-2 px-2.5 rounded-xl transition" aria-label="Masquer cette suggestion">
-                ✕
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="addRecommendedCandidateById('${uid}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  + À lire
+                </button>
+                <button type="button" onclick="markRecommendationAsRead('${uid}')" class="flex-1 bg-sage hover:bg-sage/90 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  ✓ Lu
+                </button>
+              </div>
+              <button type="button" onclick="dismissRecommendation('${uid}')" class="w-full bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/70 dark:text-paper/70 hover:text-red-600 text-[11px] font-semibold py-1.5 px-3 rounded-xl transition">
+                Masquer la suggestion pour 30 jours
               </button>
             </div>
           </article>
@@ -3677,16 +3712,21 @@ Retourne UNIQUEMENT un JSON valide :
       currentRecoPreviewItem = null;
     }
 
-    function dismissRecommendation(uid) {
+    async function dismissRecommendation(uid) {
       const target = activeRecommendations.find(r => r._uid === uid);
-      if (target) recoDismissedKeys.add(normalizeBookLookupKey(target.title, target.author));
-      activeRecommendations = activeRecommendations.filter(r => r._uid !== uid);
+      if (!target) return;
+      dismissRecommendationFor30DaysKey(target.title, target.author);
+      const remaining = activeRecommendations.filter(r => r._uid !== uid);
+      activeRecommendations = remaining;
       renderRecommendationsList();
       renderNextReadSpotlight();
+      await replenishOneRecommendation(remaining);
+      showToast(`« ${target.title} » masqué pendant 30 jours.`, 'info');
     }
 
     function resetRecoFiltersAndHidden() {
-      recoDismissedKeys.clear();
+      recoDismissed30dMap.clear();
+      saveDismissed30dMap(recoDismissed30dMap);
       const gSel = document.getElementById('recoManualGenre');
       const mSel = document.getElementById('recoManualMood');
       const oSel = document.getElementById('recoManualOrigin');
@@ -3701,10 +3741,14 @@ Retourne UNIQUEMENT un JSON valide :
     async function addRecommendedCandidateById(uid) {
       const item = activeRecommendations.find(r => r._uid === uid);
       if (!item) return;
+      const remaining = activeRecommendations.filter(r => r._uid !== uid);
+
       if (isAlreadyInCatalog(item.title, item.author)) {
-        recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
-        applyManualFilters();
-        showToast(`« ${item.title} » est déjà dans votre bibliothèque.`, 'info');
+        activeRecommendations = remaining;
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+        await replenishOneRecommendation(remaining);
+        showToast(`« ${item.title} » est déjà dans votre catalogue.`, 'info');
         return;
       }
       const bookObj = {
@@ -3727,9 +3771,11 @@ Retourne UNIQUEMENT un JSON valide :
         updatedAt: Date.now()
       };
       books.unshift(bookObj);
-      recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
       saveLocalBooks();
-      applyManualFilters();
+      activeRecommendations = remaining;
+      renderRecommendationsList();
+      renderNextReadSpotlight();
+      await replenishOneRecommendation(remaining);
       await upsertBookCloud(bookObj);
       showToast(`« ${item.title} » ajouté à vos livres à lire.`, 'success');
     }
@@ -3737,10 +3783,14 @@ Retourne UNIQUEMENT un JSON valide :
     async function markRecommendationAsRead(uid) {
       const item = activeRecommendations.find(r => r._uid === uid);
       if (!item) return;
+      const remaining = activeRecommendations.filter(r => r._uid !== uid);
+
       if (isAlreadyInCatalog(item.title, item.author)) {
-        recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
-        applyManualFilters();
-        showToast(`« ${item.title} » figure déjà dans votre bibliothèque.`, 'info');
+        activeRecommendations = remaining;
+        renderRecommendationsList();
+        renderNextReadSpotlight();
+        await replenishOneRecommendation(remaining);
+        showToast(`« ${item.title} » figure déjà dans votre catalogue.`, 'info');
         return;
       }
       const bookObj = {
@@ -3763,9 +3813,11 @@ Retourne UNIQUEMENT un JSON valide :
         updatedAt: Date.now()
       };
       books.unshift(bookObj);
-      recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
       saveLocalBooks();
-      applyManualFilters();
+      activeRecommendations = remaining;
+      renderRecommendationsList();
+      renderNextReadSpotlight();
+      await replenishOneRecommendation(remaining);
       await upsertBookCloud(bookObj);
       showToast(`« ${item.title} » ajouté à votre bibliothèque comme Lu.`, 'success');
     }
@@ -3818,14 +3870,27 @@ Retourne UNIQUEMENT un JSON valide :
       const originMap = {};
       books.forEach(b => {
         const orig = normalizeOrigin(b.origin, b.author, b.title);
-        const { code: cCode } = getOriginMeta(orig);
-        const label = `${cCode} · ${orig}`;
-        originMap[label] = (originMap[label] || 0) + 1;
+        const { code: cCode, flagHtml: cFlagHtml } = getOriginMeta(orig);
+        const key = `${cCode} · ${orig}`;
+        if (!originMap[key]) {
+          originMap[key] = { count: 0, html: `<span class="inline-flex items-center gap-1.5">${cFlagHtml}<span>${escapeHtml(cCode)} · ${escapeHtml(orig)}</span></span>` };
+        }
+        originMap[key].count += 1;
       });
-      const topOrigins = Object.entries(originMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
+      const topOrigins = Object.values(originMap).sort((a, b) => b.count - a.count).slice(0, 8);
+      const maxOrigin = topOrigins[0] ? topOrigins[0].count : 1;
+      document.getElementById('originBars').innerHTML = topOrigins.map(entry => `
+        <div>
+          <div class="flex justify-between text-xs font-medium mb-1">
+            <span>${entry.html}</span><span class="text-ink/60 dark:text-paper/60">${entry.count}</span>
+          </div>
+          <div class="w-full bg-cream dark:bg-white/10 rounded-full h-2 overflow-hidden">
+            <div class="bg-terracotta h-2 rounded-full" style="width: ${Math.round((entry.count / maxOrigin) * 100)}%"></div>
+          </div>
+        </div>
+      `).join('');
 
       renderBars(countBy('genre'), 'genreBars');
-      renderBars(topOrigins, 'originBars');
       renderBars(countBy('author'), 'authorBars');
     }
 
