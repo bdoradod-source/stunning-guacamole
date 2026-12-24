@@ -4153,8 +4153,7 @@ Retourne UNIQUEMENT un JSON valide :
 
     function exportCSV() {
       const headers = ['Titre', 'Auteur', 'Genre', 'Statut', 'Note', 'Annee', 'Pages', 'PagesLues', 'SousGenre', 'EnrichiIA', 'Notes'];
-      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\r?
-/g, ' ') + '"';
+      const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
       const rows = books.map(b => [
         b.title, b.author, b.genre, b.status, b.rating || 0, b.year || '', b.pages || '', b.pagesRead || '', b.category || '', isBookEnriched(b) ? 'Oui' : 'Non', b.notes || ''
       ].map(esc).join(','));
