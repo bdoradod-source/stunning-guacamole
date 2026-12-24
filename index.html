@@ -656,27 +656,45 @@
       <div class="flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
           <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 aspect-[2/3] rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span id="detailGenre" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80"></span>
-              <select
-                id="detailStatusSelect"
-                onchange="updateDetailBookStatus(this.value)"
-                aria-label="Statut de lecture"
-                class="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-ink/15 dark:border-white/20 bg-white dark:bg-[#1a1714] text-ink dark:text-paper focus:outline-none cursor-pointer"
-              >
-                <option value="Lu">Lu</option>
-                <option value="En cours">En cours</option>
-                <option value="À lire">À lire</option>
-                <option value="Abandonné">Abandonné</option>
-              </select>
               <span id="detailStatus" class="hidden"></span>
-              <span id="detailRating" class="text-xs text-amber-500 font-bold"></span>
               <span id="detailAiStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-md"></span>
             </div>
             <h3 id="detailTitle" class="font-serif text-2xl sm:text-3xl font-bold leading-tight text-ink dark:text-paper"></h3>
             <p id="detailAuthor" class="text-base font-semibold text-terracotta mt-0.5"></p>
             <p id="detailMeta" class="text-xs text-ink/60 dark:text-paper/60 mt-1"></p>
+
+            <!-- STATUT VISUEL + NOTATION PAR ÉTOILES INTERACTIVE -->
+            <div class="mt-3 flex flex-wrap items-center gap-2.5 bg-white/90 dark:bg-[#1a1714]/90 border border-ink/10 dark:border-white/10 rounded-xl px-3 py-2 shadow-2xs">
+              <div class="relative inline-flex items-center">
+                <select
+                  id="detailStatusSelect"
+                  onchange="updateDetailBookStatus(this.value)"
+                  aria-label="Statut de lecture"
+                  class="appearance-none text-xs font-semibold pl-3 pr-7 py-1 rounded-lg border transition focus:outline-none cursor-pointer shadow-2xs"
+                >
+                  <option value="Lu">✓ Lu</option>
+                  <option value="En cours">📖 En cours</option>
+                  <option value="À lire">🔖 À lire</option>
+                  <option value="Abandonné">✕ Abandonné</option>
+                </select>
+                <span class="pointer-events-none absolute right-2 text-[10px] opacity-75">▾</span>
+              </div>
+
+              <span class="h-4 w-px bg-ink/15 dark:bg-white/15"></span>
+
+              <div id="detailStarRatingGroup" class="inline-flex items-center gap-1" role="group" aria-label="Note sur 5 étoiles">
+                <button type="button" data-star="1" onclick="updateDetailBookRating(1)" title="1 étoile sur 5" aria-label="Noter 1 sur 5" class="detail-star-btn text-base leading-none transition-transform hover:scale-110 cursor-pointer">★</button>
+                <button type="button" data-star="2" onclick="updateDetailBookRating(2)" title="2 étoiles sur 5" aria-label="Noter 2 sur 5" class="detail-star-btn text-base leading-none transition-transform hover:scale-110 cursor-pointer">★</button>
+                <button type="button" data-star="3" onclick="updateDetailBookRating(3)" title="3 étoiles sur 5" aria-label="Noter 3 sur 5" class="detail-star-btn text-base leading-none transition-transform hover:scale-110 cursor-pointer">★</button>
+                <button type="button" data-star="4" onclick="updateDetailBookRating(4)" title="4 étoiles sur 5" aria-label="Noter 4 sur 5" class="detail-star-btn text-base leading-none transition-transform hover:scale-110 cursor-pointer">★</button>
+                <button type="button" data-star="5" onclick="updateDetailBookRating(5)" title="5 étoiles sur 5" aria-label="Noter 5 sur 5" class="detail-star-btn text-base leading-none transition-transform hover:scale-110 cursor-pointer">★</button>
+                <span id="detailRating" class="ml-1 text-[11px] font-semibold text-ink/65 dark:text-paper/65"></span>
+                <button type="button" id="detailClearRatingBtn" onclick="updateDetailBookRating(0)" title="Effacer la note" class="hidden ml-1 text-[10px] font-semibold text-ink/50 dark:text-paper/50 hover:text-terracotta underline cursor-pointer">Effacer</button>
+              </div>
+            </div>
             <div id="detailProgressWrap" class="hidden mt-2.5 max-w-xs">
               <div class="flex justify-between text-[11px] text-ink/70 dark:text-paper/70 mb-1">
                 <span>Progression</span>
@@ -2749,11 +2767,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       document.getElementById('detailTitle').textContent = b.title;
       document.getElementById('detailAuthor').textContent = b.author;
       document.getElementById('detailGenre').textContent = b.genre || 'Classique';
-      const statusSel = document.getElementById('detailStatusSelect');
-      if (statusSel) {
-        statusSel.value = b.status || 'À lire';
-      }
-      document.getElementById('detailRating').textContent = b.rating ? '★'.repeat(b.rating) + ` (${b.rating}/5)` : '';
+      syncDetailStatusAndRatingUI(b);
       const aiStatusEl = document.getElementById('detailAiStatus');
       if (aiStatusEl) {
         if (isBookEnriched(b)) {
@@ -2817,6 +2831,60 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       document.getElementById('bookDetailModal').classList.add('flex');
     }
 
+    function getStatusBadgeClasses(statusVal) {
+      if (statusVal === 'Lu') {
+        return 'bg-sage/15 text-sage border-sage/35 dark:bg-sage/25 dark:text-emerald-200 dark:border-emerald-400/30';
+      }
+      if (statusVal === 'En cours') {
+        return 'bg-ochre/20 text-ochre border-ochre/40 dark:bg-ochre/25 dark:text-amber-200 dark:border-amber-300/30';
+      }
+      if (statusVal === 'Abandonné') {
+        return 'bg-terracotta/15 text-terracotta border-terracotta/35 dark:bg-terracotta/25 dark:text-rose-200 dark:border-rose-300/30';
+      }
+      return 'bg-cream text-ink border-ink/15 dark:bg-white/10 dark:text-paper dark:border-white/15';
+    }
+
+    function syncDetailStatusAndRatingUI(book) {
+      const st = book.status || 'À lire';
+      const statusSel = document.getElementById('detailStatusSelect');
+      if (statusSel) {
+        statusSel.value = st;
+        statusSel.className = `appearance-none text-xs font-semibold pl-3 pr-7 py-1 rounded-lg border transition focus:outline-none cursor-pointer shadow-2xs ${getStatusBadgeClasses(st)}`;
+      }
+
+      const ratingVal = Number(book.rating || 0);
+      const starBtns = document.querySelectorAll('#detailStarRatingGroup .detail-star-btn');
+      starBtns.forEach(btn => {
+        const val = Number(btn.dataset.star || 0);
+        const active = val <= ratingVal && ratingVal > 0;
+        btn.className = active
+          ? 'detail-star-btn text-base leading-none text-amber-400 drop-shadow-2xs transition-transform hover:scale-110 cursor-pointer'
+          : 'detail-star-btn text-base leading-none text-ink/20 dark:text-white/20 hover:text-amber-300 transition-transform hover:scale-110 cursor-pointer';
+      });
+
+      const ratingLabel = document.getElementById('detailRating');
+      if (ratingLabel) {
+        ratingLabel.textContent = ratingVal > 0 ? `${ratingVal}/5` : 'Non noté';
+      }
+      const clearBtn = document.getElementById('detailClearRatingBtn');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', ratingVal <= 0);
+      }
+    }
+
+    async function updateDetailBookRating(newRating) {
+      if (!currentDetailBookId) return;
+      const b = books.find(x => x.id === currentDetailBookId);
+      if (!b) return;
+      const parsed = Math.max(0, Math.min(5, Number(newRating) || 0));
+      b.rating = parsed;
+      b.updatedAt = Date.now();
+      syncDetailStatusAndRatingUI(b);
+      saveLocalBooks();
+      await upsertBookCloud(b);
+      showToast(parsed > 0 ? `Note enregistrée : ${parsed}/5.` : 'Note effacée.', 'success');
+    }
+
     async function updateDetailBookStatus(newStatus) {
       if (!currentDetailBookId) return;
       const b = books.find(x => x.id === currentDetailBookId);
@@ -2826,6 +2894,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         b.pagesRead = String(b.pages);
       }
       b.updatedAt = Date.now();
+      syncDetailStatusAndRatingUI(b);
       saveLocalBooks();
       await upsertBookCloud(b);
       showToast(`Statut mis à jour : ${newStatus}.`, 'success');
