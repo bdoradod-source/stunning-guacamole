@@ -168,16 +168,16 @@
 
     <!-- VIEW: RECOMMENDATIONS -->
     <section id="view-reco" class="hidden space-y-6">
-      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div>
           <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- OPTION 1 : BARRE DE RECHERCHE IA + BOUTON ENTRÉE -->
-          <form onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="lg:col-span-7 bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/70 dark:border-indigo-800/50 rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div class="flex flex-col gap-4">
+          <!-- RECHERCHE IA -->
+          <form id="recoBoxAi" onsubmit="event.preventDefault(); searchRecommendationsByAI();" class="w-full bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 space-y-3 transition-all">
             <div class="space-y-1">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Option 1 · Recherche IA</p>
+              <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Recherche IA</p>
               <label for="recoPromptInput" class="block text-xs text-ink/75 dark:text-paper/75">Décrivez vos envies ou une thématique à explorer.</label>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
@@ -185,126 +185,126 @@
                 type="text"
                 id="recoPromptInput"
                 placeholder="Ex. roman maritime, récit court, ambiance sombre..."
-                class="flex-1 bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
+                class="flex-1 bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2.5 text-sm text-ink dark:text-paper focus:outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
                 id="recoSearchAiBtn"
-                class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
+                class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 disabled:opacity-60 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition shrink-0 flex items-center justify-center gap-1.5"
               >
-                <span>✨</span><span>Entrée</span>
+                <span>✨</span><span>Rechercher</span>
               </button>
             </div>
           </form>
 
-          <!-- OPTION 2 : LANCER DE DÉ -->
-          <div class="lg:col-span-5 bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/10 dark:border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <!-- LANCER DE DÉ -->
+          <div id="recoBoxDice" class="w-full bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 space-y-3 transition-all">
             <div class="space-y-1">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Option 2 · Lancer de dé</p>
+              <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Lancer de dé</p>
               <p class="text-xs text-ink/75 dark:text-paper/75">Tire une sélection surprise hors de votre catalogue.</p>
             </div>
             <button
               type="button"
               id="recoDiceBtn"
               onclick="rollDiceSuggestion()"
-              class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
+              class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2"
             >
               <span>🎲</span><span>Lancer le dé</span>
             </button>
           </div>
+
+          <!-- RECHERCHE MANUELLE PAR FILTRE -->
+          <form id="recoBoxManual" onsubmit="event.preventDefault(); applyManualFilters();" class="w-full bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/15 dark:border-white/15 rounded-2xl p-4 space-y-3 transition-all">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-ink dark:text-paper">Recherche manuelle par filtre</p>
+              <button
+                type="submit"
+                id="recoManualSubmitBtn"
+                class="bg-terracotta hover:bg-terracotta/90 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
+              >
+                <span>Rechercher</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <div>
+                <label for="recoManualOrigin" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Origine</label>
+                <select
+                  id="recoManualOrigin"
+                  class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+                >
+                  <option value="ALL">Toutes origines</option>
+                  <option value="France">[FR] France</option>
+                  <option value="États-Unis">[US] États-Unis</option>
+                  <option value="Royaume-Uni">[GB] Royaume-Uni</option>
+                  <option value="Russie">[RU] Russie</option>
+                  <option value="Colombie">[CO] Colombie</option>
+                  <option value="Pérou">[PE] Pérou</option>
+                  <option value="Chili">[CL] Chili</option>
+                  <option value="Turquie">[TR] Turquie</option>
+                  <option value="Japon">[JP] Japon</option>
+                  <option value="Chine">[CN] Chine</option>
+                  <option value="Italie">[IT] Italie</option>
+                  <option value="Espagne">[ES] Espagne</option>
+                  <option value="Tchéquie">[CZ] Tchéquie</option>
+                  <option value="International">[INT] International</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
+                <select
+                  id="recoManualGenre"
+                  class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+                >
+                  <option value="ALL">Toutes les catégories</option>
+                  <option value="Roman historique">Roman historique</option>
+                  <option value="Roman d'aventure">Roman d'aventure</option>
+                  <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
+                  <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
+                  <option value="Poésie">Poésie</option>
+                  <option value="Théâtre">Théâtre</option>
+                  <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
+                  <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="recoManualMood" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Critère / Ambiance</label>
+                <select
+                  id="recoManualMood"
+                  class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+                >
+                  <option value="all">Tous critères</option>
+                  <option value="aventure">Aventure</option>
+                  <option value="histoire">Historique</option>
+                  <option value="classique">Classique &amp; société</option>
+                  <option value="court">Court (&le; 260 pages)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="recoCountSelect" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Nombre de suggestions</label>
+                <select
+                  id="recoCountSelect"
+                  onchange="handleRecoCountChange()"
+                  class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
+                >
+                  <option value="5">5 suggestions</option>
+                  <option value="10" selected>10 suggestions</option>
+                  <option value="15">15 suggestions</option>
+                  <option value="20">20 suggestions</option>
+                </select>
+              </div>
+            </div>
+          </form>
         </div>
-
-        <!-- OPTION 3 : RECHERCHE MANUELLE PAR FILTRE + BOUTON ENTRÉE -->
-        <form onsubmit="event.preventDefault(); applyManualFilters();" class="bg-paper/90 dark:bg-[#1a1714]/80 border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Option 3 · Recherche manuelle par filtre</p>
-            <button
-              type="submit"
-              id="recoManualSubmitBtn"
-              class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5"
-            >
-              <span>Entrée</span>
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <div>
-              <label for="recoManualOrigin" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Origine</label>
-              <select
-                id="recoManualOrigin"
-                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-              >
-                <option value="ALL">Toutes origines</option>
-                <option value="France">[FR] France</option>
-                <option value="États-Unis">[US] États-Unis</option>
-                <option value="Royaume-Uni">[GB] Royaume-Uni</option>
-                <option value="Russie">[RU] Russie</option>
-                <option value="Colombie">[CO] Colombie</option>
-                <option value="Pérou">[PE] Pérou</option>
-                <option value="Chili">[CL] Chili</option>
-                <option value="Turquie">[TR] Turquie</option>
-                <option value="Japon">[JP] Japon</option>
-                <option value="Chine">[CN] Chine</option>
-                <option value="Italie">[IT] Italie</option>
-                <option value="Espagne">[ES] Espagne</option>
-                <option value="Tchéquie">[CZ] Tchéquie</option>
-                <option value="International">[INT] International</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="recoManualGenre" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Catégorie</label>
-              <select
-                id="recoManualGenre"
-                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-              >
-                <option value="ALL">Toutes les catégories</option>
-                <option value="Roman historique">Roman historique</option>
-                <option value="Roman d'aventure">Roman d'aventure</option>
-                <option value="Roman d'apprentissage &amp; société">Roman d'apprentissage &amp; société</option>
-                <option value="Imaginaire &amp; Science-Fiction">Imaginaire &amp; Science-Fiction</option>
-                <option value="Poésie">Poésie</option>
-                <option value="Théâtre">Théâtre</option>
-                <option value="Essai &amp; Histoire">Essai &amp; Histoire</option>
-                <option value="Récit &amp; Témoignage">Récit &amp; Témoignage</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="recoManualMood" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Critère / Ambiance</label>
-              <select
-                id="recoManualMood"
-                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-              >
-                <option value="all">Tous critères</option>
-                <option value="aventure">Aventure</option>
-                <option value="histoire">Historique</option>
-                <option value="classique">Classique &amp; société</option>
-                <option value="court">Court (&le; 260 pages)</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="recoCountSelect" class="block text-[11px] font-semibold text-ink/65 dark:text-paper/65 mb-1">Nombre de suggestions</label>
-              <select
-                id="recoCountSelect"
-                onchange="handleRecoCountChange()"
-                class="w-full bg-white dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none"
-              >
-                <option value="5">5 suggestions</option>
-                <option value="10" selected>10 suggestions</option>
-                <option value="15">15 suggestions</option>
-                <option value="20">20 suggestions</option>
-              </select>
-            </div>
-          </div>
-        </form>
       </div>
 
-      <!-- MESSAGE EXPLICITE LORSQU'UNE ACTUALISATION EST EN COURS -->
+      <!-- MESSAGE SUPERPOSÉ EN HAUT DE LA PAGE LORSQU'UNE ACTUALISATION EST EN COURS -->
       <div
         id="recoLoadingBanner"
-        class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-indigo-900 dark:text-indigo-200 flex items-center gap-2.5 shadow-sm"
+        class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[65] max-w-md w-[calc(100%-2rem)] bg-indigo-700 text-white border border-indigo-400/50 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5 shadow-2xl pointer-events-none"
       >
         <span class="animate-spin inline-block">⏳</span>
         <span id="recoLoadingText">Actualisation en cours...</span>
@@ -3243,6 +3243,45 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       if (rerollBtn) rerollBtn.disabled = isRecoUpdating;
     }
 
+    function highlightActiveRecoBox(mode) {
+      const boxMap = {
+        ai: document.getElementById('recoBoxAi'),
+        dice: document.getElementById('recoBoxDice'),
+        manual: document.getElementById('recoBoxManual')
+      };
+
+      for (const [k, el] of Object.entries(boxMap)) {
+        if (!el) continue;
+        const isActive = (k === mode);
+        el.classList.remove(
+          'border-2', 'border-ink', 'dark:border-paper',
+          'ring-4', 'ring-terracotta/25', 'bg-white', 'dark:bg-[#2a2520]', 'shadow-md'
+        );
+        if (isActive) {
+          el.classList.add(
+            'border-2', 'border-ink', 'dark:border-paper',
+            'ring-4', 'ring-terracotta/25', 'bg-white', 'dark:bg-[#2a2520]', 'shadow-md'
+          );
+        }
+      }
+    }
+
+    function clearOtherRecoBoxesHistory(activeMode) {
+      if (activeMode !== 'ai') {
+        const promptEl = document.getElementById('recoPromptInput');
+        if (promptEl) promptEl.value = '';
+      }
+      if (activeMode !== 'manual') {
+        const origEl = document.getElementById('recoManualOrigin');
+        const genreEl = document.getElementById('recoManualGenre');
+        const moodEl = document.getElementById('recoManualMood');
+        if (origEl) origEl.value = 'ALL';
+        if (genreEl) genreEl.value = 'ALL';
+        if (moodEl) moodEl.value = 'all';
+      }
+    }
+
+
     function buildLibraryTasteProfile() {
       const authorCounts = {};
       const genreCounts = {};
@@ -3626,6 +3665,8 @@ Retourne UNIQUEMENT un JSON valide :
     async function rollDiceSuggestion(extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
       lastRecommendationMode = 'dice';
+      clearOtherRecoBoxesHistory('dice');
+      highlightActiveRecoBox('dice');
       const desiredCount = getDesiredRecoCount();
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
 
@@ -3733,6 +3774,8 @@ Retourne UNIQUEMENT un JSON valide :
     async function searchRecommendationsByAI(extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
       lastRecommendationMode = 'ai';
+      clearOtherRecoBoxesHistory('ai');
+      highlightActiveRecoBox('ai');
       const query = (document.getElementById('recoPromptInput')?.value || '').trim();
       const desiredCount = getDesiredRecoCount();
       const manualGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
@@ -3835,6 +3878,8 @@ Retourne UNIQUEMENT un JSON valide :
     function applyManualFilters(shufflePool = false, extraExcludedKeys = new Set()) {
       if (isRecoUpdating) return;
       lastRecommendationMode = 'manual';
+      clearOtherRecoBoxesHistory('manual');
+      highlightActiveRecoBox('manual');
       const desiredCount = getDesiredRecoCount();
       activeRecommendations = getManualFilteredCurated(desiredCount, extraExcludedKeys, shufflePool);
       renderRecommendationsList();
