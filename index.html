@@ -2791,6 +2791,38 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     let currentRecoPreviewItem = null;
     let isRecoUpdating = false;
 
+    function normalizeBookLookupKey(title, author = '') {
+      const normTitle = String(title || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/\(tome\s*\d+\)/gi, '')
+        .replace(/\(mil neuf cent quatre-vingt-quatre\)/gi, '')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return normTitle;
+    }
+
+    function isAlreadyInCatalog(title, author = '') {
+      const targetKey = normalizeBookLookupKey(title, author);
+      if (!targetKey) return false;
+      const targetAuthor = String(author || '').toLowerCase().split('(')[0].trim();
+
+      return books.some(b => {
+        const bKey = normalizeBookLookupKey(b.title, b.author);
+        if (!bKey) return false;
+        if (bKey === targetKey) return true;
+        if (targetKey.length >= 10 && bKey.includes(targetKey)) return true;
+        if (bKey.length >= 10 && targetKey.includes(bKey)) return true;
+        const bAuthor = String(b.author || '').toLowerCase().split('(')[0].trim();
+        if (targetAuthor && bAuthor && targetAuthor === bAuthor && bKey.split(' ').slice(0, 3).join(' ') === targetKey.split(' ').slice(0, 3).join(' ')) {
+          return true;
+        }
+        return false;
+      });
+    }
+
     function getDesiredRecoCount() {
       const sel = document.getElementById('recoCountSelect');
       const parsed = parseInt(sel?.value || '6', 10);
@@ -2826,51 +2858,112 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       return { totalBooks: books.length, favoriteAuthors, topGenres, topOrigins };
     }
 
+    function buildMatchHook(item, profile) {
+      const reasons = [];
+      const itemAuthor = String(item.author || '').toLowerCase();
+      const matchedFavAuthor = profile.favoriteAuthors.find(a =>
+        itemAuthor.includes(String(a).toLowerCase().split('(')[0].trim())
+      );
+      if (matchedFavAuthor) {
+        reasons.push(`Vous appréciez déjà ${matchedFavAuthor} dans votre bibliothèque`);
+      } else if (profile.topGenres.includes(item.genre)) {
+        reasons.push(`En phase avec votre goût marqué pour ${item.genre}`);
+      } else {
+        reasons.push(`Une ouverture idéale dans la catégorie ${item.genre}`);
+      }
+
+      if (item.reason && item.reason.trim()) {
+        reasons.push(item.reason.trim().replace(/\.$/, ''));
+      }
+      return reasons.join(' — ') + '.';
+    }
+
     function renderNextReadSpotlight() {
       const spot = document.getElementById('nextReadSpotlight');
       if (!spot) return;
 
+      const profile = buildLibraryTasteProfile();
       const inProgress = books.find(b => b.status === 'En cours');
       const toReadBook = books.find(b => b.status === 'À lire');
-      const firstReco = activeRecommendations[0];
+      const firstReco = activeRecommendations.find(r => !isAlreadyInCatalog(r.title, r.author)) || activeRecommendations[0];
 
       if (inProgress) {
+        const totalPages = parseInt(inProgress.pages, 10) || 0;
+        const pagesRead = parseInt(inProgress.pagesRead, 10) || 0;
+        const pct = totalPages > 0 && pagesRead > 0 ? Math.min(100, Math.round((pagesRead / totalPages) * 100)) : 0;
+        const pitch = (inProgress.description && inProgress.description.trim())
+          ? inProgress.description.trim()
+          : `Vous êtes actuellement plongé dans cet ouvrage (${inProgress.genre}). Revenez-y pour prolonger le fil de votre lecture en cours sans perdre le rythme.`;
+
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">En cours</span>
-              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(inProgress.title)}</h3>
-              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(inProgress.author)} · ${escapeHtml(inProgress.genre)}</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-2 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-ochre/20 text-ochre dark:text-amber-200">À lire ensuite · Lecture en cours</span>
+                <span class="text-[11px] font-medium text-ink/60 dark:text-paper/60">${escapeHtml(inProgress.genre)}${pct > 0 ? ` · ${pct}% accompli` : ''}</span>
+              </div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(inProgress.title)}</h3>
+              <p class="text-xs sm:text-sm font-semibold text-terracotta">${escapeHtml(inProgress.author)}</p>
+              <p class="text-xs sm:text-sm text-ink/80 dark:text-paper/80 leading-relaxed">${escapeHtml(pitch)}</p>
             </div>
-            <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Ouvrir</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openDetailModal('${escapeHtml(inProgress.id)}')" class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold px-4 py-2.5 rounded-xl transition">Reprendre la fiche</button>
+            </div>
           </div>
         `;
         return;
       }
 
       if (toReadBook) {
+        const pitch = (toReadBook.description && toReadBook.description.trim())
+          ? toReadBook.description.trim()
+          : `Déjà mis de côté dans votre pile « À lire », ce titre de ${toReadBook.author} est prêt à prendre le relais pour votre prochaine session de lecture.`;
+
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite</span>
-              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(toReadBook.title)}</h3>
-              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(toReadBook.author)} · ${escapeHtml(toReadBook.genre)}</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-2 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-terracotta/15 text-terracotta">À lire ensuite · Priorité de votre pile</span>
+                <span class="text-[11px] font-medium text-ink/60 dark:text-paper/60">${escapeHtml(toReadBook.genre)}${toReadBook.pages ? ` · ${escapeHtml(toReadBook.pages)} pages` : ''}</span>
+              </div>
+              <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight">${escapeHtml(toReadBook.title)}</h3>
+              <p class="text-xs sm:text-sm font-semibold text-terracotta">${escapeHtml(toReadBook.author)}</p>
+              <p class="text-xs sm:text-sm text-ink/80 dark:text-paper/80 leading-relaxed">${escapeHtml(pitch)}</p>
             </div>
-            <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">Voir la fiche</button>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="openDetailModal('${escapeHtml(toReadBook.id)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">Découvrir la fiche</button>
+            </div>
           </div>
         `;
         return;
       }
 
       if (firstReco) {
+        const matchText = buildMatchHook(firstReco, profile);
+        const synText = firstReco.synopsis || firstReco.reason || '';
+        const origNorm = normalizeOrigin(firstReco.origin, firstReco.author, firstReco.title);
+        const { flag: sFlag, code: sCode } = getOriginMeta(origNorm);
+
         spot.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">Suggestion mise en avant</span>
-              <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper mt-1">${escapeHtml(firstReco.title)}</h3>
-              <p class="text-xs text-ink/70 dark:text-paper/70">${escapeHtml(firstReco.author)} — ${escapeHtml(firstReco.reason)}</p>
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div class="space-y-2.5 max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200">À lire ensuite · Match ${firstReco.affinity || 92}%</span>
+                <span class="text-[11px] font-medium text-ink/65 dark:text-paper/65">${sFlag} ${escapeHtml(sCode)} · ${escapeHtml(firstReco.genre)}${firstReco.pages ? ` · ${escapeHtml(firstReco.pages)} p.` : ''}</span>
+              </div>
+              <h3 onclick="openRecoPreview('${escapeHtml(firstReco._uid)}')" class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper leading-tight cursor-pointer hover:text-terracotta transition">${escapeHtml(firstReco.title)}</h3>
+              <p class="text-xs sm:text-sm font-semibold text-terracotta">${escapeHtml(firstReco.author)}</p>
+              <div class="bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/60 dark:border-indigo-800/50 rounded-xl p-3 space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi c’est un match pour vous</p>
+                <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(matchText)}</p>
+              </div>
+              ${synText ? `<p class="text-xs sm:text-sm text-ink/75 dark:text-paper/75 leading-relaxed">${escapeHtml(synText)}</p>` : ''}
             </div>
-            <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ À lire</button>
+            <div class="flex flex-wrap sm:flex-nowrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
+              <button type="button" onclick="addRecommendedCandidateById('${escapeHtml(firstReco._uid)}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">+ Ajouter à « À lire »</button>
+              <button type="button" onclick="markRecommendationAsRead('${escapeHtml(firstReco._uid)}')" class="bg-sage hover:bg-sage/90 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition">✓ Marquer comme Lu</button>
+              <button type="button" onclick="openRecoPreview('${escapeHtml(firstReco._uid)}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-4 py-2 rounded-xl transition">Lire l’aperçu</button>
+            </div>
           </div>
         `;
       } else {
@@ -2879,14 +2972,13 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     }
 
     function getManualFilteredCurated(desiredCount) {
-      const ownedTitles = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
       const selectedOrigin = document.getElementById('recoManualOrigin')?.value || 'ALL';
       const selectedGenre = document.getElementById('recoManualGenre')?.value || 'ALL';
       const selectedMood = document.getElementById('recoManualMood')?.value || 'all';
 
       let pool = CURATED_POOL.filter(c => {
-        const key = c.title.toLowerCase().trim();
-        if (ownedTitles.has(key) || recoDismissedKeys.has(key)) return false;
+        const key = normalizeBookLookupKey(c.title, c.author);
+        if (isAlreadyInCatalog(c.title, c.author) || recoDismissedKeys.has(key)) return false;
         const normGenre = normalizeGenre(c.genre, c.category, c.title);
         const normOrig = normalizeOrigin(c.origin, c.author, c.title);
         if (selectedOrigin !== 'ALL' && normOrig !== selectedOrigin) return false;
@@ -2935,11 +3027,10 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       setRecoLoading(true, 'Actualisation en cours : lancer de dé en cours...');
       try {
-        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
         if (apiKey) {
-          const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
+          const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
           const randomSeed = Math.floor(Math.random() * 9000) + 1000;
-          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) (hors bibliothèque : ${ownedSample}).
+          const prompt = `Tirage aléatoire #${randomSeed}. Propose ${desiredCount} livre(s) varié(s) et surprenant(s) qui ne sont PAS déjà dans cette bibliothèque : ${ownedSample}.
 Profil indicatif : ${profile.topGenres.join(', ') || 'littérature'}.
 Retourne UNIQUEMENT un JSON valide :
 {
@@ -2962,7 +3053,7 @@ Retourne UNIQUEMENT un JSON valide :
           const aiRes = await callGeminiAPI(prompt);
           if (aiRes && Array.isArray(aiRes.recommendations) && aiRes.recommendations.length > 0) {
             const items = aiRes.recommendations
-              .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
+              .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !recoDismissedKeys.has(normalizeBookLookupKey(r.title, r.author)))
               .slice(0, desiredCount)
               .map((r, i) => ({
                 _uid: 'dice_' + Date.now() + '_' + i,
@@ -2991,10 +3082,10 @@ Retourne UNIQUEMENT un JSON valide :
           }
         }
 
-        // Repli aléatoire local sur CURATED_POOL
+        // Repli aléatoire local sur CURATED_POOL (strictement hors catalogue)
         const available = CURATED_POOL.filter(c => {
-          const k = c.title.toLowerCase().trim();
-          return !ownedSet.has(k) && !recoDismissedKeys.has(k);
+          const k = normalizeBookLookupKey(c.title, c.author);
+          return !isAlreadyInCatalog(c.title, c.author) && !recoDismissedKeys.has(k);
         });
         const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, desiredCount);
         activeRecommendations = shuffled.map((c, i) => ({
@@ -3042,8 +3133,7 @@ Retourne UNIQUEMENT un JSON valide :
 
       setRecoLoading(true, 'Actualisation en cours : recherche IA en cours...');
       try {
-        const ownedSample = books.slice(0, 50).map(b => `${b.title} (${b.author})`).join(', ');
-        const ownedSet = new Set(books.map(b => (b.title || '').toLowerCase().trim()));
+        const ownedSample = books.slice(0, 60).map(b => `${b.title} (${b.author})`).join(', ');
         const genreConstraint = manualGenre !== 'ALL' ? `Catégorie imposée : "${manualGenre}".` : '';
         const moodConstraint = manualMood !== 'all' ? `Critère/ambiance : "${manualMood}".` : '';
         const searchText = query || 'ouvrages pertinents selon ma bibliothèque';
@@ -3052,7 +3142,7 @@ Retourne UNIQUEMENT un JSON valide :
 Nombre de suggestions demandées : ${desiredCount}.
 ${genreConstraint}
 ${moodConstraint}
-Exclus ces livres déjà possédés : ${ownedSample}.
+Exclus strictement ces livres déjà possédés : ${ownedSample}.
 Retourne UNIQUEMENT un JSON valide :
 {
   "recommendations": [
@@ -3074,7 +3164,7 @@ Retourne UNIQUEMENT un JSON valide :
         const aiData = await callGeminiAPI(prompt);
         if (aiData && Array.isArray(aiData.recommendations) && aiData.recommendations.length > 0) {
           const items = aiData.recommendations
-            .filter(r => r && r.title && !ownedSet.has(r.title.toLowerCase().trim()) && !recoDismissedKeys.has(r.title.toLowerCase().trim()))
+            .filter(r => r && r.title && !isAlreadyInCatalog(r.title, r.author) && !recoDismissedKeys.has(normalizeBookLookupKey(r.title, r.author)))
             .slice(0, desiredCount)
             .map((r, i) => ({
               _uid: 'search_ai_' + Date.now() + '_' + i,
@@ -3156,6 +3246,8 @@ Retourne UNIQUEMENT un JSON valide :
       const container = document.getElementById('recoList');
       if (!container) return;
 
+      activeRecommendations = activeRecommendations.filter(item => !isAlreadyInCatalog(item.title, item.author));
+
       if (!activeRecommendations || activeRecommendations.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-8 text-center space-y-3">
@@ -3199,16 +3291,21 @@ Retourne UNIQUEMENT un JSON valide :
               ${reason}
             </p>
 
-            <div class="flex items-center gap-2 pt-1">
-              <button type="button" onclick="addRecommendedCandidateById('${uid}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-3 rounded-xl transition">
-                + À lire
-              </button>
-              <button type="button" onclick="openRecoPreview('${uid}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
-                Aperçu
-              </button>
-              <button type="button" onclick="dismissRecommendation('${uid}')" title="Masquer cette suggestion" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/60 dark:text-paper/60 hover:text-red-600 text-xs font-semibold py-2 px-2.5 rounded-xl transition" aria-label="Masquer cette suggestion">
-                ✕
-              </button>
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="addRecommendedCandidateById('${uid}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  + À lire
+                </button>
+                <button type="button" onclick="markRecommendationAsRead('${uid}')" class="flex-1 bg-sage hover:bg-sage/90 text-white text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  ✓ Lu
+                </button>
+                <button type="button" onclick="openRecoPreview('${uid}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
+                  Aperçu
+                </button>
+                <button type="button" onclick="dismissRecommendation('${uid}')" title="Masquer cette suggestion" class="bg-cream dark:bg-white/10 hover:bg-red-50 dark:hover:bg-red-950/50 text-ink/60 dark:text-paper/60 hover:text-red-600 text-xs font-semibold py-2 px-2.5 rounded-xl transition" aria-label="Masquer cette suggestion">
+                  ✕
+                </button>
+              </div>
             </div>
           </article>
         `;
@@ -3256,18 +3353,21 @@ Retourne UNIQUEMENT un JSON valide :
 
     function dismissRecommendation(uid) {
       const target = activeRecommendations.find(r => r._uid === uid);
-      if (target) recoDismissedKeys.add(target.title.toLowerCase().trim());
+      if (target) recoDismissedKeys.add(normalizeBookLookupKey(target.title, target.author));
       activeRecommendations = activeRecommendations.filter(r => r._uid !== uid);
       renderRecommendationsList();
+      renderNextReadSpotlight();
     }
 
     function resetRecoFiltersAndHidden() {
       recoDismissedKeys.clear();
       const gSel = document.getElementById('recoManualGenre');
       const mSel = document.getElementById('recoManualMood');
+      const oSel = document.getElementById('recoManualOrigin');
       const pInp = document.getElementById('recoPromptInput');
       if (gSel) gSel.value = 'ALL';
       if (mSel) mSel.value = 'all';
+      if (oSel) oSel.value = 'ALL';
       if (pInp) pInp.value = '';
       applyManualFilters();
     }
@@ -3275,6 +3375,12 @@ Retourne UNIQUEMENT un JSON valide :
     async function addRecommendedCandidateById(uid) {
       const item = activeRecommendations.find(r => r._uid === uid);
       if (!item) return;
+      if (isAlreadyInCatalog(item.title, item.author)) {
+        recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
+        applyManualFilters();
+        showToast(`« ${item.title} » est déjà dans votre bibliothèque.`, 'info');
+        return;
+      }
       const bookObj = {
         id: 'reco_' + Date.now(),
         title: item.title,
@@ -3287,6 +3393,7 @@ Retourne UNIQUEMENT un JSON valide :
         pages: item.pages || '',
         pagesRead: '',
         category: item.category || '',
+        origin: normalizeOrigin(item.origin, item.author, item.title),
         coverUrl: item.coverUrl || '',
         description: item.synopsis || '',
         critics: '',
@@ -3294,11 +3401,47 @@ Retourne UNIQUEMENT un JSON valide :
         updatedAt: Date.now()
       };
       books.unshift(bookObj);
-      recoDismissedKeys.add(item.title.toLowerCase().trim());
+      recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
       saveLocalBooks();
       applyManualFilters();
       await upsertBookCloud(bookObj);
       showToast(`« ${item.title} » ajouté à vos livres à lire.`, 'success');
+    }
+
+    async function markRecommendationAsRead(uid) {
+      const item = activeRecommendations.find(r => r._uid === uid);
+      if (!item) return;
+      if (isAlreadyInCatalog(item.title, item.author)) {
+        recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
+        applyManualFilters();
+        showToast(`« ${item.title} » figure déjà dans votre bibliothèque.`, 'info');
+        return;
+      }
+      const bookObj = {
+        id: 'reco_read_' + Date.now(),
+        title: item.title,
+        author: item.author,
+        genre: normalizeGenre(item.genre, item.category, item.title),
+        status: 'Lu',
+        rating: 0,
+        notes: item.reason || 'Marqué comme lu depuis les recommandations',
+        year: item.year || '',
+        pages: item.pages || '',
+        pagesRead: item.pages || '',
+        category: item.category || '',
+        origin: normalizeOrigin(item.origin, item.author, item.title),
+        coverUrl: item.coverUrl || '',
+        description: item.synopsis || '',
+        critics: '',
+        aiEnriched: Boolean(item.fromAI),
+        updatedAt: Date.now()
+      };
+      books.unshift(bookObj);
+      recoDismissedKeys.add(normalizeBookLookupKey(item.title, item.author));
+      saveLocalBooks();
+      applyManualFilters();
+      await upsertBookCloud(bookObj);
+      showToast(`« ${item.title} » ajouté à votre bibliothèque comme Lu.`, 'success');
     }
 
     // --- 7. STATS ---
