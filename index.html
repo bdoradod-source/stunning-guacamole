@@ -66,8 +66,6 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 </head>
 <body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
 
@@ -748,17 +746,26 @@
         <div id="booksellerSearchMapSection" class="hidden pt-3 border-t border-ink/10 dark:border-white/10 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">🗺️ Carte des librairies trouvées</p>
-              <p id="booksellerMapSummary" class="text-[11px] text-ink/60 dark:text-paper/60">Cliquez sur un marqueur ou une fiche pour centrer la carte.</p>
+              <p class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">🗺️ Google Maps — Librairies trouvées</p>
+              <p id="booksellerMapSummary" class="text-[11px] text-ink/60 dark:text-paper/60">Cliquez sur une librairie pour centrer la carte Google Maps.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <div id="booksellerMapChips" class="hidden sm:flex flex-wrap items-center gap-1.5"></div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div id="booksellerMapChips" class="flex flex-wrap items-center gap-1.5"></div>
               <a id="booksellerGoogleMapsLink" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-cream dark:bg-white/10 text-ink dark:text-paper hover:bg-ink/10 transition">
                 Ouvrir Google Maps ↗
               </a>
             </div>
           </div>
-          <div id="booksellerLeafletMap" class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-ink/15 dark:border-white/15 bg-cream dark:bg-[#1a1714] z-10"></div>
+          <div class="w-full h-72 sm:h-80 rounded-2xl overflow-hidden border border-ink/15 dark:border-white/15 bg-cream dark:bg-[#1a1714]">
+            <iframe
+              id="booksellerGoogleMapsIframe"
+              title="Google Maps des librairies"
+              src="https://maps.google.com/maps?q=librairie+Paris&t=&z=14&ie=UTF8&iwloc=&output=embed"
+              class="w-full h-full border-0"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+            ></iframe>
+          </div>
         </div>
       </div>
     </section>
@@ -7046,10 +7053,9 @@ Tél. : ${prof.phone}`;
       }
     }
 
-    let booksellerMapInstance = null;
-    let booksellerMapMarkers = [];
     let booksellerLiveSearchTimer = null;
     let booksellerSearchSeq = 0;
+    let currentMapFocusQuery = '';
 
     function handleDynamicBooksellerSearchInput(val) {
       if (booksellerLiveSearchTimer) clearTimeout(booksellerLiveSearchTimer);
@@ -7060,139 +7066,63 @@ Tél. : ${prof.phone}`;
       }, 650);
     }
 
-    async function geocodePlaceQuery(query) {
-      const clean = String(query || '').trim();
-      if (!clean) return null;
-      try {
-        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(clean)}`;
-        const resp = await fetchWithTimeout(url, { headers: { 'Accept': 'application/json' } }, 2800);
-        if (!resp.ok) return null;
-        const arr = await resp.json();
-        if (Array.isArray(arr) && arr.length > 0) {
-          const lat = parseFloat(arr[0].lat);
-          const lon = parseFloat(arr[0].lon);
-          if (Number.isFinite(lat) && Number.isFinite(lon)) {
-            return { lat, lon, label: arr[0].display_name || clean };
-          }
-        }
-      } catch (e) {}
-      return null;
+    function setGoogleMapsQuery(mapQuery, externalQuery = '') {
+      const iframe = document.getElementById('booksellerGoogleMapsIframe');
+      const gmapsLink = document.getElementById('booksellerGoogleMapsLink');
+      const cleanMapQ = String(mapQuery || '').trim() || 'librairie Paris';
+      const cleanExtQ = String(externalQuery || cleanMapQ).trim();
+      if (iframe) {
+        iframe.src = `https://maps.google.com/maps?q=${encodeURIComponent(cleanMapQ)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+      }
+      if (gmapsLink) {
+        gmapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanExtQ)}`;
+      }
     }
 
     function focusBooksellerOnMap(idx) {
       const bs = searchedBooksellers[idx];
-      if (!bs || !booksellerMapInstance) return;
-      if (typeof bs.lat === 'number' && typeof bs.lon === 'number') {
-        booksellerMapInstance.setView([bs.lat, bs.lon], 16, { animate: true });
-        const m = booksellerMapMarkers[idx];
-        if (m) m.openPopup();
+      if (!bs) return;
+      const targetQ = [bs.name, bs.address].filter(Boolean).join(', ') || currentMapFocusQuery || bs.name;
+      setGoogleMapsQuery(targetQ, targetQ);
+      const summaryEl = document.getElementById('booksellerMapSummary');
+      if (summaryEl) {
+        summaryEl.textContent = `Centré sur « ${bs.name} » dans Google Maps.`;
       }
     }
 
-    async function renderBooksellersOnBottomMap(queryStr, items) {
+    function renderBooksellersOnBottomMap(queryStr, items) {
       const section = document.getElementById('booksellerSearchMapSection');
-      const mapEl = document.getElementById('booksellerLeafletMap');
       const summaryEl = document.getElementById('booksellerMapSummary');
       const chipsEl = document.getElementById('booksellerMapChips');
-      const gmapsLink = document.getElementById('booksellerGoogleMapsLink');
-      if (!section || !mapEl) return;
+      if (!section) return;
 
+      currentMapFocusQuery = queryStr;
       section.classList.remove('hidden');
-      if (gmapsLink) {
-        gmapsLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(queryStr + ' librairie')}`;
-      }
 
-      // Géocodage des librairies retournées (avec léger décalage si coordonnées proches)
-      const originGeo = await geocodePlaceQuery(queryStr);
-      for (let i = 0; i < items.length; i++) {
-        const it = items[i];
-        const addrTarget = it.address ? `${it.name}, ${it.address}` : `${it.name} ${queryStr}`;
-        let coords = await geocodePlaceQuery(addrTarget);
-        if (!coords && it.address) coords = await geocodePlaceQuery(it.address);
-        if (!coords && originGeo) {
-          const angle = (2 * Math.PI * i) / Math.max(1, items.length);
-          coords = {
-            lat: originGeo.lat + 0.0022 * Math.sin(angle),
-            lon: originGeo.lon + 0.0032 * Math.cos(angle)
-          };
-        }
-        if (coords) {
-          it.lat = coords.lat;
-          it.lon = coords.lon;
-        }
-      }
+      // Place les résultats sur Google Maps via une requête multi-établissements autour de la recherche
+      const namesForMap = (items || []).slice(0, 4).map(it =>
+        [it.name, it.address].filter(Boolean).join(' ')
+      ).filter(Boolean);
 
-      const validItems = items.filter(x => typeof x.lat === 'number' && typeof x.lon === 'number');
+      const combinedMapQuery = namesForMap.length > 0
+        ? `${namesForMap[0]} ; librairies ${queryStr}`
+        : `librairie ${queryStr}`;
+
+      setGoogleMapsQuery(combinedMapQuery, `${queryStr} librairie`);
+
       if (summaryEl) {
-        summaryEl.textContent = validItems.length
-          ? `${validItems.length} résultat(s) placé(s) sur la carte autour de « ${queryStr} ».`
-          : `Affichage de la zone pour « ${queryStr} ».`;
+        summaryEl.textContent = items.length
+          ? `${items.length} librairie(s) affichée(s) sur Google Maps pour « ${queryStr} ». Cliquez sur un nom pour zoomer.`
+          : `Recherche Google Maps pour « ${queryStr} ».`;
       }
+
       if (chipsEl) {
-        chipsEl.innerHTML = validItems.map((it, idx) => `
-          <button type="button" onclick="focusBooksellerOnMap(${idx})" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 transition truncate max-w-[160px]">
+        chipsEl.innerHTML = (items || []).slice(0, 4).map((it, idx) => `
+          <button type="button" onclick="focusBooksellerOnMap(${idx})" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 transition truncate max-w-[165px]">
             📍 ${escapeHtml(it.name)}
           </button>
         `).join('');
       }
-
-      if (typeof L === 'undefined') {
-        mapEl.innerHTML = `<iframe title="Carte Google" src="https://maps.google.com/maps?q=${encodeURIComponent(queryStr + ' librairie')}&t=&z=14&ie=UTF8&iwloc=&output=embed" class="w-full h-full border-0" loading="lazy"></iframe>`;
-        return;
-      }
-
-      if (!booksellerMapInstance) {
-        booksellerMapInstance = L.map(mapEl, { scrollWheelZoom: false });
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          attribution: '&copy; OpenStreetMap',
-          maxZoom: 19
-        }).addTo(booksellerMapInstance);
-      }
-
-      booksellerMapMarkers.forEach(m => m.remove());
-      booksellerMapMarkers = [];
-
-      const bounds = [];
-
-      if (originGeo) {
-        const originPin = L.circleMarker([originGeo.lat, originGeo.lon], {
-          radius: 7,
-          color: '#4f46e5',
-          fillColor: '#6366f1',
-          fillOpacity: 0.85,
-          weight: 2
-        }).addTo(booksellerMapInstance);
-        originPin.bindPopup(`<strong>Point recherché</strong><br/>${escapeHtml(queryStr)}`);
-        booksellerMapMarkers.push(originPin);
-        bounds.push([originGeo.lat, originGeo.lon]);
-      }
-
-      validItems.forEach((it, idx) => {
-        const marker = L.marker([it.lat, it.lon]).addTo(booksellerMapInstance);
-        const safeEmail = escapeHtml(it.email || 'Non renseigné');
-        const safeAddr = escapeHtml(it.address || '');
-        marker.bindPopup(`
-          <div style="min-width:170px">
-            <strong style="font-size:13px">${escapeHtml(it.name)}</strong><br/>
-            ${safeAddr ? `<span style="font-size:11px;opacity:0.8">${safeAddr}</span><br/>` : ''}
-            <span style="font-size:11px;font-family:monospace">${safeEmail}</span><br/>
-            <button type="button" onclick="selectAndFavoriteSearchedBookseller(${idx})" style="margin-top:6px;background:#b85038;color:#fff;border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer">⭐ Favori</button>
-          </div>
-        `);
-        booksellerMapMarkers.push(marker);
-        bounds.push([it.lat, it.lon]);
-      });
-
-      setTimeout(() => {
-        booksellerMapInstance.invalidateSize();
-        if (bounds.length > 1) {
-          booksellerMapInstance.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
-        } else if (bounds.length === 1) {
-          booksellerMapInstance.setView(bounds[0], 15);
-        } else {
-          booksellerMapInstance.setView([48.872, 2.382], 14);
-        }
-      }, 80);
     }
 
     async function searchBooksellersWithAIAndMaps(opts = {}) {
@@ -7208,7 +7138,7 @@ Tél. : ${prof.phone}`;
       const resBox = document.getElementById('booksellerSearchResults');
       if (btn) { btn.disabled = true; btn.innerHTML = '<span>⏳</span><span>Recherche...</span>'; }
       if (resBox && !silent) {
-        resBox.innerHTML = '<div class="col-span-full bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 text-xs text-ink/70 dark:text-paper/70">Recherche IA de librairies et de leurs emails en cours...</div>';
+        resBox.innerHTML = '<div class="col-span-full bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 text-xs text-ink/70 dark:text-paper/70">Recherche IA et Google Maps des librairies en cours...</div>';
       }
 
       const candidates = [];
@@ -7225,42 +7155,16 @@ Tél. : ${prof.phone}`;
           address: String(c.address || '').trim(),
           email: String(c.email || '').trim(),
           phone: String(c.phone || '').trim(),
-          note: String(c.note || '').trim(),
-          lat: typeof c.lat === 'number' ? c.lat : null,
-          lon: typeof c.lon === 'number' ? c.lon : null
+          note: String(c.note || '').trim()
         });
       };
-
-      try {
-        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&limit=5&q=${encodeURIComponent(rawQuery + ' librairie')}`;
-        const nomResp = await fetchWithTimeout(nomUrl, { headers: { 'Accept': 'application/json' } }, 2800);
-        if (nomResp.ok) {
-          const nomData = await nomResp.json();
-          if (Array.isArray(nomData)) {
-            nomData.forEach(place => {
-              const titlePart = (place.display_name || '').split(',')[0] || rawQuery;
-              const pLat = parseFloat(place.lat);
-              const pLon = parseFloat(place.lon);
-              pushCandidate({
-                name: titlePart,
-                address: place.display_name || '',
-                email: '',
-                phone: '',
-                note: 'Librairie repérée à proximité',
-                lat: Number.isFinite(pLat) ? pLat : null,
-                lon: Number.isFinite(pLon) ? pLon : null
-              });
-            });
-          }
-        }
-      } catch (e) {}
 
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (apiKey) {
         try {
           const prompt = `Tu es un assistant de recherche de librairies indépendantes en France.
-Requête de l'utilisateur : "${rawQuery}".
-Retourne jusqu'à 4 librairies correspondantes ou à proximité avec leur adresse et leur adresse email de contact connue/publique si identifiable (sinon laisse "email" vide plutôt que d'inventer).
+Requête de l'utilisateur (nom de librairie, adresse ou quartier) : "${rawQuery}".
+Retourne jusqu'à 4 librairies correspondantes ou à proximité avec leur adresse complète et leur adresse email de contact connue/publique si identifiable (sinon laisse "email" vide plutôt que d'inventer).
 Retourne UNIQUEMENT un JSON valide :
 {
   "booksellers": [
@@ -7275,16 +7179,7 @@ Retourne UNIQUEMENT un JSON valide :
 }`;
           const aiRes = await callGeminiAPI(prompt);
           if (aiRes && Array.isArray(aiRes.booksellers)) {
-            aiRes.booksellers.slice(0, 4).forEach(bs => {
-              const existingMatch = candidates.find(c => c.name.toLowerCase().includes(String(bs.name || '').toLowerCase().slice(0, 12)));
-              if (existingMatch) {
-                if (bs.email && !existingMatch.email) existingMatch.email = String(bs.email).trim();
-                if (bs.address && bs.address.length > existingMatch.address.length) existingMatch.address = String(bs.address).trim();
-                if (bs.note) existingMatch.note = String(bs.note).trim();
-              } else {
-                pushCandidate(bs);
-              }
-            });
+            aiRes.booksellers.slice(0, 4).forEach(bs => pushCandidate(bs));
           }
         } catch (err) {
           if (!silent) showToast('Recherche IA : ' + err.message, 'error');
@@ -7297,7 +7192,7 @@ Retourne UNIQUEMENT un JSON valide :
           address: rawQuery,
           email: '',
           phone: '',
-          note: 'Renseignez ou vérifiez l’email puis sélectionnez en favori'
+          note: 'Affiché sur Google Maps — renseignez l’email si besoin puis mettez en favori'
         });
       }
 
@@ -7305,7 +7200,7 @@ Retourne UNIQUEMENT un JSON valide :
       searchedBooksellers = candidates.slice(0, 6);
       renderSearchedBooksellersUI();
       if (btn) { btn.disabled = false; btn.innerHTML = '<span>✨</span><span>Rechercher librairies</span>'; }
-      await renderBooksellersOnBottomMap(rawQuery, searchedBooksellers);
+      renderBooksellersOnBottomMap(rawQuery, searchedBooksellers);
     }
 
     function updateSearchedBooksellerEmailField(idx, val) {
