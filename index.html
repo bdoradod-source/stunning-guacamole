@@ -99,6 +99,7 @@
       <div class="flex items-center gap-1.5">
         <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Catalogue</button>
         <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
+        <button onclick="switchTab('authors')" id="tab-authors" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Auteurs</button>
         <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Statistiques</button>
       </div>
       <div class="text-xs font-medium text-ink/65 dark:text-paper/65 truncate" id="headerCount">95 ouvrages répertoriés</div>
@@ -463,6 +464,69 @@
       </div>
     </div>
 
+    <!-- VIEW: AUTHORS -->
+    <section id="view-authors" class="hidden space-y-6">
+      <!-- EN-TÊTE AUTEURS & SÉLECTEUR -->
+      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Atlas des Auteurs &amp; Courants</h2>
+            <p class="text-xs sm:text-sm text-ink/65 dark:text-paper/65 mt-0.5">Comprenez les filiations, les mouvements littéraires et les échos avec vos lectures (lus, non lus et hors catalogue).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="authorSelectDropdown"
+              onchange="selectAuthorFromAtlas(this.value)"
+              aria-label="Choisir un auteur"
+              class="bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-ink dark:text-paper focus:outline-none"
+            ></select>
+            <button
+              type="button"
+              id="authorAiEnrichBtn"
+              onclick="enrichSelectedAuthorWithAI()"
+              class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
+            >
+              <span>✨</span><span>Fiche didactique IA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- FILTRES PAR COURANT LITTÉRAIRE -->
+        <div id="authorMovementPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-1"></div>
+      </div>
+
+      <!-- CARTE VISUELLE DES INFLUENCES (AUTEURS LUS, NON LUS ET HORS CATALOGUE) -->
+      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper">Carte visuelle des influences &amp; filiations</h3>
+            <p class="text-xs text-ink/60 dark:text-paper/60 mt-0.5">Réseau élargi reliant les auteurs de votre bibliothèque, les auteurs non lus et les grands repères littéraires.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5" id="authorGraphLinkFilters">
+            <button type="button" data-link-filter="ALL" onclick="setAuthorGraphLinkFilter('ALL')" class="author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Tous les liens</button>
+            <button type="button" data-link-filter="INFLUENCE" onclick="setAuthorGraphLinkFilter('INFLUENCE')" class="author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Influences / Filiations</button>
+            <button type="button" data-link-filter="MOVEMENT" onclick="setAuthorGraphLinkFilter('MOVEMENT')" class="author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Même courant</button>
+            <button type="button" data-link-filter="DISCOVERY" onclick="setAuthorGraphLinkFilter('DISCOVERY')" class="author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Pistes à explorer</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-[11px] text-ink/75 dark:text-paper/75 bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl px-3.5 py-2">
+          <span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-full bg-sage inline-block"></span> Lu / Catalogue</span>
+          <span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-full bg-ochre inline-block"></span> Non lu / Hors catalogue</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-terracotta inline-block"></span> Influence / Filiation</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-indigo-500 border-dashed inline-block"></span> Courant / Écho</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div id="authorInfluenceSvgWrap" class="lg:col-span-8 bg-paper/90 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-3 overflow-x-auto"></div>
+          <div id="authorRelationInspector" class="lg:col-span-4 bg-paper/90 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-4 flex flex-col justify-between gap-3"></div>
+        </div>
+      </div>
+
+      <!-- FICHE DIDACTIQUE DÉTAILLÉE & CONNEXIONS CATALOGUE / RECOMMANDATIONS -->
+      <div id="authorDidacticDetailCard" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"></div>
+    </section>
+
     <!-- VIEW: STATS -->
     <section id="view-stats" class="hidden space-y-6">
       <!-- PORTRAIT LECTEUR DYNAMIQUE -->
@@ -510,14 +574,17 @@
   </main>
 
   <!-- MOBILE BOTTOM NAV -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-paper/95 dark:bg-[#1f1c19]/95 backdrop-blur-md border-t border-ink/10 dark:border-white/10 flex justify-around py-2 z-30">
-    <button onclick="switchTab('catalog')" id="mob-catalog" class="mob-btn flex flex-col items-center text-xs font-semibold text-terracotta py-1 px-4">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-paper/95 dark:bg-[#1f1c19]/95 backdrop-blur-md border-t border-ink/10 dark:border-white/10 flex justify-around py-1.5 z-30">
+    <button onclick="switchTab('catalog')" id="mob-catalog" class="mob-btn flex flex-col items-center text-[11px] font-semibold text-terracotta py-1 px-2">
       <span class="text-base">📚</span>Catalogue
     </button>
-    <button onclick="switchTab('reco')" id="mob-reco" class="mob-btn flex flex-col items-center text-xs font-semibold text-ink/60 dark:text-paper/60 py-1 px-4">
+    <button onclick="switchTab('reco')" id="mob-reco" class="mob-btn flex flex-col items-center text-[11px] font-semibold text-ink/60 dark:text-paper/60 py-1 px-2">
       <span class="text-base">✨</span>Suggestions
     </button>
-    <button onclick="switchTab('stats')" id="mob-stats" class="mob-btn flex flex-col items-center text-xs font-semibold text-ink/60 dark:text-paper/60 py-1 px-4">
+    <button onclick="switchTab('authors')" id="mob-authors" class="mob-btn flex flex-col items-center text-[11px] font-semibold text-ink/60 dark:text-paper/60 py-1 px-2">
+      <span class="text-base">✒️</span>Auteurs
+    </button>
+    <button onclick="switchTab('stats')" id="mob-stats" class="mob-btn flex flex-col items-center text-[11px] font-semibold text-ink/60 dark:text-paper/60 py-1 px-2">
       <span class="text-base">📊</span>Bilan
     </button>
   </nav>
@@ -1394,6 +1461,7 @@
 
       renderBooks();
       generateRecommendations();
+      renderAuthorsAtlas();
       renderStats();
 
       if (restoredState && typeof restoredState.scrollY === 'number' && restoredState.scrollY > 0) {
@@ -4439,6 +4507,578 @@ Retourne UNIQUEMENT un JSON valide :
       updateMobileCatalogSearchSummary();
     }
 
+    // --- 6b. AUTHORS ATLAS ENGINE (DIDACTIQUE, COURANTS, CARTE VISUELLE LUS/NON LUS, CATALOGUE & RECO) ---
+    const AUTHOR_ATLAS_KNOWLEDGE = {
+      "Victor Hugo": {
+        origin: "France",
+        era: "1802 – 1885 (XIXe s.)",
+        movements: ["Romantisme", "Roman historique & social"],
+        summary: "Figure tutélaire du romantisme français, Victor Hugo lie la grandeur lyrique et épique à une conscience politique tournée vers les misérables, la justice sociale et la mémoire collective.",
+        movementNote: "Chef de file du romantisme, il brise les hiérarchies classiques entre tragique et grotesque pour embrasser toute la société, du bagne aux bas-fonds parisiens.",
+        keyWorks: ["Les Misérables", "Notre-Dame de Paris", "L'Homme qui rit"],
+        influences: [
+          { target: "Émile Zola", type: "INFLUENCE", label: "Fresque sociale & naturalisme", note: "La peinture des milieux populaires et des injustices sociales prépare le terrain du roman social moderne." },
+          { target: "Fiodor Dostoïevski", type: "MOVEMENT", label: "Rédemption & conscience morale", note: "Une même profondeur tragique accordée aux marginaux, aux chutes et aux sursauts de conscience." },
+          { target: "Alexandre Dumas", type: "MOVEMENT", label: "Souffle romanesque du XIXe", note: "Un goût partagé pour les grandes fresques historiques et les personnages inoubliables." }
+        ]
+      },
+      "Émile Zola": {
+        origin: "France",
+        era: "1840 – 1902 (XIXe s.)",
+        movements: ["Naturalisme", "Roman historique & social"],
+        summary: "Créateur du cycle des Rougon-Macquart, Émile Zola observe l'être humain au cœur des forces industrielles, économiques et urbaines de la seconde moitié du XIXe siècle.",
+        movementNote: "Théoricien du naturalisme, il conçoit le roman comme une enquête rigoureuse sur l'hérédité, le travail, la mine, les grands magasins ou les ravages de l'alcool.",
+        keyWorks: ["Germinal", "Au Bonheur des Dames", "L'Assommoir"],
+        influences: [
+          { target: "Victor Hugo", type: "INFLUENCE", label: "Héritage social & épique", note: "Zola prolonge l'attention hugolienne aux classes laborieuses tout en l'ancrant dans l'observation documentaire." },
+          { target: "John Steinbeck", type: "INFLUENCE", label: "Luttes ouvrières & condition sociale", note: "Un même regard engagé sur les travailleurs et les pressions économiques qui pèsent sur les familles." },
+          { target: "Honoré de Balzac", type: "INFLUENCE", label: "Architecture de cycle romanesque", note: "Le projet de cartographier une société entière à travers un vaste ensemble de romans reliés." }
+        ]
+      },
+      "Jean Giono": {
+        origin: "France",
+        era: "1895 – 1970 (XXe s.)",
+        movements: ["Lyrisme rural & nature", "Roman historique & social"],
+        summary: "Écrivain de Manosque, Jean Giono fait dialoguer les paysages de Haute-Provence, le rythme des saisons et des destins d'hommes confrontés à la solitude, à l'épidémie ou à la guerre.",
+        movementNote: "D'abord proche d'un panthéisme lyrique enraciné dans la terre, il évolue ensuite vers un style plus sec et romanesque, inspiré par les chroniques et Stendhal.",
+        keyWorks: ["Le Chant du monde", "Regain", "Le Hussard sur le toit"],
+        influences: [
+          { target: "Stendhal", type: "INFLUENCE", label: "Clarté d'action & héroïsme sobre", note: "Giono revendique la netteté stendhalienne pour ses personnages pris dans l'histoire et le mouvement." },
+          { target: "Joseph Kessel", type: "MOVEMENT", label: "Souffle de l'espace & courage", note: "Une même attention aux éléments, aux grands espaces et aux figures d'action." },
+          { target: "Jean-Christophe Rufin", type: "MOVEMENT", label: "Récit d'aventure & histoire", note: "Un goût commun pour les traversées périlleuses et les récits à forte tension." }
+        ]
+      },
+      "Jack London": {
+        origin: "États-Unis",
+        era: "1876 – 1916 (XXe s.)",
+        movements: ["Littérature d'aventure", "Naturalisme américain"],
+        summary: "Marin, chercheur d'or au Klondike et reporter, Jack London écrit des récits où l'instinct de survie, la mer et le Grand Nord révèlent la force et la fragilité humaine.",
+        movementNote: "À la croisée de l'aventure brute et du naturalisme, il interroge la lutte pour la vie, l'aliénation sociale et la liberté individuelle.",
+        keyWorks: ["L'Appel de la forêt", "Le Loup des mers", "Martin Eden"],
+        influences: [
+          { target: "Herman Melville", type: "INFLUENCE", label: "Mystique de la mer & du navire", note: "La mer comme espace d'épreuve métaphysique et de confrontation entre autorité et révolte." },
+          { target: "Robert Louis Stevenson", type: "MOVEMENT", label: "Aventure & traversées extrêmes", note: "Le goût des voyages périlleux, des îles et des caractères trempés par l'épreuve." },
+          { target: "Joseph Kessel", type: "DISCOVERY", label: "Grands espaces & fraternité", note: "Une parenté d'esprit dans l'exploration des confins et des liens farouches." }
+        ]
+      },
+      "Albert Camus": {
+        origin: "France",
+        era: "1913 – 1960 (XXe s.)",
+        movements: ["Existentialisme & Absurde", "Roman d'apprentissage & société"],
+        summary: "Romancier, dramaturge et essayiste, Albert Camus explore l'absurde de la condition humaine, la révolte lucide, l'exil et la solidarité face aux fléaux historiques.",
+        movementNote: "Associé aux débats existentialistes de l'après-guerre tout en gardant sa propre voix, il privilégie une écriture sobre, lumineuse et moralement exigeante.",
+        keyWorks: ["L'Étranger", "La Peste", "La Chute"],
+        influences: [
+          { target: "Franz Kafka", type: "INFLUENCE", label: "Étrangeté & condition moderne", note: "L'individu confronté à un monde opaque et à des mécanismes qui le dépassent." },
+          { target: "Fiodor Dostoïevski", type: "INFLUENCE", label: "Question morale & révolte", note: "L'interrogation constante sur la culpabilité, la liberté et le sens de l'existence." },
+          { target: "Primo Levi", type: "MOVEMENT", label: "Lucidité & dignité humaine", note: "Une exigence partagée de clarté morale face aux épreuves collectives de l'histoire." }
+        ]
+      },
+      "Marguerite Yourcenar": {
+        origin: "France",
+        era: "1903 – 1987 (XXe s.)",
+        movements: ["Roman historique & social", "Humanisme classique"],
+        summary: "Première femme élue à l'Académie française, Marguerite Yourcenar redonne vie à l'Antiquité et à la Renaissance à travers des méditations profondes sur le pouvoir, le temps et la création.",
+        movementNote: "Elle renouvelle le roman historique par l'érudition, l'intériorité psychologique et une langue classique d'une grande densité.",
+        keyWorks: ["Mémoires d'Hadrien", "L'Œuvre au Noir"],
+        influences: [
+          { target: "Giuseppe Tomasi di Lampedusa", type: "DISCOVERY", label: "Crépuscule des mondes & mémoire", note: "Une même gravité élégante face au passage du temps et à la fin d'une époque." },
+          { target: "Julien Gracq", type: "DISCOVERY", label: "Langue ciselée & gravité", note: "Le soin accordé à la phrase longue, aux atmosphères et aux dilemmes intérieurs." },
+          { target: "Gilbert Sinoué", type: "MOVEMENT", label: "Fresque historique", note: "L'art de faire revivre des figures et des civilisations passées avec ampleur." }
+        ]
+      },
+      "Gabriel García Márquez": {
+        origin: "Colombie",
+        era: "1927 – 2014 (XXe s.)",
+        movements: ["Réalisme magique", "Roman historique & social"],
+        summary: "Prix Nobel de littérature, Gabriel García Márquez tisse des récits où la mémoire familiale, l'histoire politique latino-américaine et le merveilleux quotidien s'entrelacent naturellement.",
+        movementNote: "Figure majeure du réalisme magique, il montre que l'étrange et le surnaturel peuvent être racontés avec le calme du réel.",
+        keyWorks: ["Chronique d'une mort annoncée", "Cent ans de solitude"],
+        influences: [
+          { target: "William Faulkner", type: "INFLUENCE", label: "Mémoire, temps & territoire mythique", note: "L'invention d'un espace romanesque hanté par l'histoire et la mémoire familiale." },
+          { target: "Mario Vargas Llosa", type: "MOVEMENT", label: "Boom latino-américain", note: "Un compagnonnage littéraire majeur autour de la vitalité du roman hispano-américain." },
+          { target: "Isabel Allende", type: "INFLUENCE", label: "Saga familiale & merveilleux", note: "La transmission d'une narration ample où s'entrecroisent histoire intime et histoire collective." }
+        ]
+      },
+      "Franz Kafka": {
+        origin: "Tchéquie",
+        era: "1883 – 1924 (XXe s.)",
+        movements: ["Modernisme & Absurde", "Imaginaire & Science-Fiction"],
+        summary: "Écrivain de langue allemande à Prague, Franz Kafka met en scène des personnages pris dans des labyrinthes administratifs, familiaux ou existentiels à la fois réalistes et cauchemardesques.",
+        movementNote: "Précurseur de la modernité littéraire du XXe siècle, il transforme le quotidien bureaucratique en parabole universelle de l'aliénation.",
+        keyWorks: ["Le Procès", "La Métamorphose"],
+        influences: [
+          { target: "Albert Camus", type: "INFLUENCE", label: "Absurde & solitude face à l'énigme", note: "Kafka nourrit la réflexion camusienne sur l'absurde et l'étrangeté du monde." },
+          { target: "George Orwell", type: "MOVEMENT", label: "Vertige des systèmes & contrôle", note: "Un écho puissant sur l'oppression institutionnelle et la vulnérabilité de l'individu." }
+        ]
+      },
+      "John Steinbeck": {
+        origin: "États-Unis",
+        era: "1902 – 1968 (XXe s.)",
+        movements: ["Roman d'apprentissage & société", "Réalisme social américain"],
+        summary: "John Steinbeck donne voix aux travailleurs agricoles, aux marginaux et aux communautés de la côte californienne, alliant empathie humaine et sens du récit collectif.",
+        movementNote: "Inscrit dans le réalisme social américain des années 1930, il lie la dignité des petites gens aux grandes mutations économiques.",
+        keyWorks: ["Les Raisins de la colère", "À l'est d'Éden", "Des souris et des hommes"],
+        influences: [
+          { target: "Émile Zola", type: "MOVEMENT", label: "Chronique sociale & solidarité", note: "Une proximité d'intention dans l'observation des conditions de vie populaires." },
+          { target: "Cormac McCarthy", type: "DISCOVERY", label: "Routes américaines & endurance", note: "Le motif de la route, de l'errance et de la résistance face à l'adversité." }
+        ]
+      },
+      "Herman Melville": {
+        origin: "États-Unis",
+        era: "1819 – 1891 (XIXe s.)",
+        movements: ["Romantisme sombre américain", "Littérature d'aventure"],
+        summary: "À travers l'océan et la chasse à la baleine blanche, Herman Melville compose une œuvre où l'aventure maritime devient quête métaphysique, obsession et interrogation sur le mal.",
+        movementNote: "À l'écart du romantisme conventionnel, il forge un récit symbolique et encyclopédique qui marquera profondément la modernité.",
+        keyWorks: ["Moby Dick", "Bartleby"],
+        influences: [
+          { target: "Jack London", type: "INFLUENCE", label: "Océan, obsession & survie", note: "L'aventure en mer comme lieu de révélation des caractères et des instincts." }
+        ]
+      },
+      "William Faulkner": {
+        origin: "États-Unis",
+        era: "1897 – 1962 (XXe s.)",
+        movements: ["Modernisme", "Sud américain"],
+        summary: "Inventeur du comté fictif d'Yoknapatawpha, William Faulkner explore les mémoire tragiques, les filiations et les voix multiples du Sud américain.",
+        movementNote: "Pilier du modernisme romanesque, il bouscule la chronologie linéaire pour faire entendre la complexité des consciences.",
+        keyWorks: ["Le Bruit et la Fureur", "Lumière d'août"],
+        influences: [
+          { target: "Gabriel García Márquez", type: "INFLUENCE", label: "Territoire mythique & mémoire", note: "Une influence fondatrice sur la construction d'un univers romanesque enraciné et mythique." }
+        ]
+      },
+      "Honoré de Balzac": {
+        origin: "France",
+        era: "1799 – 1850 (XIXe s.)",
+        movements: ["Réalisme", "Roman d'apprentissage & société"],
+        summary: "Avec La Comédie humaine, Honoré de Balzac dresse l'inventaire des ambitions, de l'argent, du pouvoir et des passions de la société française post-révolutionnaire.",
+        movementNote: "Fondateur du réalisme moderne, il relie les destins individuels aux mécanismes sociaux et économiques de leur temps.",
+        keyWorks: ["Le Père Goriot", "Illusions perdues"],
+        influences: [
+          { target: "Émile Zola", type: "INFLUENCE", label: "Cycle de romans & société", note: "La méthode des cycles romanesques croisés pour embrasser une époque." },
+          { target: "Victor Hugo", type: "MOVEMENT", label: "Paris & drames du XIXe siècle", note: "Deux visions complémentaires et monumentales de la société française." }
+        ]
+      },
+      "Cormac McCarthy": {
+        origin: "États-Unis",
+        era: "1933 – 2023 (XXe–XXIe s.)",
+        movements: ["Littérature d'aventure", "Récit & Témoignage"],
+        summary: "Cormac McCarthy déploie une prose dépouillée et biblique autour de la frontière américaine, de la violence, de la survie et de la transmission entre générations.",
+        movementNote: "Renouvelle le récit d'aventure et le western crépusculaire par une langue sobre, minérale et profondément tragique.",
+        keyWorks: ["La Route", "Méridien de sang"],
+        influences: [
+          { target: "John Steinbeck", type: "DISCOVERY", label: "Errance & âpreté américaine", note: "Un dialogue autour des routes arides et des liens humains mis à l'épreuve." }
+        ]
+      }
+    };
+
+    let selectedAuthorName = '';
+    let selectedAuthorMovement = 'ALL';
+    let selectedAuthorGraphLinkFilter = 'ALL';
+    let selectedAuthorEdgeKey = '';
+
+    function getAuthorCatalogBooks(authorName) {
+      const target = String(authorName || '').toLowerCase().trim();
+      if (!target) return [];
+      return books.filter(b => {
+        const a = String(b.author || '').toLowerCase();
+        return a === target || a.includes(target) || target.includes(a.split('(')[0].trim());
+      });
+    }
+
+    function buildAuthorAtlasCatalog() {
+      const map = new Map();
+
+      // 1. Authors from user catalog
+      books.forEach(b => {
+        const name = String(b.author || '').trim();
+        if (!name || name.toLowerCase() === 'collectif') return;
+        const cleanKey = name.replace(/\s*\([^)]*\)\s*/g, '').trim();
+        const known = AUTHOR_ATLAS_KNOWLEDGE[name] || AUTHOR_ATLAS_KNOWLEDGE[cleanKey] || null;
+        const orig = known?.origin || normalizeOrigin(b.origin, b.author, b.title);
+        const movements = known?.movements?.length ? known.movements : [b.genre || "Roman d'apprentissage & société"];
+
+        if (!map.has(name)) {
+          map.set(name, {
+            name,
+            origin: orig,
+            era: known?.era || (b.year ? `Actif vers ${b.year}` : 'Époque littéraire'),
+            movements,
+            summary: known?.summary || `${name} figure dans votre bibliothèque à travers « ${b.title} ». Cliquez sur « Fiche didactique IA » pour développer son portrait, ses courants et ses influences.`,
+            movementNote: known?.movementNote || `Inscrit dans le registre de ${movements.join(' et ')}, cet auteur dialogue avec les autres œuvres de votre catalogue.`,
+            keyWorks: known?.keyWorks || [b.title],
+            influences: known?.influences || [],
+            inCatalog: true,
+            isRead: false
+          });
+        }
+        const entry = map.get(name);
+        if (b.status === 'Lu') entry.isRead = true;
+      });
+
+      // 2. Additional authors (read or unread, inside or outside catalog) so the visual map is rich
+      for (const [kName, kData] of Object.entries(AUTHOR_ATLAS_KNOWLEDGE)) {
+        if (!map.has(kName)) {
+          const catMatches = getAuthorCatalogBooks(kName);
+          map.set(kName, {
+            name: kName,
+            origin: kData.origin,
+            era: kData.era,
+            movements: kData.movements,
+            summary: kData.summary,
+            movementNote: kData.movementNote,
+            keyWorks: kData.keyWorks,
+            influences: kData.influences,
+            inCatalog: catMatches.length > 0,
+            isRead: catMatches.some(x => x.status === 'Lu')
+          });
+        }
+      }
+
+      return [...map.values()].sort((a, b) => {
+        if (a.inCatalog !== b.inCatalog) return a.inCatalog ? -1 : 1;
+        return a.name.localeCompare(b.name, 'fr');
+      });
+    }
+
+    function setAuthorGraphLinkFilter(filterKey) {
+      selectedAuthorGraphLinkFilter = filterKey;
+      document.querySelectorAll('#authorGraphLinkFilters .author-link-pill').forEach(btn => {
+        const active = btn.dataset.linkFilter === filterKey;
+        btn.className = active
+          ? 'author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink'
+          : 'author-link-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80';
+      });
+      renderAuthorsAtlas();
+    }
+
+    function selectAuthorFromAtlas(name) {
+      if (!name) return;
+      selectedAuthorName = name;
+      selectedAuthorEdgeKey = '';
+      renderAuthorsAtlas();
+    }
+
+    function filterAuthorByMovement(movement) {
+      selectedAuthorMovement = movement;
+      const list = buildAuthorAtlasCatalog();
+      const filtered = movement === 'ALL' ? list : list.filter(a => a.movements.includes(movement));
+      if (filtered.length > 0 && !filtered.some(a => a.name === selectedAuthorName)) {
+        selectedAuthorName = filtered[0].name;
+      }
+      renderAuthorsAtlas();
+    }
+
+    function openCatalogForAuthor(authorName) {
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl) searchEl.value = authorName;
+      switchTab('catalog');
+      renderBooks();
+      showToast(`Catalogue filtré sur « ${authorName} ».`, 'info');
+    }
+
+    function exploreAuthorInRecommendations(authorName) {
+      const promptEl = document.getElementById('recoPromptInput');
+      if (promptEl) {
+        promptEl.value = `Dans l'univers et le courant de ${authorName}`;
+      }
+      switchTab('reco');
+      if (typeof switchRecoOptionTab === 'function') {
+        switchRecoOptionTab('ai');
+      }
+      if (typeof searchRecommendationsByAI === 'function') {
+        searchRecommendationsByAI();
+      }
+    }
+
+    async function enrichSelectedAuthorWithAI() {
+      const allAuthors = buildAuthorAtlasCatalog();
+      const current = allAuthors.find(a => a.name === selectedAuthorName) || allAuthors[0];
+      if (!current) return;
+
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (!apiKey) {
+        showToast('Configurez votre clé Gemini dans les réglages pour enrichir la fiche auteur.', 'info');
+        return;
+      }
+
+      const btn = document.getElementById('authorAiEnrichBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>Analyse IA...</span>';
+      }
+
+      try {
+        const userBooks = getAuthorCatalogBooks(current.name).map(b => `${b.title} (${b.status}${b.rating ? `, ${b.rating}/5` : ''})`).join(', ');
+        const prompt = `Tu es un professeur de littérature et libraire pédagogue. Rédige une fiche didactique concise et claire en français sur l'auteur "${current.name}".
+Livres du lecteur pour cet auteur : ${userBooks || 'aucun livre encore au catalogue'}.
+Retourne UNIQUEMENT un JSON valide :
+{
+  "era": "ex: 1802 – 1885 (XIXe s.)",
+  "origin": "ex: France",
+  "movements": ["Courant 1", "Courant 2"],
+  "summary": "Présentation didactique en 3 à 4 phrases (thèmes, démarche, place en littérature).",
+  "movementNote": "Explication claire en 2 à 3 phrases des courants dans lesquels s'inscrit l'auteur.",
+  "keyWorks": ["Œuvre majeure 1", "Œuvre majeure 2", "Œuvre majeure 3"],
+  "influences": [
+    {
+      "target": "Nom d'un autre auteur (lu ou non lu)",
+      "type": "INFLUENCE",
+      "label": "Lien court (ex: filiation romanesque)",
+      "note": "Explication en 1 à 2 phrases de l'influence ou de l'écho."
+    }
+  ]
+}`;
+        const aiRes = await callGeminiAPI(prompt);
+        if (aiRes && aiRes.summary) {
+          AUTHOR_ATLAS_KNOWLEDGE[current.name] = {
+            origin: normalizeOrigin(aiRes.origin || current.origin, current.name, ''),
+            era: aiRes.era || current.era,
+            movements: Array.isArray(aiRes.movements) && aiRes.movements.length ? aiRes.movements : current.movements,
+            summary: aiRes.summary,
+            movementNote: aiRes.movementNote || current.movementNote,
+            keyWorks: Array.isArray(aiRes.keyWorks) && aiRes.keyWorks.length ? aiRes.keyWorks : current.keyWorks,
+            influences: Array.isArray(aiRes.influences) && aiRes.influences.length ? aiRes.influences.slice(0, 4) : current.influences
+          };
+          renderAuthorsAtlas();
+          showToast(`Fiche de ${current.name} mise à jour par IA.`, 'success');
+        }
+      } catch (err) {
+        showToast('Erreur IA auteur : ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>✨</span><span>Fiche didactique IA</span>';
+        }
+      }
+    }
+
+    function renderAuthorsAtlas() {
+      const wrapCard = document.getElementById('authorDidacticDetailCard');
+      const selectEl = document.getElementById('authorSelectDropdown');
+      const pillsEl = document.getElementById('authorMovementPills');
+      const svgWrap = document.getElementById('authorInfluenceSvgWrap');
+      const inspectorEl = document.getElementById('authorRelationInspector');
+      if (!wrapCard || !selectEl || !pillsEl || !svgWrap || !inspectorEl) return;
+
+      const allAuthors = buildAuthorAtlasCatalog();
+      if (allAuthors.length === 0) return;
+
+      const movements = ['ALL', ...new Set(allAuthors.flatMap(a => a.movements || []))];
+      pillsEl.innerHTML = movements.map(m => {
+        const active = selectedAuthorMovement === m;
+        const label = m === 'ALL' ? `Tous courants (${allAuthors.length})` : m;
+        return `<button type="button" onclick="filterAuthorByMovement('${escapeHtml(m.replace(/'/g, "\'"))}')" class="px-3 py-1 rounded-full text-xs font-semibold shrink-0 transition ${active ? 'bg-terracotta text-white' : 'bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 hover:bg-ink/10'}">${escapeHtml(label)}</button>`;
+      }).join('');
+
+      const visibleAuthors = selectedAuthorMovement === 'ALL'
+        ? allAuthors
+        : allAuthors.filter(a => (a.movements || []).includes(selectedAuthorMovement));
+
+      const poolForSelect = visibleAuthors.length > 0 ? visibleAuthors : allAuthors;
+      if (!selectedAuthorName || !poolForSelect.some(a => a.name === selectedAuthorName)) {
+        selectedAuthorName = poolForSelect[0].name;
+      }
+
+      selectEl.innerHTML = poolForSelect.map(a => {
+        const tag = a.inCatalog ? (a.isRead ? ' [Lu]' : ' [Catalogue]') : ' [Découverte]';
+        return `<option value="${escapeHtml(a.name)}" ${a.name === selectedAuthorName ? 'selected' : ''}>${escapeHtml(a.name + tag)}</option>`;
+      }).join('');
+
+      const currentAuthor = allAuthors.find(a => a.name === selectedAuthorName) || poolForSelect[0];
+      const authorMap = new Map(allAuthors.map(a => [a.name, a]));
+
+      // Build neighbor nodes around currentAuthor (including unread & non-catalog authors)
+      const neighborEdges = [];
+      (currentAuthor.influences || []).forEach((inf, idx) => {
+        if (!inf || !inf.target) return;
+        if (!authorMap.has(inf.target)) {
+          authorMap.set(inf.target, {
+            name: inf.target,
+            origin: 'International',
+            era: 'Repère littéraire',
+            movements: [currentAuthor.movements?.[0] || 'Littérature'],
+            summary: `${inf.target} apparaît dans la carte des filiations et dialogues littéraires autour de ${currentAuthor.name}.`,
+            movementNote: `Écho thématique ou esthétique avec ${currentAuthor.name}.`,
+            keyWorks: [],
+            influences: [],
+            inCatalog: false,
+            isRead: false
+          });
+        }
+        const edgeType = inf.type || 'INFLUENCE';
+        if (selectedAuthorGraphLinkFilter !== 'ALL') {
+          if (selectedAuthorGraphLinkFilter === 'INFLUENCE' && edgeType !== 'INFLUENCE') return;
+          if (selectedAuthorGraphLinkFilter === 'MOVEMENT' && edgeType !== 'MOVEMENT') return;
+          if (selectedAuthorGraphLinkFilter === 'DISCOVERY') {
+            const tgt = authorMap.get(inf.target);
+            if (tgt && tgt.inCatalog) return;
+          }
+        }
+        neighborEdges.push({
+          key: `${currentAuthor.name}__${inf.target}__${idx}`,
+          target: inf.target,
+          type: edgeType,
+          label: inf.label || 'Relation littéraire',
+          note: inf.note || ''
+        });
+      });
+
+      // Visual SVG map (center node + radial nodes)
+      const width = 640;
+      const height = 340;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radiusX = 210;
+      const radiusY = 112;
+
+      const positionedNodes = neighborEdges.map((edge, i) => {
+        const count = neighborEdges.length;
+        const angle = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, count);
+        const nx = Math.round(cx + radiusX * Math.cos(angle));
+        const ny = Math.round(cy + radiusY * Math.sin(angle));
+        const nodeData = authorMap.get(edge.target);
+        return { ...edge, x: nx, y: ny, nodeData };
+      });
+
+      if (!selectedAuthorEdgeKey && positionedNodes.length > 0) {
+        selectedAuthorEdgeKey = positionedNodes[0].key;
+      }
+
+      const linesSvg = positionedNodes.map(pn => {
+        const isSelectedEdge = pn.key === selectedAuthorEdgeKey;
+        const strokeColor = pn.type === 'INFLUENCE' ? '#b85038' : '#4f46e5';
+        const dashAttr = pn.type === 'INFLUENCE' ? '' : 'stroke-dasharray="6 4"';
+        return `
+          <g onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "\'"))}')" class="cursor-pointer">
+            <line x1="${cx}" y1="${cy}" x2="${pn.x}" y2="${pn.y}" stroke="${strokeColor}" stroke-width="${isSelectedEdge ? 3.5 : 2}" stroke-opacity="${isSelectedEdge ? 0.95 : 0.55}" ${dashAttr} />
+            <rect x="${Math.round((cx + pn.x) / 2) - 56}" y="${Math.round((cy + pn.y) / 2) - 10}" width="112" height="20" rx="8" fill="#1e1b18" fill-opacity="0.85" />
+            <text x="${Math.round((cx + pn.x) / 2)}" y="${Math.round((cy + pn.y) / 2) + 3}" text-anchor="middle" fill="#f8f5f0" font-size="9.5" font-weight="600">${escapeHtml(pn.label.slice(0, 20))}</text>
+          </g>
+        `;
+      }).join('');
+
+      const satNodesSvg = positionedNodes.map(pn => {
+        const nd = pn.nodeData || {};
+        const fillCol = nd.inCatalog ? '#4b6b57' : '#c68b38';
+        const isSelected = pn.key === selectedAuthorEdgeKey;
+        return `
+          <g onclick="selectAuthorFromAtlas('${escapeHtml(pn.target.replace(/'/g, "\'"))}')" class="cursor-pointer">
+            <circle cx="${pn.x}" cy="${pn.y}" r="${isSelected ? 24 : 20}" fill="${fillCol}" stroke="#f8f5f0" stroke-width="${isSelected ? 3.5 : 2}" />
+            <text x="${pn.x}" y="${pn.y + 34}" text-anchor="middle" fill="currentColor" class="text-ink dark:text-paper" font-size="11" font-weight="700">${escapeHtml(pn.target)}</text>
+            <text x="${pn.x}" y="${pn.y + 46}" text-anchor="middle" fill="currentColor" class="text-ink/60 dark:text-paper/60" font-size="9">${nd.inCatalog ? (nd.isRead ? 'Lu' : 'Catalogue') : 'Non lu'}</text>
+          </g>
+        `;
+      }).join('');
+
+      const centerFill = currentAuthor.inCatalog ? '#4b6b57' : '#c68b38';
+      svgWrap.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto min-h-[260px] select-none" role="img" aria-label="Carte des influences autour de ${escapeHtml(currentAuthor.name)}">
+          ${linesSvg}
+          ${satNodesSvg}
+          <g class="cursor-pointer" onclick="enrichSelectedAuthorWithAI()">
+            <circle cx="${cx}" cy="${cy}" r="28" fill="${centerFill}" stroke="#b85038" stroke-width="3.5" />
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">${escapeHtml(currentAuthor.name.split(' ').slice(-1)[0].slice(0, 12))}</text>
+            <text x="${cx}" y="${cy + 42}" text-anchor="middle" fill="currentColor" class="text-ink dark:text-paper" font-size="12" font-weight="800">${escapeHtml(currentAuthor.name)}</text>
+          </g>
+        </svg>
+      `;
+
+      const activeEdge = positionedNodes.find(pn => pn.key === selectedAuthorEdgeKey) || positionedNodes[0] || null;
+      if (activeEdge) {
+        const tgtObj = activeEdge.nodeData || {};
+        inspectorEl.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-terracotta/15 text-terracotta">${activeEdge.type === 'INFLUENCE' ? 'Filiation / Influence' : 'Dialogue / Courant'}</span>
+              <span class="text-[11px] font-semibold text-ink/65 dark:text-paper/65">${tgtObj.inCatalog ? (tgtObj.isRead ? '✓ Lu' : 'Dans le catalogue') : '✦ Hors catalogue'}</span>
+            </div>
+            <h4 class="font-serif text-xl font-bold text-ink dark:text-paper">${escapeHtml(currentAuthor.name)} → ${escapeHtml(activeEdge.target)}</h4>
+            <p class="text-xs font-semibold text-indigo-700 dark:text-indigo-300">${escapeHtml(activeEdge.label)}</p>
+            <p class="text-xs text-ink/80 dark:text-paper/80 leading-relaxed">${escapeHtml(activeEdge.note)}</p>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-ink/10 dark:border-white/10">
+            <button type="button" onclick="selectAuthorFromAtlas('${escapeHtml(activeEdge.target.replace(/'/g, "\'"))}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3 py-2 rounded-xl transition">Centrer sur ${escapeHtml(activeEdge.target.split(' ').slice(-1)[0])}</button>
+            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(activeEdge.target.replace(/'/g, "\'"))}')" class="bg-cream dark:bg-white/10 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl transition">Suggestions</button>
+          </div>
+        `;
+      } else {
+        inspectorEl.innerHTML = `
+          <div class="space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Repère de lecture</p>
+            <h4 class="font-serif text-xl font-bold text-ink dark:text-paper">${escapeHtml(currentAuthor.name)}</h4>
+            <p class="text-xs text-ink/75 dark:text-paper/75 leading-relaxed">Sélectionnez un autre filtre de liens ou cliquez sur « Fiche didactique IA » pour enrichir les relations de cet auteur.</p>
+          </div>
+        `;
+      }
+
+      // Didactic detail card + catalog & recommendations links
+      const catBooks = getAuthorCatalogBooks(currentAuthor.name);
+      const booksHtml = catBooks.length > 0
+        ? catBooks.map(b => `
+          <button type="button" onclick="openDetailModal('${escapeHtml(b.id)}')" class="text-left bg-paper dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 transition flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(b.title)}</p>
+              <p class="text-[11px] text-ink/65 dark:text-paper/65">${escapeHtml(b.genre)}${b.year ? ' · ' + escapeHtml(b.year) : ''}</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${b.status === 'Lu' ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${escapeHtml(b.status)}</span>
+          </button>
+        `).join('')
+        : `<p class="text-xs text-ink/65 dark:text-paper/65 bg-paper dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3.5">Aucun ouvrage de ${escapeHtml(currentAuthor.name)} n'est encore enregistré dans votre catalogue.</p>`;
+
+      const keyWorksHtml = (currentAuthor.keyWorks || []).map(w =>
+        `<span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-cream dark:bg-white/10 text-ink/85 dark:text-paper/85">${escapeHtml(w)}</span>`
+      ).join('');
+
+      wrapCard.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 border-b border-ink/10 dark:border-white/10 pb-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">${escapeHtml(currentAuthor.origin)}</span>
+              <span class="text-[11px] font-medium text-ink/65 dark:text-paper/65">${escapeHtml(currentAuthor.era)}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${currentAuthor.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${currentAuthor.inCatalog ? (currentAuthor.isRead ? 'Lu dans votre bibliothèque' : 'Présent au catalogue') : 'Hors catalogue'}</span>
+            </div>
+            <h3 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">${escapeHtml(currentAuthor.name)}</h3>
+            <div class="flex flex-wrap gap-1.5 pt-0.5">
+              ${(currentAuthor.movements || []).map(mv => `<span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200">${escapeHtml(mv)}</span>`).join('')}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 shrink-0">
+            ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "\'"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition">Voir dans Catalogue (${catBooks.length})</button>` : ''}
+            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "\'"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Explorer en Recommandations</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Repères &amp; démarche d'écriture</p>
+              <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(currentAuthor.summary)}</p>
+            </div>
+            <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Courant littéraire &amp; contexte</p>
+              <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(currentAuthor.movementNote)}</p>
+            </div>
+            ${keyWorksHtml ? `
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Œuvres repères</p>
+              <div class="flex flex-wrap gap-1.5">${keyWorksHtml}</div>
+            </div>` : ''}
+          </div>
+
+          <div class="lg:col-span-5 space-y-2.5">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Ouvrages dans votre catalogue (${catBooks.length})</p>
+            <div class="space-y-2 max-h-72 overflow-y-auto pr-0.5">${booksHtml}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectAuthorGraphEdge(edgeKey) {
+      selectedAuthorEdgeKey = edgeKey;
+      renderAuthorsAtlas();
+    }
+
     // --- 7. STATS ---
     function renderStats() {
       updateMobileCatalogSearchSummary();
@@ -4652,7 +5292,7 @@ Retourne UNIQUEMENT un JSON valide :
     // --- 8. TABS & JSON / CSV IMPORT-EXPORT ---
     function switchTab(tab, persist = true) {
       if (persist) saveUiState({ tab, scrollY: 0 });
-      ['catalog', 'reco', 'stats'].forEach(t => {
+      ['catalog', 'reco', 'authors', 'stats'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const deskBtn = document.getElementById('tab-' + t);
         if (deskBtn) {
