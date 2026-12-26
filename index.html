@@ -1210,6 +1210,16 @@
 
     const STORAGE_KEY = 'ma_bibliotheque_books_v2';
     const FB_CONFIG_KEY = 'ma_bibliotheque_firebase_config';
+    // Collez ici votre objet firebaseConfig pour l'activer automatiquement sur tous les appareils (téléphone, ordinateur, etc.)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD8WZ1HrQYUQOiaVXTOYloxyzWaLOpsMss",
+      authDomain: "ma-biblioth-1e612.firebaseapp.com",
+      projectId: "ma-biblioth-1e612",
+      storageBucket: "ma-biblioth-1e612.firebasestorage.app",
+      messagingSenderId: "316821266573",
+      appId: "1:316821266573:web:0c5dfada4103f3fe4f02c4",
+      measurementId: "G-RH1VGHH0ZV"
+    };
     const GEMINI_KEY_STORAGE = 'ma_bibliotheque_gemini_key';
     const WORKER_KEY = 'ma_bibliotheque_worker_url';
     const THEME_KEY = 'ma_bibliotheque_theme';
@@ -1593,9 +1603,12 @@
       });
 
       const savedFb = localStorage.getItem(FB_CONFIG_KEY);
-      if (savedFb) {
-        document.getElementById('firebaseConfigInput').value = savedFb;
-        initFirebase(savedFb);
+      const effectiveFb = savedFb || (DEFAULT_FIREBASE_CONFIG
+        ? (typeof DEFAULT_FIREBASE_CONFIG === 'string' ? DEFAULT_FIREBASE_CONFIG : JSON.stringify(DEFAULT_FIREBASE_CONFIG))
+        : '');
+      if (effectiveFb) {
+        document.getElementById('firebaseConfigInput').value = effectiveFb;
+        initFirebase(effectiveFb);
       }
 
       const savedGemini = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
