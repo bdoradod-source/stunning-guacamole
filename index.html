@@ -815,8 +815,8 @@
     <button type="button" onclick="switchTab('stats')" id="mob-stats" class="mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-ink/60 dark:text-paper/60 py-1 px-0.5 min-h-[44px]">
       <span class="text-base leading-none mb-0.5">📊</span><span class="truncate">Bilan</span>
     </button>
-    <button type="button" onclick="switchTab('order')" id="mob-order" class="mob-btn flex flex-col items-center justify-center text-[10px] font-semibold text-ink/60 dark:text-paper/60 py-1 px-0.5 min-h-[44px]">
-      <span class="text-base leading-none mb-0.5">🛒</span><span class="truncate">Commande <span id="mobOrderBadge">0</span></span>
+    <button type="button" onclick="switchTab('order')" id="mob-order" class="mob-btn flex flex-col items-center justify-center text-[9.5px] tracking-tight font-semibold text-ink/60 dark:text-paper/60 py-1 px-0.5 min-h-[44px] leading-tight">
+      <span class="relative text-base leading-none mb-0.5">🛒<span id="mobOrderBadge" class="ml-0.5 text-[9px] font-bold text-terracotta dark:text-amber-300">0</span></span><span class="whitespace-nowrap">Commande</span>
     </button>
   </nav>
 
@@ -1118,15 +1118,11 @@
           <p id="detailNotes" class="text-ink/80 dark:text-paper/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
         </div>
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ink/10 dark:border-white/10">
-        <div class="flex flex-wrap gap-2">
-          <button id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm"><span>✨</span> Actualiser les infos IA</button>
-          <button type="button" onclick="queueCurrentDetailBookForOrder()" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm"><span>🛒</span> Commander</button>
-        </div>
-        <div class="flex gap-2 ml-auto">
-          <button onclick="editBookFromDetail()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-ink dark:bg-paper text-paper dark:text-ink">Modifier</button>
-          <button onclick="closeDetailModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-cream dark:bg-white/10 text-ink dark:text-paper">Fermer</button>
-        </div>
+      <div class="sticky bottom-0 -mx-4 sm:-mx-6 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-paper/95 dark:bg-[#24201c]/95 backdrop-blur-md border-t border-ink/10 dark:border-white/10 grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-2 z-10">
+        <button id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold px-3 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm"><span>✨</span><span>Actualiser</span></button>
+        <button type="button" onclick="queueCurrentDetailBookForOrder()" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 shadow-sm"><span>🛒</span><span>Commander</span></button>
+        <button onclick="editBookFromDetail()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl transition flex items-center justify-center">Modifier</button>
+        <button onclick="closeDetailModal()" class="bg-cream dark:bg-white/10 text-ink dark:text-paper text-xs sm:text-sm font-medium px-3.5 py-2.5 rounded-xl transition flex items-center justify-center">Fermer</button>
       </div>
     </div>
   </div>
@@ -1904,9 +1900,15 @@
           if (user) {
             hydrateAuthorAiFromStorageAndCloud();
             subscribeToUserBooks(user.uid);
-          } else if (unsubscribeFirestore) {
-            unsubscribeFirestore();
-            unsubscribeFirestore = null;
+          } else {
+            if (unsubscribeFirestore) {
+              unsubscribeFirestore();
+              unsubscribeFirestore = null;
+            }
+            if (unsubscribeUserPrefs) {
+              unsubscribeUserPrefs();
+              unsubscribeUserPrefs = null;
+            }
           }
         });
       } catch (err) {
@@ -1967,8 +1969,83 @@
       }
     }
 
+    let unsubscribeUserPrefs = null;
+    let isApplyingCloudOrderState = false;
+
+    async function pushUserPreferencesToFirestore() {
+      if (!fbDb || !currentUser || isApplyingCloudOrderState) return;
+      try {
+        const prof = loadOrderProfile();
+        const prefDoc = {
+          favoriteBooksellers,
+          activeBookseller,
+          orderQueue,
+          orderProfile: prof,
+          updatedAt: Date.now()
+        };
+        await fbDb.collection('users').doc(currentUser.uid)
+          .collection('preferences').doc('order_state')
+          .set(prefDoc, { merge: true });
+      } catch (e) {}
+    }
+
+    function subscribeToUserPreferences(uid) {
+      if (unsubscribeUserPrefs) unsubscribeUserPrefs();
+      const docRef = fbDb.collection('users').doc(uid).collection('preferences').doc('order_state');
+      unsubscribeUserPrefs = docRef.onSnapshot(async (snap) => {
+        if (!snap.exists) {
+          if (orderQueue.length > 0 || favoriteBooksellers.length > 1) {
+            await pushUserPreferencesToFirestore();
+          }
+          return;
+        }
+        const data = snap.data() || {};
+        isApplyingCloudOrderState = true;
+        try {
+          if (Array.isArray(data.favoriteBooksellers) && data.favoriteBooksellers.length > 0) {
+            favoriteBooksellers = data.favoriteBooksellers;
+            try { localStorage.setItem(FAVORITE_BOOKSELLERS_KEY, JSON.stringify(favoriteBooksellers)); } catch (e) {}
+          }
+          if (data.activeBookseller && data.activeBookseller.name) {
+            activeBookseller = data.activeBookseller;
+            try { localStorage.setItem(ACTIVE_BOOKSELLER_KEY, JSON.stringify(activeBookseller)); } catch (e) {}
+          }
+          if (Array.isArray(data.orderQueue)) {
+            orderQueue = data.orderQueue.map(item => {
+              const fmt = item.format || 'Format de poche';
+              const price = typeof item.price === 'number' && Number.isFinite(item.price)
+                ? item.price
+                : getDefaultFixedPriceForFormat(fmt, item);
+              return {
+                ...item,
+                format: fmt,
+                price,
+                priceSource: item.priceSource || 'Tarif poche',
+                holdStatus: item.holdStatus === 'ON_HOLD' ? 'ON_HOLD' : 'ACTIVE'
+              };
+            });
+            try { localStorage.setItem(ORDER_QUEUE_KEY, JSON.stringify(orderQueue)); } catch (e) {}
+          }
+          if (data.orderProfile && typeof data.orderProfile === 'object') {
+            try { localStorage.setItem(ORDER_PROFILE_KEY, JSON.stringify(data.orderProfile)); } catch (e) {}
+            const nEl = document.getElementById('orderCustomerName');
+            const pEl = document.getElementById('orderCustomerPhone');
+            const fEl = document.getElementById('orderDefaultFormat');
+            if (nEl && data.orderProfile.name) nEl.value = data.orderProfile.name;
+            if (pEl && data.orderProfile.phone) pEl.value = data.orderProfile.phone;
+            if (fEl && data.orderProfile.format) fEl.value = data.orderProfile.format;
+          }
+          updateOrderBadges();
+          if (typeof renderOrderView === 'function') renderOrderView();
+        } finally {
+          isApplyingCloudOrderState = false;
+        }
+      });
+    }
+
     function subscribeToUserBooks(uid) {
       if (unsubscribeFirestore) unsubscribeFirestore();
+      subscribeToUserPreferences(uid);
       const colRef = fbDb.collection('users').doc(uid).collection('books');
       unsubscribeFirestore = colRef.onSnapshot(async (snapshot) => {
         if (snapshot.empty && books.length > 0) {
@@ -2006,7 +2083,8 @@
         batch.set(docRef, b, { merge: true });
       });
       await batch.commit();
-      showToast(books.length + ' livres synchronisés avec votre compte Google.', 'success');
+      await pushUserPreferencesToFirestore();
+      showToast(books.length + ' livres, notations, favoris et commande synchronisés avec le Cloud.', 'success');
     }
 
     async function upsertBookCloud(book) {
@@ -5722,6 +5800,85 @@ Retourne UNIQUEMENT un JSON valide :
       }
     }
 
+    const authorPortraitLookupCache = {};
+    const authorPortraitLookupInFlight = new Set();
+
+    function buildFallbackAuthorSvgDataUrl(name = '', origin = '') {
+      const cleanName = String(name || 'Auteur').trim();
+      const parts = cleanName.replace(/\([^)]*\)/g, '').trim().split(/\s+/).filter(Boolean);
+      const initials = parts.length >= 2
+        ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+        : cleanName.slice(0, 2).toUpperCase();
+      const palettes = [
+        ['#2b241f', '#b85038'],
+        ['#223548', '#4b6b57'],
+        ['#3b2738', '#c68b38'],
+        ['#263b36', '#b85038']
+      ];
+      let h = 0;
+      for (let i = 0; i < cleanName.length; i++) h = (h * 31 + cleanName.charCodeAt(i)) >>> 0;
+      const [c1, c2] = palettes[h % palettes.length];
+      const sub = escapeHtml(String(origin || 'Auteur').slice(0, 14));
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="280" viewBox="0 0 240 280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="240" height="280" rx="20" fill="url(#g)"/><circle cx="120" cy="108" r="54" fill="rgba(255,255,255,0.14)"/><text x="120" y="124" text-anchor="middle" fill="#f8f5f0" font-family="Georgia,serif" font-size="44" font-weight="bold">${escapeHtml(initials)}</text><text x="120" y="218" text-anchor="middle" fill="#f8f5f0" font-family="sans-serif" font-size="14" font-weight="600" opacity="0.9">${sub}</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    async function fetchAuthorPortraitAuto(authorName) {
+      const cleanName = String(authorName || '').replace(/\([^)]*\)/g, '').trim();
+      if (!cleanName || authorPortraitLookupInFlight.has(cleanName)) return;
+      if (Object.prototype.hasOwnProperty.call(authorPortraitLookupCache, cleanName)) {
+        const cachedUrl = authorPortraitLookupCache[cleanName];
+        if (cachedUrl && AUTHOR_ATLAS_KNOWLEDGE[authorName]) {
+          AUTHOR_ATLAS_KNOWLEDGE[authorName].photoUrl = cachedUrl;
+        }
+        return;
+      }
+      authorPortraitLookupInFlight.add(cleanName);
+      try {
+        let foundUrl = '';
+        const sumUrl = `https://fr.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanName)}`;
+        const resp = await fetchWithTimeout(sumUrl, { headers: { 'Accept': 'application/json' } }, 2400);
+        if (resp.ok) {
+          const data = await resp.json();
+          foundUrl = data?.thumbnail?.source || data?.originalimage?.source || '';
+        }
+        if (!foundUrl) {
+          const olResp = await fetchWithTimeout(`https://openlibrary.org/search/authors.json?q=${encodeURIComponent(cleanName)}&limit=1`, {}, 2400);
+          if (olResp.ok) {
+            const olData = await olResp.json();
+            const key = olData?.docs?.[0]?.key;
+            if (key) {
+              const cand = `https://covers.openlibrary.org/a/olid/${encodeURIComponent(key)}-L.jpg`;
+              if (await verifyImageUrlLoads(cand)) foundUrl = cand;
+            }
+          }
+        }
+        authorPortraitLookupCache[cleanName] = foundUrl;
+        if (foundUrl) {
+          if (!AUTHOR_ATLAS_KNOWLEDGE[authorName]) {
+            AUTHOR_ATLAS_KNOWLEDGE[authorName] = {
+              origin: 'France',
+              era: 'Repère littéraire',
+              photoUrl: foundUrl,
+              movements: ['Littérature'],
+              summary: `${authorName} est répertorié dans votre atlas d'auteurs.`,
+              movementNote: '',
+              keyWorks: [],
+              influences: []
+            };
+          } else {
+            AUTHOR_ATLAS_KNOWLEDGE[authorName].photoUrl = foundUrl;
+          }
+          if (selectedAuthorName === authorName && typeof renderAuthorsAtlas === 'function') {
+            renderAuthorsAtlas();
+          }
+        }
+      } catch (e) {
+      } finally {
+        authorPortraitLookupInFlight.delete(cleanName);
+      }
+    }
+
     function renderAuthorsAtlas() {
       const wrapCard = document.getElementById('authorDidacticDetailCard');
       const selectEl = document.getElementById('authorSelectDropdown');
@@ -5945,11 +6102,13 @@ Retourne UNIQUEMENT un JSON valide :
         `<span class="text-xs font-medium px-2.5 py-1 rounded-lg bg-cream dark:bg-white/10 text-ink/85 dark:text-paper/85">${escapeHtml(w)}</span>`
       ).join('');
 
+      if (!currentAuthor.photoUrl && typeof fetchAuthorPortraitAuto === 'function') {
+        fetchAuthorPortraitAuto(currentAuthor.name);
+      }
       const initialLetter = escapeHtml((currentAuthor.name || '?').charAt(0));
       const fallbackAvatarHtml = `<div class="w-24 h-28 sm:w-28 sm:h-32 rounded-xl bg-gradient-to-br from-ink to-terracotta text-paper flex items-center justify-center font-serif text-3xl font-bold shrink-0 shadow-md">${initialLetter}</div>`;
-      const photoHtml = currentAuthor.photoUrl
-        ? `<img src="${escapeHtml(currentAuthor.photoUrl)}" alt="${escapeHtml(currentAuthor.name)}" class="w-24 h-28 sm:w-28 sm:h-32 object-cover rounded-xl shadow-md border border-ink/10 dark:border-white/10 shrink-0 bg-cream" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" /><div class="hidden">${fallbackAvatarHtml}</div>`
-        : fallbackAvatarHtml;
+      const effectivePhotoUrl = currentAuthor.photoUrl || buildFallbackAuthorSvgDataUrl(currentAuthor.name, currentAuthor.origin);
+      const photoHtml = `<img src="${escapeHtml(effectivePhotoUrl)}" alt="${escapeHtml(currentAuthor.name)}" class="w-24 h-28 sm:w-28 sm:h-32 object-cover rounded-xl shadow-md border border-ink/10 dark:border-white/10 shrink-0 bg-cream" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.classList.remove('hidden');" /><div class="hidden">${fallbackAvatarHtml}</div>`;
 
       wrapCard.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink/10 dark:border-white/10 pb-4">
@@ -6582,6 +6741,7 @@ Retourne UNIQUEMENT un JSON valide :
         localStorage.setItem(FAVORITE_BOOKSELLERS_KEY, JSON.stringify(favoriteBooksellers));
         localStorage.setItem(ACTIVE_BOOKSELLER_KEY, JSON.stringify(activeBookseller));
       } catch (e) {}
+      pushUserPreferencesToFirestore();
     }
 
     function selectFavoriteBookseller(id) {
@@ -6680,6 +6840,7 @@ Retourne UNIQUEMENT un JSON valide :
       customOrderEmailOverride = null;
       try { localStorage.setItem(ORDER_PROFILE_KEY, JSON.stringify(prof)); } catch (e) {}
       renderOrderView();
+      pushUserPreferencesToFirestore();
     }
 
     function hydrateOrderProfileInputs() {
@@ -6722,6 +6883,7 @@ Retourne UNIQUEMENT un JSON valide :
       try { localStorage.setItem(ORDER_QUEUE_KEY, JSON.stringify(orderQueue)); } catch (e) {}
       updateOrderBadges();
       renderOrderView();
+      pushUserPreferencesToFirestore();
     }
 
     function getActiveOrderItems() {
