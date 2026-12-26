@@ -2705,12 +2705,33 @@
       const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
       applyTheme(savedTheme);
 
+      const seedByKey = new Map(
+        buildInitialBooks().map(sb => [
+          `${String(sb.title || '').trim().toLowerCase()}|${String(sb.author || '').trim().toLowerCase()}`,
+          sb
+        ])
+      );
+      const mergeSeedCoversAndMeta = (bookItem) => {
+        const norm = { ...bookItem, genre: normalizeGenre(bookItem.genre, bookItem.category, bookItem.title) };
+        const key = `${String(norm.title || '').trim().toLowerCase()}|${String(norm.author || '').trim().toLowerCase()}`;
+        const seed = seedByKey.get(key);
+        if (seed) {
+          if (seed.coverUrl && norm.coverUrl !== seed.coverUrl) {
+            norm.coverUrl = seed.coverUrl;
+            norm.updatedAt = Date.now();
+          }
+          if (seed.year && !norm.year) norm.year = seed.year;
+          if (seed.category && !norm.category) norm.category = seed.category;
+        }
+        return norm;
+      };
+
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
           const parsedSaved = JSON.parse(saved);
           books = Array.isArray(parsedSaved)
-            ? parsedSaved.map(b => ({ ...b, genre: normalizeGenre(b.genre, b.category, b.title) }))
+            ? parsedSaved.map(mergeSeedCoversAndMeta)
             : buildInitialBooks();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
         } catch (e) {
@@ -3009,12 +3030,33 @@
         }
         const cloudBooks = [];
         let needsCloudGenreMigration = false;
+        const cloudSeedByKey = new Map(
+          buildInitialBooks().map(sb => [
+            `${String(sb.title || '').trim().toLowerCase()}|${String(sb.author || '').trim().toLowerCase()}`,
+            sb
+          ])
+        );
         snapshot.forEach(doc => {
           const raw = { id: doc.id, ...doc.data() };
           const normalized = normalizeGenre(raw.genre, raw.category, raw.title);
           const normOrig = normalizeOrigin(raw.origin, raw.author, raw.title);
-          if (raw.genre !== normalized || raw.origin !== normOrig) needsCloudGenreMigration = true;
-          cloudBooks.push({ ...raw, genre: normalized, origin: normOrig });
+          const key = `${String(raw.title || '').trim().toLowerCase()}|${String(raw.author || '').trim().toLowerCase()}`;
+          const seed = cloudSeedByKey.get(key);
+          const hasSeedCover = Boolean(seed && seed.coverUrl);
+          const mergedCover = hasSeedCover ? seed.coverUrl : (raw.coverUrl || '');
+          const mergedYear = (seed && seed.year) ? (raw.year || seed.year) : (raw.year || '');
+          const mergedCategory = (seed && seed.category) ? seed.category : (raw.category || '');
+          if (raw.genre !== normalized || raw.origin !== normOrig || (hasSeedCover && raw.coverUrl !== mergedCover)) {
+            needsCloudGenreMigration = true;
+          }
+          cloudBooks.push({
+            ...raw,
+            genre: normalized,
+            origin: normOrig,
+            coverUrl: mergedCover,
+            year: mergedYear,
+            category: mergedCategory
+          });
         });
         if (cloudBooks.length > 0) {
           books = cloudBooks;
