@@ -331,6 +331,15 @@
             >
               <span>⚡</span><span>Tout IA</span>
             </button>
+            <button
+              type="button"
+              id="refreshFolioCoversBtn"
+              onclick="refreshAllCoversWithFolioPriority()"
+              title="Actualiser les couvertures en priorité éditions Folio"
+              class="bg-amber-700 hover:bg-amber-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2.5 h-9 md:h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap"
+            >
+              <span>📘</span><span>Couv. Folio</span>
+            </button>
 
             <button
               type="button"
@@ -3081,38 +3090,112 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       });
     }
 
-    async function queryPublicSources(title, author) {
+    const PREFER_FOLIO_COVERS_KEY = 'ma_bibliotheque_prefer_folio_covers_v1';
+
+    function isFolioCoverPreferred() {
+      const raw = localStorage.getItem(PREFER_FOLIO_COVERS_KEY);
+      if (raw === null) return true;
+      return raw === 'true';
+    }
+
+    function setFolioCoverPreferred(val) {
+      localStorage.setItem(PREFER_FOLIO_COVERS_KEY, val ? 'true' : 'false');
+    }
+
+    async function refreshAllCoversWithFolioPriority() {
+      if (!Array.isArray(books) || books.length === 0) {
+        showToast('Aucun livre dans le catalogue.', 'info');
+        return;
+      }
+      const btn = document.getElementById('refreshFolioCoversBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>⏳</span><span>Folio...</span>';
+      }
+      let updatedCount = 0;
+      try {
+        for (let i = 0; i < books.length; i++) {
+          const b = books[i];
+          const pub = await queryPublicSources(b.title, b.author, { preferFolio: true, forceCover: true });
+          if (pub && pub.coverUrl && pub.coverUrl !== b.coverUrl) {
+            b.coverUrl = pub.coverUrl;
+            b.updatedAt = Date.now() + i;
+            updatedCount++;
+            if (updatedCount % 5 === 0) {
+              saveLocalBooks();
+            }
+          }
+          if (i < books.length - 1) {
+            await new Promise(r => setTimeout(r, 120));
+          }
+        }
+        saveLocalBooks();
+        if (currentUser && typeof syncLocalToFirestore === 'function') {
+          await syncLocalToFirestore().catch(() => {});
+        }
+        showToast(`${updatedCount} couverture(s) actualisée(s) avec priorité Folio.`, 'success');
+      } catch (err) {
+        showToast('Erreur mise à jour couvertures : ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span>📘</span><span>Couv. Folio</span>';
+        }
+      }
+    }
+
+    async function queryPublicSources(title, author, opts = {}) {
+      const preferFolio = typeof opts.preferFolio === 'boolean' ? opts.preferFolio : isFolioCoverPreferred();
+      const forceCover = Boolean(opts.forceCover);
       const info = { year: '', pages: '', category: '', coverUrl: '', description: '', critics: '' };
       const cleanTitle = String(title || '').replace(/\s*\([^)]*\)\s*$/g, '').trim() || String(title || '').trim();
       const cleanAuthor = String(author || '').replace(/\s*\([^)]*\)\s*$/g, '').replace(/\b(Collectif|Émile Ajar)\b/gi, '').trim();
-      const queriesToTry = [...new Set([
-        `${title} ${author}`.trim(),
-        `${cleanTitle} ${cleanAuthor}`.trim(),
-        cleanTitle
-      ])].filter(Boolean);
+      const queriesToTry = preferFolio
+        ? [...new Set([
+            `${cleanTitle} ${cleanAuthor} Folio Gallimard`.trim(),
+            `${cleanTitle} ${cleanAuthor} Folio`.trim(),
+            `${title} ${author}`.trim(),
+            `${cleanTitle} ${cleanAuthor}`.trim(),
+            cleanTitle
+          ])].filter(Boolean)
+        : [...new Set([
+            `${title} ${author}`.trim(),
+            `${cleanTitle} ${cleanAuthor}`.trim(),
+            cleanTitle
+          ])].filter(Boolean);
 
       const candidateCovers = [];
-      const addCoverCandidate = (u) => {
+      const addCoverCandidate = (u, isFolioHint = false) => {
         if (!u) return;
         const httpsUrl = String(u).replace(/^http:\/\//i, 'https://').trim();
-        if (httpsUrl && !candidateCovers.includes(httpsUrl)) candidateCovers.push(httpsUrl);
+        if (!httpsUrl) return;
+        const existingIdx = candidateCovers.findIndex(c => c.url === httpsUrl);
+        if (existingIdx !== -1) {
+          if (isFolioHint) candidateCovers[existingIdx].score += 20;
+          return;
+        }
+        let score = isFolioHint ? 20 : 0;
+        if (/large|extraLarge|-L\.jpg|width=600/i.test(httpsUrl)) score += 5;
+        candidateCovers.push({ url: httpsUrl, score });
       };
 
-      const parseGoogleVolume = (gData) => {
+      const parseGoogleVolume = (gData, isFolioQuery = false) => {
         if (!gData || !Array.isArray(gData.items)) return false;
         for (const item of gData.items) {
           const v = item && item.volumeInfo;
           if (!v) continue;
+          const metaBlob = `${v.title || ''} ${v.subtitle || ''} ${v.publisher || ''} ${(v.categories || []).join(' ')}`.toLowerCase();
+          const hasFolioInMeta = isFolioQuery || metaBlob.includes('folio') || metaBlob.includes('gallimard');
           if (!info.year && v.publishedDate) info.year = String(v.publishedDate).slice(0, 4);
           if (!info.pages && v.pageCount) info.pages = String(v.pageCount);
           if (!info.category && v.categories && v.categories.length) info.category = v.categories.join(', ');
           if (!info.description && v.description) info.description = v.description.replace(/<[^>]+>/g, '');
           if (v.imageLinks) {
-            addCoverCandidate(v.imageLinks.extraLarge);
-            addCoverCandidate(v.imageLinks.large);
-            addCoverCandidate(v.imageLinks.medium);
-            addCoverCandidate(v.imageLinks.thumbnail);
-            addCoverCandidate(v.imageLinks.smallThumbnail);
+            addCoverCandidate(v.imageLinks.extraLarge, hasFolioInMeta);
+            addCoverCandidate(v.imageLinks.large, hasFolioInMeta);
+            addCoverCandidate(v.imageLinks.medium, hasFolioInMeta);
+            addCoverCandidate(v.imageLinks.thumbnail, hasFolioInMeta);
+            addCoverCandidate(v.imageLinks.smallThumbnail, hasFolioInMeta);
           }
         }
         return gData.items.length > 0;
@@ -3122,46 +3205,51 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       if (Date.now() > googleBooksRateLimitedUntil) {
         for (const rawQ of queriesToTry) {
           if (Date.now() > googleBooksRateLimitedUntil) {
+            const isFolioQ = /\bfolio\b/i.test(rawQ);
             try {
               const q = encodeURIComponent(rawQ);
-              const gResFr = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=4&langRestrict=fr`);
+              const gResFr = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=5&langRestrict=fr`);
               if (gResFr.status === 429) {
                 googleBooksRateLimitedUntil = Date.now() + 5 * 60 * 1000;
                 break;
               } else if (gResFr.ok) {
-                parseGoogleVolume(await gResFr.json());
+                parseGoogleVolume(await gResFr.json(), isFolioQ);
               }
               if (candidateCovers.length === 0 && Date.now() > googleBooksRateLimitedUntil) {
-                const gResAny = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=4`);
+                const gResAny = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=5`);
                 if (gResAny.status === 429) {
                   googleBooksRateLimitedUntil = Date.now() + 5 * 60 * 1000;
                   break;
                 } else if (gResAny.ok) {
-                  parseGoogleVolume(await gResAny.json());
+                  parseGoogleVolume(await gResAny.json(), isFolioQ);
                 }
               }
             } catch (err) {}
           }
-          if (candidateCovers.length > 0 && info.year) break;
+          if (preferFolio && candidateCovers.some(c => c.score >= 20)) break;
+          if (!preferFolio && candidateCovers.length > 0 && info.year) break;
         }
       }
 
-      // 2. Open Library Search (jusqu'à 5 éditions pour trouver un cover_i valide)
+      // 2. Open Library Search (jusqu'à 6 éditions, avec priorité aux éditions Folio si demandé)
       try {
-        const olUrl = cleanAuthor
-          ? `https://openlibrary.org/search.json?title=${encodeURIComponent(cleanTitle)}&author=${encodeURIComponent(cleanAuthor)}&limit=5`
-          : `https://openlibrary.org/search.json?title=${encodeURIComponent(cleanTitle)}&limit=5`;
+        const olQuery = preferFolio
+          ? `${cleanTitle} ${cleanAuthor} Folio`.trim()
+          : (cleanAuthor ? `${cleanTitle} ${cleanAuthor}`.trim() : cleanTitle);
+        const olUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(olQuery)}&limit=6`;
         const olRes = await fetch(olUrl);
         if (olRes.ok) {
           const olData = await olRes.json();
           if (Array.isArray(olData.docs)) {
             for (const doc of olData.docs) {
+              const pubs = Array.isArray(doc.publisher) ? doc.publisher.join(' ').toLowerCase() : '';
+              const isDocFolio = pubs.includes('folio') || pubs.includes('gallimard');
               if (!info.year && doc.first_publish_year) info.year = String(doc.first_publish_year);
               if (!info.pages && doc.number_of_pages_median) info.pages = String(doc.number_of_pages_median);
               if (!info.category && doc.subject && doc.subject.length) info.category = doc.subject.slice(0, 3).join(', ');
               if (doc.cover_i) {
-                addCoverCandidate(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`);
-                addCoverCandidate(`https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`);
+                addCoverCandidate(`https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg`, isDocFolio);
+                addCoverCandidate(`https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg`, isDocFolio);
               }
             }
           }
@@ -3190,10 +3278,11 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         } catch (err) {}
       }
 
-      // 4. Vérification automatique que l'URL d'image charge réellement (ignore les images fantômes 1x1 ou cassées)
+      // 4. Vérification automatique que l'URL d'image charge réellement (priorité aux meilleures correspondances Folio)
+      candidateCovers.sort((a, b) => (b.score || 0) - (a.score || 0));
       for (const cand of candidateCovers) {
-        if (await verifyImageUrlLoads(cand)) {
-          info.coverUrl = cand;
+        if (await verifyImageUrlLoads(cand.url)) {
+          info.coverUrl = cand.url;
           break;
         }
       }
