@@ -211,6 +211,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            <span id="aiQueueStatusBadge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 whitespace-nowrap"></span>
             <button
               type="button"
               id="batchEnrichBtn"
@@ -225,6 +226,15 @@
             >
               <span>✨</span>
               <span id="batchEnrichHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Enrichir 5 fiches (IA)</span>
+            </button>
+            <button
+              type="button"
+              id="enrichAllCatalogBtn"
+              onclick="enqueueAllCatalogBooksForAI()"
+              title="Tout enrichir par IA (file d'attente)"
+              class="bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2.5 h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap"
+            >
+              <span>⚡</span><span>Tout IA</span>
             </button>
 
             <button
@@ -506,6 +516,14 @@
             class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
           >
             <span>✨</span><span>Enrichir par IA</span>
+          </button>
+          <button
+            type="button"
+            id="authorEnrichAllBtn"
+            onclick="enqueueAllAuthorsForAI()"
+            class="bg-indigo-800 hover:bg-indigo-900 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
+          >
+            <span>⚡</span><span>Tout enrichir par IA</span>
           </button>
         </div>
       </div>
@@ -3929,6 +3947,229 @@ Identifie TOUS les livres visibles et retourne exclusivement un objet JSON en fr
     }
 
     // --- 5d. BATCH ENRICHMENT ---
+    const aiTaskQueue = [];
+    const aiQueuedKeys = new Set();
+    let isProcessingAiQueue = false;
+    let aiQueueCompletedCount = 0;
+    let aiQueueErrorCount = 0;
+
+    function updateAiQueueBadgeUI() {
+      const badge = document.getElementById('aiQueueStatusBadge');
+      const allCatBtn = document.getElementById('enrichAllCatalogBtn');
+      const allAuthBtn = document.getElementById('authorEnrichAllBtn');
+      const remaining = aiTaskQueue.length;
+
+      if (badge) {
+        if (isProcessingAiQueue || remaining > 0) {
+          badge.textContent = `⏳ File IA : ${remaining} restant(s)`;
+          badge.classList.remove('hidden');
+        } else {
+          badge.textContent = '';
+          badge.classList.add('hidden');
+        }
+      }
+      if (allCatBtn) {
+        allCatBtn.innerHTML = isProcessingAiQueue || remaining > 0
+          ? `<span>⏳</span><span>File (${remaining})</span>`
+          : '<span>⚡</span><span>Tout IA</span>';
+      }
+      if (allAuthBtn) {
+        allAuthBtn.innerHTML = isProcessingAiQueue || remaining > 0
+          ? `<span>⏳</span><span>File (${remaining})</span>`
+          : '<span>⚡</span><span>Tout enrichir par IA</span>';
+      }
+    }
+
+    function enqueueAiTask(task) {
+      if (!task || !task.key) return false;
+      if (aiQueuedKeys.has(task.key)) return false;
+      aiQueuedKeys.add(task.key);
+      aiTaskQueue.push(task);
+      updateAiQueueBadgeUI();
+      if (!isProcessingAiQueue) {
+        processAiTaskQueue();
+      }
+      return true;
+    }
+
+    async function executeSingleAuthorAiEnrichment(authorName) {
+      const allAuthors = buildAuthorAtlasCatalog();
+      const current = allAuthors.find(a => a.name === authorName);
+      if (!current) return false;
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (!apiKey) return false;
+
+      const userBooks = getAuthorCatalogBooks(current.name).map(b => `${b.title} (${b.status}${b.rating ? `, ${b.rating}/5` : ''})`).join(', ');
+      const prompt = `Tu es un professeur de littérature et libraire pédagogue. Rédige une fiche biographique et des liens d'influence riches en français sur l'auteur "${current.name}".
+Livres du lecteur pour cet auteur : ${userBooks || 'aucun livre encore au catalogue'}.
+Retourne UNIQUEMENT un JSON valide :
+{
+  "era": "ex: 1802 – 1885 (XIXe s.)",
+  "origin": "ex: France",
+  "movements": ["Courant 1", "Courant 2"],
+  "summary": "Présentation biographique claire en 3 à 4 phrases.",
+  "historicalContext": "Contexte historique et sociétal de l'époque de l'auteur en 2 à 3 phrases.",
+  "movementNote": "Explication en 2 phrases des courants de l'auteur.",
+  "keyWorks": ["Œuvre 1", "Œuvre 2", "Œuvre 3"],
+  "influences": [
+    {
+      "target": "Nom d'un auteur (lu ou non lu)",
+      "type": "INFLUENCE",
+      "label": "Lien court (ex: filiation romanesque)",
+      "note": "Explication concise de l'influence ou du dialogue."
+    }
+  ]
+}`;
+      const aiRes = await callGeminiAPI(prompt);
+      if (aiRes && aiRes.summary) {
+        const enrichedAuthorEntry = {
+          origin: normalizeOrigin(aiRes.origin || current.origin, current.name, ''),
+          era: aiRes.era || current.era,
+          photoUrl: current.photoUrl || '',
+          movements: Array.isArray(aiRes.movements) && aiRes.movements.length ? aiRes.movements : current.movements,
+          summary: aiRes.summary,
+          historicalContext: aiRes.historicalContext || current.historicalContext || '',
+          movementNote: aiRes.movementNote || current.movementNote,
+          keyWorks: Array.isArray(aiRes.keyWorks) && aiRes.keyWorks.length ? aiRes.keyWorks : current.keyWorks,
+          influences: Array.isArray(aiRes.influences) && aiRes.influences.length ? aiRes.influences.slice(0, 6) : current.influences
+        };
+        AUTHOR_ATLAS_KNOWLEDGE[current.name] = enrichedAuthorEntry;
+        saveAuthorAiEntry(current.name, enrichedAuthorEntry);
+        if (selectedAuthorName === current.name && typeof renderAuthorsAtlas === 'function') {
+          renderAuthorsAtlas();
+        }
+        return true;
+      }
+      return false;
+    }
+
+    async function processAiTaskQueue() {
+      if (isProcessingAiQueue) return;
+      isProcessingAiQueue = true;
+      aiQueueCompletedCount = 0;
+      aiQueueErrorCount = 0;
+      updateAiQueueBadgeUI();
+
+      let booksDirty = false;
+      try {
+        while (aiTaskQueue.length > 0) {
+          const task = aiTaskQueue.shift();
+          aiQueuedKeys.delete(task.key);
+          updateAiQueueBadgeUI();
+
+          try {
+            if (task.kind === 'book') {
+              const b = books.find(x => x.id === task.bookId);
+              if (b) {
+                const info = await enrichWithAIAndSources(b.title, b.author);
+                if (hasEnrichmentPayload(info)) {
+                  if (info.year) b.year = info.year;
+                  if (info.pages) b.pages = info.pages;
+                  if (info.genre && (task.refreshMode || !b.genre)) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
+                  if (info.category) b.category = info.category;
+                  if (info.coverUrl && (task.refreshMode || !b.coverUrl)) b.coverUrl = info.coverUrl;
+                  if (info.description) b.description = info.description;
+                  if (info.critics) b.critics = info.critics;
+                  b.aiEnriched = true;
+                  b.updatedAt = Date.now();
+                  await upsertBookCloud(b);
+                  booksDirty = true;
+                  aiQueueCompletedCount++;
+                  if (booksDirty && aiQueueCompletedCount % 3 === 0) {
+                    saveLocalBooks();
+                    booksDirty = false;
+                  }
+                }
+              }
+            } else if (task.kind === 'author') {
+              const ok = await executeSingleAuthorAiEnrichment(task.authorName);
+              if (ok) aiQueueCompletedCount++;
+            }
+
+            // Cadence prudente entre appels pour éviter de surcharger l'API
+            if (aiTaskQueue.length > 0) {
+              await new Promise(r => setTimeout(r, 1100));
+            }
+          } catch (err) {
+            aiQueueErrorCount++;
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('quota') || msg.includes('429') || msg.includes('demand') || msg.includes('overloaded')) {
+              await new Promise(r => setTimeout(r, 2600));
+            }
+          }
+        }
+      } finally {
+        isProcessingAiQueue = false;
+        if (booksDirty) saveLocalBooks();
+        updateAiQueueBadgeUI();
+        renderBooks();
+        if (aiQueueCompletedCount > 0) {
+          showToast(`File IA terminée : ${aiQueueCompletedCount} fiche(s) enrichie(s).`, 'success');
+        } else if (aiQueueErrorCount > 0) {
+          showToast('File IA interrompue ou limitée par l’API.', 'error');
+        }
+      }
+    }
+
+    function enqueueAllCatalogBooksForAI() {
+      if (books.length === 0) {
+        showToast('Aucun livre dans le catalogue.', 'info');
+        return;
+      }
+      const filtered = getFilteredBooks();
+      const pool = filtered.length > 0 ? filtered : books;
+      let targets = pool.filter(b => !isBookEnriched(b));
+      let refreshMode = false;
+      if (targets.length === 0) {
+        targets = pool;
+        refreshMode = true;
+      }
+      let added = 0;
+      targets.forEach(b => {
+        if (enqueueAiTask({
+          key: `book_${b.id}_${refreshMode ? 'r' : 'n'}`,
+          kind: 'book',
+          bookId: b.id,
+          refreshMode
+        })) {
+          added++;
+        }
+      });
+      if (added > 0) {
+        showToast(`${added} livre(s) ajouté(s) à la file d'attente IA.`, 'info');
+      } else {
+        showToast('Ces livres sont déjà dans la file d’attente IA.', 'info');
+      }
+    }
+
+    function enqueueAllAuthorsForAI() {
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (!apiKey) {
+        showToast('Configurez votre clé Gemini dans les réglages pour enrichir les auteurs.', 'info');
+        return;
+      }
+      const allAuthors = buildAuthorAtlasCatalog();
+      if (!allAuthors.length) {
+        showToast('Aucun auteur disponible.', 'info');
+        return;
+      }
+      let added = 0;
+      allAuthors.forEach(a => {
+        if (enqueueAiTask({
+          key: `author_${a.name}`,
+          kind: 'author',
+          authorName: a.name
+        })) {
+          added++;
+        }
+      });
+      if (added > 0) {
+        showToast(`${added} auteur(s) ajouté(s) à la file d'attente IA.`, 'info');
+      } else {
+        showToast('Tous les auteurs sont déjà dans la file d’attente IA.', 'info');
+      }
+    }
+
     async function enrichBatchBooks(count = 5) {
       let toEnrich = books.filter(b => !isBookEnriched(b)).slice(0, count);
       let refreshMode = false;
@@ -3941,38 +4182,19 @@ Identifie TOUS les livres visibles et retourne exclusivement un objet JSON en fr
         toEnrich = (filtered.length > 0 ? filtered : books).slice(0, count);
         refreshMode = true;
       }
-      const btn = document.getElementById('batchEnrichBtn');
-      if (btn) btn.disabled = true;
-      let successCount = 0;
-      try {
-        for (const b of toEnrich) {
-          try {
-            const info = await enrichWithAIAndSources(b.title, b.author);
-            if (hasEnrichmentPayload(info)) {
-              if (info.year) b.year = info.year;
-              if (info.pages) b.pages = info.pages;
-              if (info.genre && (refreshMode || !b.genre)) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
-              if (info.category) b.category = info.category;
-              if (info.coverUrl && (refreshMode || !b.coverUrl)) b.coverUrl = info.coverUrl;
-              if (info.description) b.description = info.description;
-              if (info.critics) b.critics = info.critics;
-              b.aiEnriched = true;
-              b.updatedAt = Date.now();
-              await upsertBookCloud(b);
-              successCount++;
-            }
-            await new Promise(r => setTimeout(r, 400));
-          } catch (e) {}
+      let added = 0;
+      toEnrich.forEach(b => {
+        if (enqueueAiTask({
+          key: `book_${b.id}_${refreshMode ? 'r' : 'n'}`,
+          kind: 'book',
+          bookId: b.id,
+          refreshMode
+        })) {
+          added++;
         }
-        saveLocalBooks();
-        if (successCount > 0) {
-          showToast(`${successCount} ouvrage(s) enrichi(s) avec succès.`, 'success');
-        } else {
-          showToast('Aucun livre enrichi (vérifiez le message Gemini affiché).', 'error');
-        }
-      } finally {
-        if (btn) btn.disabled = false;
-        renderBooks();
+      });
+      if (added > 0) {
+        showToast(`${added} ouvrage(s) mis en file d'attente IA.`, 'info');
       }
     }
 
