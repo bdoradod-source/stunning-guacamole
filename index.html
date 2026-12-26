@@ -23,12 +23,12 @@
             sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
           },
           colors: {
-            paper: '#f8f5f0',
-            cream: '#efeae1',
-            ink: '#1e1b18',
-            terracotta: '#b85038',
-            sage: '#4b6b57',
-            ochre: '#c68b38',
+            paper: '#FAF8F5',
+            cream: '#F1ECE3',
+            ink: '#1C1A17',
+            terracotta: '#C85A32',
+            sage: '#4A6B57',
+            ochre: '#C58B34',
           }
         }
       }
@@ -36,15 +36,25 @@
   </script>
   <style>
     body {
-      background-color: #f8f5f0;
-      color: #1e1b18;
+      background-color: #FAF8F5;
+      color: #1C1A17;
       font-family: 'Plus Jakarta Sans', sans-serif;
       -webkit-tap-highlight-color: transparent;
-      transition: background-color 0.2s ease, color 0.2s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
     html.dark body {
-      background-color: #171513;
-      color: #f3efe9;
+      background-color: #141210;
+      color: #F4F0EA;
+    }
+    .editorial-surface {
+      background-color: #FFFFFF;
+      border: 1px solid rgba(28, 26, 23, 0.09);
+      box-shadow: 0 1px 2px rgba(28, 26, 23, 0.04);
+    }
+    html.dark .editorial-surface {
+      background-color: #1D1A17;
+      border-color: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
     }
     .book-spine {
       box-shadow: inset 6px 0 12px rgba(0,0,0,0.22), 0 8px 18px -6px rgba(30,27,24,0.2);
@@ -72,11 +82,11 @@
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto z-[70] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
-  <!-- TOP BAR -->
-  <header class="sticky top-0 z-30 bg-paper/90 dark:bg-[#1f1c19]/90 backdrop-blur-md border-b border-ink/10 dark:border-white/10">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-ink dark:bg-terracotta text-paper flex items-center justify-center font-serif text-xl font-bold shadow-sm shrink-0">B</div>
+  <!-- TOP BAR (ÉDITORIAL CONTEMPORAIN + RECHERCHE OUVERTE + BOUTON AJOUTER) -->
+  <header class="sticky top-0 z-30 bg-paper/95 dark:bg-[#141210]/95 backdrop-blur-sm border-b border-ink/10 dark:border-white/10">
+    <div class="max-w-6xl mx-auto px-4 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5">
+      <div onclick="switchTab('catalog')" class="flex items-center gap-2.5 min-w-0 cursor-pointer shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-ink dark:bg-terracotta text-paper flex items-center justify-center font-serif text-xl font-bold shrink-0">B</div>
         <div class="min-w-0">
           <h1 class="font-serif text-xl sm:text-2xl font-bold leading-none tracking-tight text-ink dark:text-paper truncate">Ma Bibliothèque</h1>
           <p id="syncBadge" class="text-[11px] text-ink/60 dark:text-paper/60 font-medium mt-0.5 flex items-center gap-1 truncate">
@@ -85,14 +95,34 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="toggleDarkMode()" id="themeToggleBtn" title="Basculer le thème clair / sombre" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm px-2.5 py-2 rounded-xl transition" aria-label="Thème sombre">
+      <!-- BARRE DE RECHERCHE OUVERTE (CATALOGUE + HORS CATALOGUE) -->
+      <form onsubmit="event.preventDefault(); runOpenWorldSearch();" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl flex items-center gap-1.5 bg-white dark:bg-[#1D1A17] border border-ink/15 dark:border-white/15 focus-within:border-terracotta rounded-xl px-3 py-1.5 transition-colors">
+        <span class="text-ink/50 dark:text-paper/50 text-xs shrink-0">🔎</span>
+        <input
+          type="search"
+          id="openWorldSearchInput"
+          oninput="handleOpenWorldSearchInput(this.value)"
+          placeholder="Explorer un livre ou un auteur (catalogue &amp; hors catalogue)..."
+          aria-label="Recherche ouverte livres et auteurs"
+          class="w-full min-w-0 bg-transparent text-xs sm:text-sm text-ink dark:text-paper placeholder:text-ink/45 dark:placeholder:text-paper/45 focus:outline-none"
+        />
+        <button
+          type="submit"
+          id="openWorldSearchBtn"
+          class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition shrink-0"
+        >
+          Explorer
+        </button>
+      </form>
+
+      <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="openAddModal()" id="topAddBookBtn" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs sm:text-sm font-semibold px-3 sm:px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
+          <span>+</span><span>Ajouter un livre</span>
+        </button>
+        <button type="button" onclick="toggleDarkMode()" id="themeToggleBtn" title="Basculer le thème clair / sombre" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm px-2.5 py-2 rounded-xl transition" aria-label="Thème sombre">
           <span id="themeToggleIcon">🌙</span>
         </button>
-        <button onclick="openAddModal()" class="bg-terracotta hover:bg-terracotta/90 text-white text-sm font-semibold px-3 sm:px-3.5 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
-          <span>+</span><span class="hidden sm:inline">Ajouter un livre</span>
-        </button>
-        <button onclick="openAccountModal()" id="accountBtn" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl transition flex items-center gap-2">
+        <button type="button" onclick="openAccountModal()" id="accountBtn" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-sm font-medium px-2.5 sm:px-3 py-2 rounded-xl transition flex items-center gap-2">
           <img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt="" />
           <span id="accountLabel" class="hidden sm:inline">Connexion Google</span>
           <span class="sm:hidden">⚙️</span>
@@ -108,6 +138,7 @@
     <div class="hidden md:flex items-center justify-between gap-4 mb-4 border-b border-ink/10 dark:border-white/10 pb-2">
       <div class="flex items-center gap-1.5">
         <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Catalogue</button>
+        <button onclick="switchTab('search')" id="tab-search" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recherche <span id="searchBadgeCount" class="ml-1 px-1.5 py-0.2 text-[11px] rounded-full bg-indigo-500/15 text-indigo-700 dark:bg-indigo-400/20 dark:text-indigo-200 font-bold">0</span></button>
         <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
         <button onclick="switchTab('authors')" id="tab-authors" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Auteurs</button>
         <button onclick="switchTab('stats')" id="tab-stats" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Statistiques</button>
@@ -115,6 +146,54 @@
       </div>
       <div class="text-xs font-medium text-ink/65 dark:text-paper/65 truncate" id="headerCount">95 ouvrages répertoriés</div>
     </div>
+
+    <!-- VIEW: OPEN WORLD SEARCH (VUES ŒUVRES & AUTEURS — CATALOGUE & HORS CATALOGUE) -->
+    <section id="view-search" class="hidden space-y-6">
+      <div class="editorial-surface rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-ink/10 dark:border-white/10 pb-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Recherche ouverte · Éditorial Contemporain</p>
+            <h2 id="openWorldSearchHeading" class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper mt-0.5">Résultats de recherche</h2>
+            <p id="openWorldSearchSubtitle" class="text-xs sm:text-sm text-ink/65 dark:text-paper/65 mt-0.5">Croise votre catalogue et les ouvrages / auteurs hors catalogue.</p>
+          </div>
+
+          <!-- SOUS-VUES : ŒUVRES & AUTEURS -->
+          <div class="inline-flex items-center gap-1.5 bg-cream dark:bg-[#141210] p-1 rounded-xl border border-ink/10 dark:border-white/10 self-start md:self-auto">
+            <button
+              type="button"
+              id="searchSubtab-works"
+              onclick="switchOpenWorldSubtab('works')"
+              class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink transition"
+            >
+              📖 Vue Œuvres <span id="searchWorksCountBadge" class="ml-1 opacity-80">(0)</span>
+            </button>
+            <button
+              type="button"
+              id="searchSubtab-authors"
+              onclick="switchOpenWorldSubtab('authors')"
+              class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 transition"
+            >
+              ✒️ Vue Auteurs <span id="searchAuthorsCountBadge" class="ml-1 opacity-80">(0)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5" id="openWorldScopePills">
+            <button type="button" data-scope="ALL" onclick="setOpenWorldScope('ALL')" class="ow-scope-pill px-3 py-1 rounded-full font-semibold bg-terracotta text-white">Tout (Catalogue + Hors catalogue)</button>
+            <button type="button" data-scope="EXTERNAL" onclick="setOpenWorldScope('EXTERNAL')" class="ow-scope-pill px-3 py-1 rounded-full font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Hors catalogue</button>
+            <button type="button" data-scope="CATALOG" onclick="setOpenWorldScope('CATALOG')" class="ow-scope-pill px-3 py-1 rounded-full font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Déjà au catalogue</button>
+          </div>
+          <span id="openWorldStatusNote" class="text-[11px] text-ink/60 dark:text-paper/60"></span>
+        </div>
+      </div>
+
+      <!-- VUE ŒUVRES -->
+      <div id="openWorldWorksPanel" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- VUE AUTEURS -->
+      <div id="openWorldAuthorsPanel" class="hidden grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
@@ -7711,7 +7790,7 @@ Retourne UNIQUEMENT un JSON valide :
       if (tab === 'authors' && typeof renderAuthorsAtlas === 'function') renderAuthorsAtlas();
       if (tab === 'stats' && typeof renderStats === 'function') renderStats();
       if (tab === 'order' && typeof renderOrderView === 'function') renderOrderView();
-      ['catalog', 'reco', 'authors', 'stats', 'order'].forEach(t => {
+      ['search', 'catalog', 'reco', 'authors', 'stats', 'order'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const deskBtn = document.getElementById('tab-' + t);
         if (deskBtn) {
@@ -7890,6 +7969,436 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     initApp();
+  
+    // --- 10. RECHERCHE OUVERTE (VUES ŒUVRES & AUTEURS — CATALOGUE & HORS CATALOGUE) ---
+    let openWorldSubtab = 'works'; // 'works' | 'authors'
+    let openWorldScope = 'ALL'; // 'ALL' | 'EXTERNAL' | 'CATALOG'
+    let openWorldWorkResults = [];
+    let openWorldAuthorResults = [];
+    let openWorldSearchTimer = null;
+    let openWorldSearchSeq = 0;
+
+    function switchOpenWorldSubtab(sub) {
+      openWorldSubtab = sub === 'authors' ? 'authors' : 'works';
+      const wBtn = document.getElementById('searchSubtab-works');
+      const aBtn = document.getElementById('searchSubtab-authors');
+      const wPanel = document.getElementById('openWorldWorksPanel');
+      const aPanel = document.getElementById('openWorldAuthorsPanel');
+
+      if (wBtn) {
+        wBtn.className = openWorldSubtab === 'works'
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 transition';
+      }
+      if (aBtn) {
+        aBtn.className = openWorldSubtab === 'authors'
+          ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink transition'
+          : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 transition';
+      }
+      if (wPanel) wPanel.classList.toggle('hidden', openWorldSubtab !== 'works');
+      if (aPanel) {
+        aPanel.classList.toggle('hidden', openWorldSubtab !== 'authors');
+        aPanel.classList.toggle('grid', openWorldSubtab === 'authors');
+      }
+    }
+
+    function setOpenWorldScope(scope) {
+      openWorldScope = ['ALL', 'EXTERNAL', 'CATALOG'].includes(scope) ? scope : 'ALL';
+      document.querySelectorAll('#openWorldScopePills .ow-scope-pill').forEach(btn => {
+        const active = btn.dataset.scope === openWorldScope;
+        btn.className = active
+          ? 'ow-scope-pill px-3 py-1 rounded-full font-semibold bg-terracotta text-white'
+          : 'ow-scope-pill px-3 py-1 rounded-full font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80';
+      });
+      renderOpenWorldSearchResults();
+    }
+
+    function handleOpenWorldSearchInput(val) {
+      if (openWorldSearchTimer) clearTimeout(openWorldSearchTimer);
+      const q = String(val || '').trim();
+      if (q.length < 2) return;
+      openWorldSearchTimer = setTimeout(() => {
+        runOpenWorldSearch({ silent: true, autoNavigate: false });
+      }, 480);
+    }
+
+    async function runOpenWorldSearch(opts = {}) {
+      const silent = Boolean(opts?.silent);
+      const autoNavigate = opts?.autoNavigate !== false;
+      const rawQ = (document.getElementById('openWorldSearchInput')?.value || '').trim();
+      if (!rawQ) {
+        if (!silent) showToast('Saisissez un titre, un auteur ou un thème.', 'info');
+        return;
+      }
+
+      const seq = ++openWorldSearchSeq;
+      const qLow = rawQ.toLowerCase();
+      if (autoNavigate) {
+        switchTab('search');
+      }
+
+      const headingEl = document.getElementById('openWorldSearchHeading');
+      const statusEl = document.getElementById('openWorldStatusNote');
+      if (headingEl) headingEl.textContent = `Résultats pour « ${rawQ} »`;
+      if (statusEl) statusEl.textContent = 'Recherche dans le catalogue et au-delà...';
+
+      const workMap = new Map();
+      const authorMap = new Map();
+
+      const registerWork = (w) => {
+        if (!w || !w.title) return;
+        const t = String(w.title).trim();
+        const a = String(w.author || 'Auteur inconnu').trim();
+        const key = normalizeBookLookupKey(t, a) || `${t.toLowerCase()}|${a.toLowerCase()}`;
+        const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === key);
+        const inCat = Boolean(catMatch);
+
+        if (!workMap.has(key)) {
+          workMap.set(key, {
+            id: catMatch?.id || ('ow_w_' + key.replace(/[^a-z0-9]/g, '_')),
+            title: t,
+            author: a,
+            genre: normalizeGenre(w.genre || catMatch?.genre || '', w.category || catMatch?.category || '', t),
+            year: String(w.year || catMatch?.year || ''),
+            pages: String(w.pages || catMatch?.pages || ''),
+            origin: normalizeOrigin(w.origin || catMatch?.origin || '', a, t),
+            coverUrl: w.coverUrl || catMatch?.coverUrl || '',
+            description: w.description || catMatch?.description || '',
+            inCatalog: inCat,
+            catalogStatus: catMatch?.status || ''
+          });
+        } else if (inCat && !workMap.get(key).inCatalog) {
+          const prev = workMap.get(key);
+          prev.inCatalog = true;
+          prev.id = catMatch.id;
+          prev.catalogStatus = catMatch.status || '';
+        }
+      };
+
+      const registerAuthor = (au) => {
+        if (!au || !au.name) return;
+        const name = String(au.name).trim();
+        const key = name.toLowerCase();
+        const catBooks = getAuthorCatalogBooks(name);
+        const known = AUTHOR_ATLAS_KNOWLEDGE[name] || null;
+        if (!authorMap.has(key)) {
+          authorMap.set(key, {
+            name,
+            origin: normalizeOrigin(au.origin || known?.origin || '', name, ''),
+            era: au.era || known?.era || 'Repère littéraire',
+            summary: au.summary || known?.summary || `Auteur lié à « ${rawQ} ».`,
+            keyWorks: Array.isArray(au.keyWorks) && au.keyWorks.length ? au.keyWorks : (known?.keyWorks || []),
+            inCatalog: catBooks.length > 0,
+            catalogCount: catBooks.length
+          });
+        }
+      };
+
+      // 1. Catalogue local
+      books.forEach(b => {
+        const match = (b.title || '').toLowerCase().includes(qLow)
+          || (b.author || '').toLowerCase().includes(qLow)
+          || (b.genre || '').toLowerCase().includes(qLow);
+        if (match) {
+          registerWork({
+            title: b.title,
+            author: b.author,
+            genre: b.genre,
+            year: b.year,
+            pages: b.pages,
+            origin: b.origin,
+            coverUrl: b.coverUrl,
+            description: b.description
+          });
+          if (b.author && (b.author || '').toLowerCase().includes(qLow) || (b.title || '').toLowerCase().includes(qLow)) {
+            registerAuthor({ name: b.author, origin: b.origin });
+          }
+        }
+      });
+
+      // 2. Atlas d'auteurs (catalogue + hors catalogue)
+      const atlasAll = buildAuthorAtlasCatalog();
+      atlasAll.forEach(a => {
+        const hit = (a.name || '').toLowerCase().includes(qLow)
+          || (a.summary || '').toLowerCase().includes(qLow)
+          || (a.keyWorks || []).some(w => String(w).toLowerCase().includes(qLow));
+        if (hit) {
+          registerAuthor(a);
+          (a.keyWorks || []).forEach(kw => {
+            if (String(kw).toLowerCase().includes(qLow) || (a.name || '').toLowerCase().includes(qLow)) {
+              registerWork({ title: kw, author: a.name, origin: a.origin });
+            }
+          });
+        }
+      });
+
+      // 3. Open Library (œuvres & auteurs hors catalogue)
+      try {
+        const olResp = await fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(rawQ)}&limit=6`, {}, 2600);
+        if (olResp.ok) {
+          const olData = await olResp.json();
+          if (Array.isArray(olData?.docs)) {
+            olData.docs.slice(0, 6).forEach(doc => {
+              if (!doc.title) return;
+              const authName = Array.isArray(doc.author_name) && doc.author_name.length ? doc.author_name[0] : 'Auteur inconnu';
+              registerWork({
+                title: doc.title,
+                author: authName,
+                year: doc.first_publish_year ? String(doc.first_publish_year) : '',
+                pages: doc.number_of_pages_median ? String(doc.number_of_pages_median) : '',
+                coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : ''
+              });
+              if (authName !== 'Auteur inconnu') {
+                registerAuthor({
+                  name: authName,
+                  era: doc.first_publish_year ? `Vers ${doc.first_publish_year}` : 'Repère littéraire',
+                  keyWorks: [doc.title]
+                });
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
+      // 4. Enrichissement IA (œuvres & auteurs pertinents, catalogue & hors catalogue)
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (apiKey && seq === openWorldSearchSeq) {
+        try {
+          const prompt = `Tu es un libraire et historien de la littérature.
+Requête de recherche ouverte : "${rawQ}".
+Retourne jusqu'à 4 œuvres pertinentes (en français ou traduites en français) et jusqu'à 3 auteurs pertinents (qu'ils soient classiques ou contemporains, dans ou hors du catalogue du lecteur).
+Retourne UNIQUEMENT un JSON valide :
+{
+  "works": [
+    {
+      "title": "Titre en français",
+      "author": "Auteur",
+      "origin": "France",
+      "year": "1950",
+      "pages": "280",
+      "genre": "Roman historique",
+      "description": "Résumé concis en 2 phrases"
+    }
+  ],
+  "authors": [
+    {
+      "name": "Nom de l'auteur",
+      "origin": "France",
+      "era": "XIXe s.",
+      "summary": "Présentation courte en 2 phrases",
+      "keyWorks": ["Œuvre phare 1", "Œuvre phare 2"]
+    }
+  ]
+}
+"genre" doit appartenir à : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}.`;
+          const aiRes = await callGeminiAPI(prompt);
+          if (seq !== openWorldSearchSeq) return;
+          if (Array.isArray(aiRes?.works)) {
+            aiRes.works.slice(0, 4).forEach(w => registerWork(w));
+          }
+          if (Array.isArray(aiRes?.authors)) {
+            aiRes.authors.slice(0, 3).forEach(au => registerAuthor(au));
+          }
+        } catch (err) {
+          if (!silent) showToast('Recherche IA : ' + err.message, 'error');
+        }
+      }
+
+      if (seq !== openWorldSearchSeq) return;
+      openWorldWorkResults = [...workMap.values()].slice(0, 15);
+      openWorldAuthorResults = [...authorMap.values()].slice(0, 12);
+      renderOpenWorldSearchResults();
+    }
+
+    function renderOpenWorldSearchResults() {
+      const worksEl = document.getElementById('openWorldWorksPanel');
+      const authorsEl = document.getElementById('openWorldAuthorsPanel');
+      const wBadge = document.getElementById('searchWorksCountBadge');
+      const aBadge = document.getElementById('searchAuthorsCountBadge');
+      const topBadge = document.getElementById('searchBadgeCount');
+      const statusEl = document.getElementById('openWorldStatusNote');
+
+      const filteredWorks = openWorldWorkResults.filter(w => {
+        if (openWorldScope === 'EXTERNAL') return !w.inCatalog;
+        if (openWorldScope === 'CATALOG') return w.inCatalog;
+        return true;
+      });
+
+      const filteredAuthors = openWorldAuthorResults.filter(a => {
+        if (openWorldScope === 'EXTERNAL') return !a.inCatalog;
+        if (openWorldScope === 'CATALOG') return a.inCatalog;
+        return true;
+      });
+
+      if (wBadge) wBadge.textContent = `(${filteredWorks.length})`;
+      if (aBadge) aBadge.textContent = `(${filteredAuthors.length})`;
+      if (topBadge) topBadge.textContent = String(filteredWorks.length + filteredAuthors.length);
+      if (statusEl) {
+        statusEl.textContent = `${filteredWorks.length} œuvre(s) · ${filteredAuthors.length} auteur(s)`;
+      }
+
+      if (worksEl) {
+        if (!filteredWorks.length) {
+          worksEl.innerHTML = `<div class="col-span-full editorial-surface rounded-2xl p-8 text-center text-xs sm:text-sm text-ink/65 dark:text-paper/65">Aucune œuvre trouvée pour ce périmètre. Essayez un autre terme ou changez de filtre de périmètre.</div>`;
+        } else {
+          worksEl.innerHTML = filteredWorks.map((w, idx) => {
+            const safeTitle = escapeHtml(w.title);
+            const safeAuthor = escapeHtml(w.author);
+            const safeGenre = escapeHtml(w.genre);
+            const safeDesc = escapeHtml(w.description || '');
+            const origMeta = getOriginMeta(w.origin);
+            return `
+              <article class="editorial-surface rounded-2xl p-4 flex flex-col justify-between gap-3.5">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 truncate">${safeGenre}</span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${w.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${w.inCatalog ? `✓ Catalogue (${escapeHtml(w.catalogStatus || 'Lu')})` : '✦ Hors catalogue'}</span>
+                  </div>
+                  <h3 class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug">${safeTitle}</h3>
+                  <button type="button" onclick="jumpToAuthorTabFromSearch('${escapeHtml(w.author.replace(/'/g, "&#39;"))}')" class="text-xs font-semibold text-terracotta hover:underline text-left">
+                    ${safeAuthor} →
+                  </button>
+                  <p class="text-[11px] text-ink/60 dark:text-paper/60 flex items-center gap-1.5">
+                    ${origMeta.flagHtml}<span>${escapeHtml(origMeta.code)} · ${escapeHtml(w.origin)}</span>
+                    ${w.year ? `<span>· ${escapeHtml(w.year)}</span>` : ''}
+                    ${w.pages ? `<span>· ${escapeHtml(w.pages)} p.</span>` : ''}
+                  </p>
+                  ${safeDesc ? `<p class="text-xs text-ink/80 dark:text-paper/80 leading-relaxed line-clamp-3">${safeDesc}</p>` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-ink/10 dark:border-white/10">
+                  ${w.inCatalog
+                    ? `<button type="button" onclick="openDetailModal('${escapeHtml(w.id)}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold py-2 px-2.5 rounded-xl transition">Fiche catalogue</button>`
+                    : `<button type="button" onclick="addOpenWorldWorkToToRead(${idx})" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold py-2 px-2.5 rounded-xl transition">+ À lire</button>`
+                  }
+                  <button type="button" onclick="orderOpenWorldWork(${idx})" class="flex-1 bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold py-2 px-2.5 rounded-xl transition">🛒 Commander</button>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+      }
+
+      if (authorsEl) {
+        if (!filteredAuthors.length) {
+          authorsEl.innerHTML = `<div class="col-span-full editorial-surface rounded-2xl p-8 text-center text-xs sm:text-sm text-ink/65 dark:text-paper/65">Aucun auteur trouvé pour ce périmètre.</div>`;
+        } else {
+          authorsEl.innerHTML = filteredAuthors.map((a) => {
+            const safeName = escapeHtml(a.name);
+            const origMeta = getOriginMeta(a.origin);
+            const worksChips = (a.keyWorks || []).slice(0, 3).map(kw =>
+              `<span class="text-[11px] px-2 py-0.5 rounded-md bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">${escapeHtml(kw)}</span>`
+            ).join('');
+            return `
+              <article class="editorial-surface rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink/70 dark:text-paper/70">${origMeta.flagHtml}<span>${escapeHtml(a.origin)} · ${escapeHtml(a.era || '')}</span></span>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${a.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${a.inCatalog ? `✓ ${a.catalogCount} au catalogue` : '✦ Hors catalogue'}</span>
+                  </div>
+                  <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">${safeName}</h3>
+                  <p class="text-xs text-ink/80 dark:text-paper/80 leading-relaxed">${escapeHtml(a.summary)}</p>
+                  ${worksChips ? `<div class="flex flex-wrap gap-1.5 pt-1">${worksChips}</div>` : ''}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-ink/10 dark:border-white/10">
+                  <button type="button" onclick="jumpToAuthorTabFromSearch('${escapeHtml(a.name.replace(/'/g, "&#39;"))}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold py-2 px-3 rounded-xl transition">
+                    Ouvrir fiche Auteur
+                  </button>
+                  <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(a.name.replace(/'/g, "&#39;"))}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
+                    Idées similaires
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function jumpToAuthorTabFromSearch(authorName) {
+      if (!authorName) return;
+      selectedAuthorName = authorName;
+      selectedAuthorEdgeKey = '';
+      switchTab('authors');
+      renderAuthorsAtlas();
+    }
+
+    async function addOpenWorldWorkToToRead(idx) {
+      const w = openWorldWorkResults[idx];
+      if (!w) return;
+      if (isAlreadyInCatalog(w.title, w.author)) {
+        showToast(`« ${w.title} » est déjà dans votre catalogue.`, 'info');
+        return;
+      }
+      const bookObj = {
+        id: 'ow_add_' + Date.now(),
+        title: w.title,
+        author: w.author,
+        genre: normalizeGenre(w.genre, '', w.title),
+        status: 'À lire',
+        rating: 0,
+        notes: 'Ajouté depuis la recherche ouverte',
+        year: w.year || '',
+        pages: w.pages || '',
+        pagesRead: '',
+        category: '',
+        origin: normalizeOrigin(w.origin, w.author, w.title),
+        coverUrl: w.coverUrl || '',
+        description: w.description || '',
+        critics: '',
+        aiEnriched: Boolean(w.description),
+        updatedAt: Date.now()
+      };
+      books.unshift(bookObj);
+      saveLocalBooks();
+      await upsertBookCloud(bookObj);
+      renderOpenWorldSearchResults();
+      showToast(`« ${w.title} » ajouté à « À lire ».`, 'success');
+    }
+
+    async function orderOpenWorldWork(idx) {
+      const w = openWorldWorkResults[idx];
+      if (!w) return;
+      let catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(w.title, w.author));
+      if (!catMatch) {
+        catMatch = {
+          id: 'ow_cmd_' + Date.now(),
+          title: w.title,
+          author: w.author,
+          genre: normalizeGenre(w.genre, '', w.title),
+          status: 'À lire',
+          rating: 0,
+          notes: 'Ajouté en À lire depuis la recherche ouverte',
+          year: w.year || '',
+          pages: w.pages || '',
+          pagesRead: '',
+          category: '',
+          origin: normalizeOrigin(w.origin, w.author, w.title),
+          coverUrl: w.coverUrl || '',
+          description: w.description || '',
+          critics: '',
+          aiEnriched: Boolean(w.description),
+          updatedAt: Date.now()
+        };
+        books.unshift(catMatch);
+        saveLocalBooks();
+        await upsertBookCloud(catMatch);
+      } else if (catMatch.status !== 'À lire') {
+        catMatch.status = 'À lire';
+        catMatch.updatedAt = Date.now();
+        saveLocalBooks();
+        await upsertBookCloud(catMatch);
+      }
+      addBookToOrderQueue({
+        title: w.title,
+        author: w.author,
+        genre: w.genre,
+        year: w.year,
+        source: 'Recherche ouverte → Commande'
+      });
+      renderOpenWorldSearchResults();
+      showToast(`« ${w.title} » ajouté à votre liste de commande.`, 'success');
+    }
+
   </script>
-</body>
-</html>
