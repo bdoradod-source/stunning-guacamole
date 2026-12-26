@@ -639,7 +639,7 @@
               onclick="toggleLiveCamera()"
               class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition flex items-center gap-1"
             >
-              <span>📷</span><span>Photo en direct</span>
+              <span>📷</span><span>Photo</span>
             </button>
             <span id="aiScanBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 font-semibold">IA auto</span>
           </div>
@@ -2759,11 +2759,10 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     // Récupère la liste des modèles Gemini compatibles generateContent triés par priorité
     async function getGeminiCandidateModels(apiKey) {
       const fallbackOrder = [
-        'gemini-2.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3-flash-preview',
         'gemini-2.5-flash-lite',
         'gemini-2.0-flash',
-        'gemini-3-flash-preview',
-        'gemini-3.5-flash-lite',
         'gemini-1.5-flash'
       ];
 
@@ -2807,6 +2806,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         || low.includes('high demand')
         || low.includes('overloaded')
         || low.includes('unavailable')
+        || low.includes('no longer available')
         || low.includes('quota')
         || low.includes('resource_exhausted')
         || low.includes('try again');
