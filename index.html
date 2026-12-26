@@ -95,25 +95,33 @@
         </div>
       </div>
 
-      <!-- BARRE DE RECHERCHE OUVERTE (CATALOGUE + HORS CATALOGUE) -->
-      <form onsubmit="event.preventDefault(); runOpenWorldSearch();" class="order-3 md:order-2 w-full md:flex-1 md:max-w-xl flex items-center gap-1.5 bg-white dark:bg-[#1D1A17] border border-ink/15 dark:border-white/15 focus-within:border-terracotta rounded-xl px-3 py-1.5 transition-colors">
-        <span class="text-ink/50 dark:text-paper/50 text-xs shrink-0">🔎</span>
-        <input
-          type="search"
-          id="openWorldSearchInput"
-          oninput="handleOpenWorldSearchInput(this.value)"
-          placeholder="Explorer un livre ou un auteur (catalogue &amp; hors catalogue)..."
-          aria-label="Recherche ouverte livres et auteurs"
-          class="w-full min-w-0 bg-transparent text-xs sm:text-sm text-ink dark:text-paper placeholder:text-ink/45 dark:placeholder:text-paper/45 focus:outline-none"
-        />
-        <button
-          type="submit"
-          id="openWorldSearchBtn"
-          class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition shrink-0"
-        >
-          Explorer
-        </button>
-      </form>
+      <!-- BARRE DE RECHERCHE OUVERTE (DROPDOWN INSTANTANÉ AU CLAVIER + PAGE ACTUALISÉE UNIQUEMENT SUR CLIC) -->
+      <div class="relative order-3 md:order-2 w-full md:flex-1 md:max-w-xl">
+        <form onsubmit="event.preventDefault(); runOpenWorldSearch({ fromExplorerButton: true });" class="w-full flex items-center gap-1.5 bg-white dark:bg-[#1D1A17] border border-ink/15 dark:border-white/15 focus-within:border-terracotta rounded-xl px-3 py-1.5 transition-colors">
+          <span class="text-ink/50 dark:text-paper/50 text-xs shrink-0">🔎</span>
+          <input
+            type="search"
+            id="openWorldSearchInput"
+            autocomplete="off"
+            oninput="handleOpenWorldSearchInput(this.value)"
+            onfocus="openDropdownIfReady()"
+            placeholder="Rechercher un livre ou un auteur..."
+            aria-label="Recherche ouverte livres et auteurs"
+            class="w-full min-w-0 bg-transparent text-xs sm:text-sm text-ink dark:text-paper placeholder:text-ink/45 dark:placeholder:text-paper/45 focus:outline-none"
+          />
+          <button
+            type="submit"
+            id="openWorldSearchBtn"
+            class="bg-ink dark:bg-paper text-paper dark:text-ink hover:opacity-90 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition shrink-0"
+          >
+            Explorer
+          </button>
+        </form>
+        <div
+          id="openWorldDropdown"
+          class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white dark:bg-[#1D1A17] border border-ink/15 dark:border-white/15 rounded-2xl shadow-xl max-h-80 overflow-y-auto divide-y divide-ink/10 dark:divide-white/10 z-50"
+        ></div>
+      </div>
 
       <div class="order-2 md:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button type="button" onclick="openAddModal()" id="topAddBookBtn" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs sm:text-sm font-semibold px-3 sm:px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap">
@@ -590,19 +598,11 @@
           ></select>
           <button
             type="button"
-            id="authorAiEnrichBtn"
-            onclick="enrichSelectedAuthorWithAI()"
-            class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
-          >
-            <span>✨</span><span>Enrichir par IA</span>
-          </button>
-          <button
-            type="button"
             id="authorEnrichAllBtn"
             onclick="enqueueAllAuthorsForAI()"
-            class="bg-indigo-800 hover:bg-indigo-900 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5"
+            class="bg-indigo-800 hover:bg-indigo-900 disabled:opacity-60 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shadow-sm transition flex items-center gap-1"
           >
-            <span>⚡</span><span>Tout enrichir par IA</span>
+            <span>⚡</span><span>Tout enrichir</span>
           </button>
         </div>
       </div>
@@ -3381,7 +3381,9 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         origin: normalizeOrigin(geminiData?.origin || baseInfo.origin || '', author, title),
         coverUrl: baseInfo.coverUrl || '',
         description: geminiData?.description || baseInfo.description || '',
-        historicalContext: geminiData?.historicalContext || '',
+        historicalContext: (geminiData?.historicalContext && String(geminiData.historicalContext).trim())
+          ? String(geminiData.historicalContext).trim()
+          : `Œuvre de ${author || 'auteur inconnu'} (${normalizeOrigin(geminiData?.origin || '', author, title)}${(geminiData?.year || baseInfo.year) ? ', parution ' + String(geminiData?.year || baseInfo.year) : ''}) s'inscrivant dans son époque littéraire et historique.`,
         critics: geminiData?.critics || baseInfo.critics || '',
         fromGemini: Boolean(geminiData && (geminiData.description || geminiData.historicalContext || geminiData.critics))
       };
@@ -4032,7 +4034,7 @@ Retourne UNIQUEMENT un JSON valide :
           const baseCtx = fallbackCtxParts.length
             ? `${fallbackCtxParts.join(' · ')}. `
             : '';
-          histEl.textContent = `${baseCtx}Contexte historique détaillé non encore renseigné pour cet ouvrage. Cliquez sur « Actualiser les infos IA » ci-dessous pour le générer.`;
+          histEl.textContent = `${baseCtx}S'inscrit dans le contexte historique et littéraire de ${b.author || 'son auteur'} (${normalizeOrigin(b.origin, b.author, b.title)}). Cliquez sur « Actualiser » pour affiner l'analyse IA.`;
         }
       }
       const critSec = document.getElementById('detailCriticsSection');
@@ -4313,6 +4315,7 @@ Retourne UNIQUEMENT un JSON valide :
                   if (info.category) b.category = info.category;
                   if (info.coverUrl && (task.refreshMode || !b.coverUrl)) b.coverUrl = info.coverUrl;
                   if (info.description) b.description = info.description;
+                  if (info.historicalContext) b.historicalContext = info.historicalContext;
                   if (info.critics) b.critics = info.critics;
                   b.aiEnriched = true;
                   b.updatedAt = Date.now();
@@ -8138,12 +8141,14 @@ Retourne UNIQUEMENT un JSON valide :
 
     initApp();
   
-    // --- 10. RECHERCHE OUVERTE (VUES ŒUVRES & AUTEURS — PILOTÉE PAR GEMINI) ---
+    // --- 10. RECHERCHE OUVERTE (DROPDOWN DYNAMIQUE LOCAL + EXTÉRIEUR ; PAGE ACTUALISÉE UNIQUEMENT AU CLIC) ---
     let openWorldSubtab = 'works'; // 'works' | 'authors'
     let openWorldScope = 'ALL'; // 'ALL' | 'EXTERNAL' | 'CATALOG'
     let openWorldWorkResults = [];
     let openWorldAuthorResults = [];
-    let openWorldSearchTimer = null;
+    let openWorldDropdownItems = [];
+    let openWorldDropdownTimer = null;
+    let openWorldDropdownSeq = 0;
     let openWorldSearchSeq = 0;
 
     const KNOWN_FRENCH_WORK_TITLES = {
@@ -8204,52 +8209,301 @@ Retourne UNIQUEMENT un JSON valide :
       renderOpenWorldSearchResults();
     }
 
-    function handleOpenWorldSearchInput(val) {
-      if (openWorldSearchTimer) clearTimeout(openWorldSearchTimer);
-      const q = String(val || '').trim();
-      if (q.length < 2) return;
-      openWorldSearchTimer = setTimeout(() => {
-        runOpenWorldSearch({ silent: true, autoNavigate: true });
-      }, 420);
+    function computeInstantDropdownSuggestions(rawQ) {
+      const qLow = String(rawQ || '').trim().toLowerCase();
+      if (!qLow) return [];
+
+      const items = [];
+      const seen = new Set();
+
+      const authorNames = new Set();
+      books.forEach(b => { if (b.author && b.author.toLowerCase() !== 'collectif') authorNames.add(b.author.trim()); });
+      Object.keys(AUTHOR_ATLAS_KNOWLEDGE || {}).forEach(k => authorNames.add(k));
+
+      [...authorNames].forEach(name => {
+        if (name.toLowerCase().includes(qLow)) {
+          const key = 'au:' + name.toLowerCase();
+          if (!seen.has(key)) {
+            seen.add(key);
+            const inCat = books.some(b => (b.author || '').toLowerCase() === name.toLowerCase());
+            const knownOrig = AUTHOR_ATLAS_KNOWLEDGE[name]?.origin || '';
+            items.push({
+              kind: 'author',
+              name,
+              origin: normalizeOrigin(knownOrig, name, ''),
+              inCatalog: inCat,
+              subtitle: inCat ? 'Auteur · Au catalogue' : 'Auteur · Hors catalogue'
+            });
+          }
+        }
+      });
+
+      books.forEach(b => {
+        const t = localizeWorkTitleToFrench(b.title, b.author);
+        if (t.toLowerCase().includes(qLow) || (b.author || '').toLowerCase().includes(qLow)) {
+          const key = 'wk:' + normalizeBookLookupKey(t, b.author);
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({
+              kind: 'work',
+              id: b.id,
+              title: t,
+              author: b.author,
+              genre: b.genre,
+              year: b.year,
+              pages: b.pages,
+              origin: normalizeOrigin(b.origin, b.author, t),
+              coverUrl: b.coverUrl || '',
+              description: b.description || '',
+              inCatalog: true,
+              subtitle: `${b.author} · Catalogue`
+            });
+          }
+        }
+      });
+
+      (CURATED_POOL || []).forEach(c => {
+        const t = localizeWorkTitleToFrench(c.title, c.author);
+        if (t.toLowerCase().includes(qLow) || (c.author || '').toLowerCase().includes(qLow)) {
+          const key = 'wk:' + normalizeBookLookupKey(t, c.author);
+          if (!seen.has(key)) {
+            seen.add(key);
+            items.push({
+              kind: 'work',
+              id: '',
+              title: t,
+              author: c.author,
+              genre: normalizeGenre(c.genre, c.category, t),
+              year: c.year || '',
+              pages: c.pages || '',
+              origin: normalizeOrigin(c.origin, c.author, t),
+              coverUrl: '',
+              description: c.synopsis || c.reason || '',
+              inCatalog: false,
+              subtitle: `${c.author} · Hors catalogue`
+            });
+          }
+        }
+      });
+
+      return items.slice(0, 10);
     }
 
-    function isResultRelevantToQuery(textBlob, queryLow) {
-      const terms = queryLow.split(/\s+/).map(t => t.trim()).filter(t => t.length >= 2);
-      if (!terms.length) return true;
-      const hay = String(textBlob || '').toLowerCase();
-      return terms.every(t => hay.includes(t));
+    function renderOpenWorldDropdownList(items, q, loadingExternal = false) {
+      const dd = document.getElementById('openWorldDropdown');
+      if (!dd) return;
+      openWorldDropdownItems = items;
+
+      if (!items.length) {
+        dd.innerHTML = `
+          <div class="px-3.5 py-2.5 text-xs text-ink/70 dark:text-paper/70 flex items-center justify-between gap-2">
+            <span>${loadingExternal ? 'Recherche extérieure en cours...' : `Aucun résultat pour « ${escapeHtml(q)} »`}</span>
+            <button type="button" onclick="runOpenWorldSearch({ fromExplorerButton: true })" class="font-semibold text-terracotta hover:underline shrink-0">Explorer →</button>
+          </div>
+        `;
+        dd.classList.remove('hidden');
+        return;
+      }
+
+      const footerHtml = loadingExternal
+        ? `<div class="px-3.5 py-1.5 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/30">⏳ Enrichissement extérieur en cours...</div>`
+        : '';
+
+      dd.innerHTML = items.map((m, idx) => `
+        <button type="button" onclick="selectOpenWorldDropdownItem(${idx})" class="w-full text-left px-3.5 py-2.5 hover:bg-paper dark:hover:bg-white/5 flex items-center justify-between gap-3 transition">
+          <div class="min-w-0">
+            <p class="text-xs sm:text-sm font-bold text-ink dark:text-paper truncate">${m.kind === 'author' ? '✒️ ' : '📖 '}${escapeHtml(m.kind === 'author' ? m.name : m.title)}</p>
+            <p class="text-[11px] text-ink/60 dark:text-paper/60 truncate">${escapeHtml(m.subtitle)}</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${m.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${m.inCatalog ? 'Catalogue' : 'Hors catalogue'}</span>
+        </button>
+      `).join('') + footerHtml;
+      dd.classList.remove('hidden');
+    }
+
+    async function fetchExternalDropdownSuggestions(rawQ, seq) {
+      const qLow = rawQ.toLowerCase();
+      const extraItems = [];
+      const seen = new Set(openWorldDropdownItems.map(x =>
+        x.kind === 'author' ? 'au:' + x.name.toLowerCase() : 'wk:' + normalizeBookLookupKey(x.title, x.author)
+      ));
+
+      const pushUniqueWork = (w) => {
+        if (!w || !w.title) return;
+        const a = String(w.author || 'Auteur inconnu').trim();
+        const t = localizeWorkTitleToFrench(w.title, a);
+        const key = 'wk:' + normalizeBookLookupKey(t, a);
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        const inCat = isAlreadyInCatalog(t, a);
+        extraItems.push({
+          kind: 'work',
+          id: '',
+          title: t,
+          author: a,
+          genre: normalizeGenre(w.genre, w.category, t),
+          year: w.year ? String(w.year).slice(0, 4) : '',
+          pages: w.pages ? String(w.pages) : '',
+          origin: normalizeOrigin(w.origin, a, t),
+          coverUrl: w.coverUrl || '',
+          description: w.description || '',
+          inCatalog: inCat,
+          subtitle: `${a} · ${inCat ? 'Catalogue' : 'Hors catalogue'}`
+        });
+      };
+
+      const pushUniqueAuthor = (au) => {
+        if (!au || !au.name) return;
+        const name = String(au.name).trim();
+        const key = 'au:' + name.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        const inCat = books.some(b => (b.author || '').toLowerCase() === name.toLowerCase());
+        const normOrig = normalizeOrigin(au.origin, name, '');
+        if (normOrig) AUTHOR_ORIGIN_HINTS[name.toLowerCase()] = normOrig;
+        extraItems.push({
+          kind: 'author',
+          name,
+          origin: normOrig,
+          inCatalog: inCat,
+          subtitle: `${normOrig || 'Auteur'} · ${inCat ? 'Catalogue' : 'Hors catalogue'}`
+        });
+      };
+
+      // 1. Sources libres rapides (Open Library Works + Authors)
+      try {
+        const [wResp, aResp] = await Promise.allSettled([
+          fetchWithTimeout(`https://openlibrary.org/search.json?q=${encodeURIComponent(rawQ)}&limit=5`, {}, 2200),
+          fetchWithTimeout(`https://openlibrary.org/search/authors.json?q=${encodeURIComponent(rawQ)}&limit=3`, {}, 2000)
+        ]);
+
+        if (wResp.status === 'fulfilled' && wResp.value.ok) {
+          const wData = await wResp.value.json();
+          (wData?.docs || []).slice(0, 5).forEach(doc => {
+            if (!doc.title) return;
+            const authName = Array.isArray(doc.author_name) && doc.author_name.length ? doc.author_name[0] : 'Auteur inconnu';
+            pushUniqueWork({
+              title: doc.title,
+              author: authName,
+              year: doc.first_publish_year ? String(doc.first_publish_year) : '',
+              pages: doc.number_of_pages_median ? String(doc.number_of_pages_median) : '',
+              coverUrl: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-L.jpg` : ''
+            });
+          });
+        }
+
+        if (aResp.status === 'fulfilled' && aResp.value.ok) {
+          const aData = await aResp.value.json();
+          (aData?.docs || []).slice(0, 3).forEach(doc => {
+            if (!doc.name) return;
+            pushUniqueAuthor({ name: doc.name });
+          });
+        }
+      } catch (e) {}
+
+      // 2. Complément Gemini si configuré
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      if (apiKey && seq === openWorldDropdownSeq) {
+        try {
+          const prompt = `Tu es un assistant de recherche littéraire. L'utilisateur tape "${rawQ}" dans la barre de recherche.
+Retourne jusqu'à 4 œuvres avec leur TITRE EN FRANÇAIS et jusqu'à 2 auteurs correspondants avec leur origine en français.
+Retourne UNIQUEMENT un JSON valide :
+{
+  "works": [{ "title": "Titre français", "author": "Auteur", "origin": "Royaume-Uni", "year": "2005", "description": "Résumé court en français" }],
+  "authors": [{ "name": "Auteur", "origin": "Royaume-Uni" }]
+}`;
+          const aiRes = await callGeminiAPI(prompt);
+          if (Array.isArray(aiRes?.works)) aiRes.works.slice(0, 4).forEach(w => pushUniqueWork(w));
+          if (Array.isArray(aiRes?.authors)) aiRes.authors.slice(0, 2).forEach(a => pushUniqueAuthor(a));
+        } catch (e) {}
+      }
+
+      if (seq !== openWorldDropdownSeq) return;
+      const curInput = (document.getElementById('openWorldSearchInput')?.value || '').trim().toLowerCase();
+      if (curInput !== qLow) return;
+
+      const combined = [...openWorldDropdownItems, ...extraItems].slice(0, 10);
+      renderOpenWorldDropdownList(combined, rawQ, false);
+    }
+
+    function handleOpenWorldSearchInput(val) {
+      if (openWorldDropdownTimer) clearTimeout(openWorldDropdownTimer);
+      const dd = document.getElementById('openWorldDropdown');
+      const q = String(val || '').trim();
+      if (!dd) return;
+      if (!q) {
+        openWorldDropdownSeq++;
+        openWorldDropdownItems = [];
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+
+      const localMatches = computeInstantDropdownSuggestions(q);
+      const seq = ++openWorldDropdownSeq;
+      renderOpenWorldDropdownList(localMatches, q, q.length >= 2);
+
+      if (q.length >= 2) {
+        openWorldDropdownTimer = setTimeout(() => {
+          fetchExternalDropdownSuggestions(q, seq);
+        }, 280);
+      }
+    }
+
+    function openDropdownIfReady() {
+      const val = document.getElementById('openWorldSearchInput')?.value || '';
+      if (val.trim()) handleOpenWorldSearchInput(val);
+    }
+
+    async function selectOpenWorldDropdownItem(idx) {
+      const picked = openWorldDropdownItems[idx];
+      const dd = document.getElementById('openWorldDropdown');
+      const inp = document.getElementById('openWorldSearchInput');
+      if (dd) dd.classList.add('hidden');
+      if (!picked) return;
+
+      const queryText = picked.kind === 'author' ? picked.name : picked.title;
+      if (inp) inp.value = queryText;
+
+      switchTab('search');
+      if (picked.kind === 'author') {
+        switchOpenWorldSubtab('authors');
+      } else {
+        switchOpenWorldSubtab('works');
+      }
+      await runOpenWorldSearch({
+        queryOverride: queryText,
+        preselectedItem: picked,
+        openModalForWork: picked.kind === 'work' ? picked : null
+      });
     }
 
     async function runOpenWorldSearch(opts = {}) {
-      const silent = Boolean(opts?.silent);
-      const autoNavigate = opts?.autoNavigate !== false;
-      const rawQ = (document.getElementById('openWorldSearchInput')?.value || '').trim();
+      const dd = document.getElementById('openWorldDropdown');
+      if (dd) dd.classList.add('hidden');
+
+      const rawQ = String(opts?.queryOverride ?? (document.getElementById('openWorldSearchInput')?.value || '')).trim();
       if (!rawQ) {
-        if (!silent) showToast('Saisissez un titre, un auteur ou un thème.', 'info');
+        showToast('Saisissez un titre ou un auteur.', 'info');
         return;
       }
 
       const seq = ++openWorldSearchSeq;
       const qLow = rawQ.toLowerCase();
-      if (autoNavigate) {
-        switchTab('search');
-      }
+      switchTab('search');
 
       const headingEl = document.getElementById('openWorldSearchHeading');
       const statusEl = document.getElementById('openWorldStatusNote');
       if (headingEl) headingEl.textContent = `Résultats pour « ${rawQ} »`;
-      if (statusEl) statusEl.textContent = 'Interrogation Gemini & catalogue...';
+      if (statusEl) statusEl.textContent = 'Actualisation des résultats...';
 
       const workMap = new Map();
       const authorMap = new Map();
 
-      const registerWork = (w, allowUnfiltered = false) => {
+      const registerWork = (w) => {
         if (!w || !w.title) return;
         const a = String(w.author || 'Auteur inconnu').trim();
         const t = localizeWorkTitleToFrench(w.title, a);
-        const blob = `${t} ${a} ${w.genre || ''} ${w.description || ''}`;
-        if (!allowUnfiltered && !isResultRelevantToQuery(blob, qLow)) return;
-
         const key = normalizeBookLookupKey(t, a) || `${t.toLowerCase()}|${a.toLowerCase()}`;
         const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === key);
         const inCat = Boolean(catMatch);
@@ -8284,32 +8538,24 @@ Retourne UNIQUEMENT un JSON valide :
         }
       };
 
-      const registerAuthor = (au, allowUnfiltered = false) => {
+      const registerAuthor = (au) => {
         if (!au || !au.name) return;
         const name = String(au.name).trim();
-        const blob = `${name} ${au.origin || ''} ${au.summary || ''} ${(au.keyWorks || []).join(' ')}`;
-        if (!allowUnfiltered && !isResultRelevantToQuery(blob, qLow)) return;
-
         const key = name.toLowerCase();
         const catBooks = getAuthorCatalogBooks(name);
         const known = AUTHOR_ATLAS_KNOWLEDGE[name] || null;
         const normOrig = normalizeOrigin(au.origin || known?.origin || '', name, '');
-        if (normOrig) {
-          AUTHOR_ORIGIN_HINTS[key] = normOrig;
-        }
+        if (normOrig) AUTHOR_ORIGIN_HINTS[key] = normOrig;
 
-        // Enrichit automatiquement la fiche de l'auteur dans AUTHOR_ATLAS_KNOWLEDGE pour que "Ouvrir fiche Auteur" soit complet
         const existingEntry = AUTHOR_ATLAS_KNOWLEDGE[name] || {};
         const mergedEntry = {
           origin: normOrig || existingEntry.origin || 'International',
           era: au.era || existingEntry.era || 'Époque littéraire',
           photoUrl: existingEntry.photoUrl || '',
-          movements: Array.isArray(au.movements) && au.movements.length
-            ? au.movements
-            : (existingEntry.movements || ['Littérature']),
+          movements: Array.isArray(au.movements) && au.movements.length ? au.movements : (existingEntry.movements || ['Littérature']),
           summary: au.summary || existingEntry.summary || `${name} est un auteur référencé dans l'atlas littéraire.`,
-          historicalContext: au.historicalContext || existingEntry.historicalContext || `Contexte littéraire et historique lié à ${name} (${normOrig || 'origine internationale'}).`,
-          movementNote: au.movementNote || existingEntry.movementNote || `S'inscrit dans la tradition romanesque associée à ${name}.`,
+          historicalContext: au.historicalContext || existingEntry.historicalContext || `Contexte littéraire et historique lié à ${name}.`,
+          movementNote: au.movementNote || existingEntry.movementNote || `S'inscrit dans la tradition littéraire associée à ${name}.`,
           keyWorks: Array.isArray(au.keyWorks) && au.keyWorks.length
             ? au.keyWorks.map(kw => localizeWorkTitleToFrench(kw, name))
             : (existingEntry.keyWorks || []),
@@ -8332,10 +8578,17 @@ Retourne UNIQUEMENT un JSON valide :
         }
       };
 
-      // 1. Catalogue local (uniquement correspondances pertinentes)
+      if (opts?.preselectedItem) {
+        if (opts.preselectedItem.kind === 'author') {
+          registerAuthor(opts.preselectedItem);
+        } else if (opts.preselectedItem.kind === 'work') {
+          registerWork(opts.preselectedItem);
+        }
+      }
+
       books.forEach(b => {
         const blob = `${b.title || ''} ${b.author || ''} ${b.genre || ''}`;
-        if (isResultRelevantToQuery(blob, qLow)) {
+        if (blob.toLowerCase().includes(qLow)) {
           registerWork({
             title: b.title,
             author: b.author,
@@ -8345,31 +8598,33 @@ Retourne UNIQUEMENT un JSON valide :
             origin: b.origin,
             coverUrl: b.coverUrl,
             description: b.description
-          }, true);
-          if ((b.author || '').toLowerCase().includes(qLow) || isResultRelevantToQuery(b.author || '', qLow)) {
-            registerAuthor({ name: b.author, origin: b.origin }, true);
+          });
+          if ((b.author || '').toLowerCase().includes(qLow)) {
+            registerAuthor({ name: b.author, origin: b.origin });
           }
         }
       });
 
-      // 2. Atlas d'auteurs existant (uniquement correspondances pertinentes)
       buildAuthorAtlasCatalog().forEach(a => {
         const blob = `${a.name || ''} ${a.summary || ''} ${(a.keyWorks || []).join(' ')}`;
-        if (isResultRelevantToQuery(blob, qLow)) {
-          registerAuthor(a, true);
+        if (blob.toLowerCase().includes(qLow)) {
+          registerAuthor(a);
         }
       });
 
-      // 3. Requête Gemini structurée et stricte (titres français, bon auteur, fiche complète)
+      openWorldWorkResults = [...workMap.values()].slice(0, 15);
+      openWorldAuthorResults = [...authorMap.values()].slice(0, 12);
+      renderOpenWorldSearchResults();
+
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (apiKey && seq === openWorldSearchSeq) {
         try {
           const prompt = `Tu es un bibliothécaire et critique littéraire francophone.
 L'utilisateur recherche : "${rawQ}".
-Fournis UNIQUEMENT des résultats strictement pertinents pour "${rawQ}" (ne renvoie pas d'auteurs ou de livres hors sujet).
-- Tous les titres d'œuvres ("title" et "keyWorks") DOIVENT être en français (ex: pour Victoria Hislop, "L'Île des oubliés", "Le Retour", "Le Fil des souvenirs", "Cartes postales de Grèce").
+Fournis UNIQUEMENT des résultats strictement pertinents pour "${rawQ}".
+- Tous les titres d'œuvres ("title" et "keyWorks") DOIVENT être en français.
 - Indique l'origine/nationalité exacte en français (ex: "Royaume-Uni" pour Victoria Hislop).
-- Pour chaque auteur, rédige une fiche complète ("summary", "historicalContext", "movementNote", "keyWorks", "influences") afin qu'elle soit déjà remplie lors de l'ouverture dans l'onglet Auteurs.
+- Rédige une fiche complète pour chaque auteur ("summary", "historicalContext", "movementNote", "keyWorks", "influences").
 
 Retourne UNIQUEMENT un JSON valide :
 {
@@ -8389,14 +8644,12 @@ Retourne UNIQUEMENT un JSON valide :
       "name": "Nom exact de l'auteur",
       "origin": "Royaume-Uni",
       "era": "1959 – aujourd'hui (XXIe s.)",
-      "movements": ["Roman historique", "Chronique méditerranéenne"],
+      "movements": ["Roman historique"],
       "summary": "Présentation biographique complète en français (3 phrases)",
-      "historicalContext": "Contexte historique et géographique de ses récits en français (2 phrases)",
-      "movementNote": "Style et courants littéraires de l'auteur en français (2 phrases)",
-      "keyWorks": ["Titre français 1", "Titre français 2", "Titre français 3"],
-      "influences": [
-        { "target": "Auteur lié", "type": "MOVEMENT", "label": "Écho thématique", "note": "Lien concis en français" }
-      ]
+      "historicalContext": "Contexte historique en français (2 phrases)",
+      "movementNote": "Style et courants en français (2 phrases)",
+      "keyWorks": ["Titre français 1", "Titre français 2"],
+      "influences": []
     }
   ]
 }
@@ -8404,22 +8657,30 @@ Retourne UNIQUEMENT un JSON valide :
           const aiRes = await callGeminiAPI(prompt);
           if (seq !== openWorldSearchSeq) return;
           if (Array.isArray(aiRes?.works)) {
-            aiRes.works.slice(0, 6).forEach(w => registerWork(w, true));
+            aiRes.works.slice(0, 6).forEach(w => registerWork(w));
           }
           if (Array.isArray(aiRes?.authors)) {
-            aiRes.authors.slice(0, 4).forEach(au => registerAuthor(au, true));
+            aiRes.authors.slice(0, 4).forEach(au => registerAuthor(au));
           }
-        } catch (err) {
-          if (!silent) showToast('Recherche Gemini : ' + err.message, 'error');
-        }
-      } else if (!apiKey && seq === openWorldSearchSeq && !silent) {
-        showToast('Connectez votre clé Gemini dans Réglages pour des résultats IA complets et en français.', 'info');
+          openWorldWorkResults = [...workMap.values()].slice(0, 15);
+          openWorldAuthorResults = [...authorMap.values()].slice(0, 12);
+          renderOpenWorldSearchResults();
+        } catch (err) {}
       }
 
-      if (seq !== openWorldSearchSeq) return;
-      openWorldWorkResults = [...workMap.values()].slice(0, 15);
-      openWorldAuthorResults = [...authorMap.values()].slice(0, 12);
-      renderOpenWorldSearchResults();
+      if (seq === openWorldSearchSeq && statusEl) {
+        statusEl.textContent = `${openWorldWorkResults.length} œuvre(s) · ${openWorldAuthorResults.length} auteur(s)`;
+      }
+
+      if (opts?.openModalForWork && seq === openWorldSearchSeq) {
+        const targetKey = normalizeBookLookupKey(opts.openModalForWork.title, opts.openModalForWork.author);
+        const matchIdx = openWorldWorkResults.findIndex(w => normalizeBookLookupKey(w.title, w.author) === targetKey);
+        if (matchIdx >= 0) {
+          openExternalSearchWorkModal(matchIdx);
+        } else {
+          openDetailModal(opts.openModalForWork, { showTasteFit: true });
+        }
+      }
     }
 
     function renderOpenWorldSearchResults() {
@@ -8451,7 +8712,7 @@ Retourne UNIQUEMENT un JSON valide :
 
       if (worksEl) {
         if (!filteredWorks.length) {
-          worksEl.innerHTML = `<div class="col-span-full editorial-surface rounded-2xl p-8 text-center text-xs sm:text-sm text-ink/65 dark:text-paper/65">Aucune œuvre trouvée pour ce périmètre. Essayez un autre terme ou changez de filtre de périmètre.</div>`;
+          worksEl.innerHTML = `<div class="col-span-full editorial-surface rounded-2xl p-8 text-center text-xs sm:text-sm text-ink/65 dark:text-paper/65">Aucune œuvre trouvée pour ce périmètre.</div>`;
         } else {
           worksEl.innerHTML = filteredWorks.map((w, idx) => {
             const safeTitle = escapeHtml(w.title);
@@ -8644,5 +8905,14 @@ Retourne UNIQUEMENT un JSON valide :
       renderOpenWorldSearchResults();
       showToast(`« ${w.title} » ajouté à votre liste de commande.`, 'success');
     }
+
+    document.addEventListener('click', (e) => {
+      const inp = document.getElementById('openWorldSearchInput');
+      const dd = document.getElementById('openWorldDropdown');
+      if (!dd || dd.classList.contains('hidden')) return;
+      if (!dd.contains(e.target) && e.target !== inp) {
+        dd.classList.add('hidden');
+      }
+    });
 
   </script>
