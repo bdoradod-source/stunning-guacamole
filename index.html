@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Ma Bibliothèque</title>
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Ma%20Biblioth%C3%A8que%22%2C%22short_name%22%3A%22Biblioth%C3%A8que%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FAF8F5%22%2C%22theme_color%22%3A%22%231e1b18%22%7D" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e1b18'/%3E%3Ctext x='16' y='22' text-anchor='middle' fill='%23f8f5f0' font-family='Georgia,serif' font-size='18' font-weight='bold'%3EB%3C/text%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -213,7 +214,7 @@
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
       <!-- STICKY COMPACT SEARCH & FILTERS (COLLAPSIBLE ON MOBILE) -->
-      <div id="catalogSearchCard" class="sticky top-16 z-20 bg-white/95 dark:bg-[#24201c]/95 backdrop-blur-md border border-ink/10 dark:border-white/10 rounded-2xl px-3 py-2.5 mb-5 shadow-sm space-y-2 max-w-full">
+      <div id="catalogSearchCard" class="relative md:sticky md:top-16 z-20 bg-white/95 dark:bg-[#24201c]/95 backdrop-blur-md border border-ink/10 dark:border-white/10 rounded-2xl px-3 py-2.5 mb-5 shadow-sm space-y-2 max-w-full">
         <div class="flex md:hidden items-center justify-between gap-2 pb-1.5 border-b border-ink/10 dark:border-white/10">
           <button
             type="button"
@@ -316,7 +317,7 @@
               onclick="enrichBatchBooks(5)"
               title="Enrichir 5 fiches (IA)"
               aria-label="Enrichir 5 fiches (IA)"
-              class="group relative bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold w-7 h-7 rounded-lg shadow-sm transition flex items-center justify-center"
+              class="group relative bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold w-9 h-9 md:w-7 md:h-7 rounded-lg shadow-sm transition flex items-center justify-center"
             >
               <span>✨</span>
               <span id="batchEnrichHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Enrichir 5 fiches (IA)</span>
@@ -326,7 +327,7 @@
               id="enrichAllCatalogBtn"
               onclick="enqueueAllCatalogBooksForAI()"
               title="Tout enrichir par IA (file d'attente)"
-              class="bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2.5 h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap"
+              class="bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2.5 h-9 md:h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap"
             >
               <span>⚡</span><span>Tout IA</span>
             </button>
@@ -341,7 +342,7 @@
               onclick="resetAllAiEnrichedFlags()"
               title="Réinitialiser l'IA"
               aria-label="Réinitialiser l'IA"
-              class="group relative bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold w-7 h-7 rounded-lg transition flex items-center justify-center"
+              class="group relative bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold w-9 h-9 md:w-7 md:h-7 rounded-lg transition flex items-center justify-center"
             >
               <span>↺</span>
               <span id="resetAiHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Réinitialiser l'IA</span>
@@ -3205,11 +3206,9 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     // Récupère la liste des modèles Gemini compatibles generateContent triés par priorité
     async function getGeminiCandidateModels(apiKey) {
       const fallbackOrder = [
-        'gemini-3.5-flash-lite',
-        'gemini-3-flash-preview',
+        'gemini-2.5-flash',
         'gemini-2.5-flash-lite',
-        'gemini-2.0-flash',
-        'gemini-1.5-flash'
+        'gemini-2.0-flash'
       ];
 
       if (!Array.isArray(availableGeminiModelsCache) || availableGeminiModelsCache.length === 0) {
@@ -6499,7 +6498,7 @@ Retourne UNIQUEMENT un JSON valide :
 
       const centerFill = currentAuthor.inCatalog ? '#4b6b57' : '#c68b38';
       svgWrap.innerHTML = `
-        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto min-h-[210px] sm:min-h-[280px] select-none" role="img" aria-label="Carte des influences autour de ${escapeHtml(currentAuthor.name)}">
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto min-h-[180px] sm:min-h-[280px] select-none" role="img" aria-label="Carte des influences autour de ${escapeHtml(currentAuthor.name)}">
           ${crossLinksSvg.join('')}
           ${linesSvg}
           ${satNodesSvg}
@@ -8696,6 +8695,8 @@ Retourne UNIQUEMENT un JSON valide :
         if (statusEl) {
           statusEl.textContent = `${openWorldWorkResults.length} œuvre(s) · ${openWorldAuthorResults.length} auteur(s)`;
         }
+      } else {
+        setOpenWorldLoadingState({ dropdown: false, page: false });
       }
 
       if (opts?.openModalForWork && seq === openWorldSearchSeq) {
@@ -8940,5 +8941,69 @@ Retourne UNIQUEMENT un JSON valide :
         dd.classList.add('hidden');
       }
     });
+
+
+    // --- 11. RACCOURCIS CLAVIER & SERVICE WORKER HORS-LIGNE ---
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+
+      if (e.key === '/' && !isTyping && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const searchInp = document.getElementById('openWorldSearchInput') || document.getElementById('searchInput');
+        if (searchInp) {
+          e.preventDefault();
+          searchInp.focus();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        const dd = document.getElementById('openWorldDropdown');
+        if (dd && !dd.classList.contains('hidden')) {
+          dd.classList.add('hidden');
+          return;
+        }
+        if (typeof closeDetailModal === 'function') closeDetailModal();
+        if (typeof closeBookModal === 'function') closeBookModal();
+        if (typeof closeAccountModal === 'function') closeAccountModal();
+        if (typeof closeRecoPreviewModal === 'function') closeRecoPreviewModal();
+        if (typeof closeOrderValidationModal === 'function') closeOrderValidationModal();
+      }
+    });
+
+    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+      const swCode = `
+        const CACHE_NAME = 'ma-bibliotheque-v1';
+        self.addEventListener('install', (event) => {
+          self.skipWaiting();
+        });
+        self.addEventListener('activate', (event) => {
+          event.waitUntil(
+            caches.keys().then((keys) => Promise.all(
+              keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
+            ))
+          );
+          self.clients.claim();
+        });
+        self.addEventListener('fetch', (event) => {
+          if (event.request.method !== 'GET') return;
+          const url = new URL(event.request.url);
+          if (url.origin === self.location.origin) {
+            event.respondWith(
+              fetch(event.request).then((res) => {
+                const clone = res.clone();
+                caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
+                return res;
+              }).catch(() => caches.match(event.request))
+            );
+          }
+        });
+      `;
+      try {
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      } catch (e) {}
+    }
 
   </script>
