@@ -632,7 +632,64 @@
       <div id="aiQuickSearchSection" class="space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <label for="quickTitleSearchInput" class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">Rechercher un titre</label>
-          <span id="aiScanBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 font-semibold">IA auto</span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="btnOpenLiveCamera"
+              onclick="toggleLiveCamera()"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs transition flex items-center gap-1"
+            >
+              <span>📷</span><span>Photo en direct</span>
+            </button>
+            <span id="aiScanBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 font-semibold">IA auto</span>
+          </div>
+        </div>
+
+        <!-- FLUX CAMÉRA EN DIRECT + CAPTURE MULTI-LIVRES -->
+        <div id="liveCameraPanel" class="hidden bg-ink/95 text-paper rounded-xl p-3 space-y-2.5 border border-white/15 shadow-md">
+          <div class="relative rounded-lg overflow-hidden bg-black aspect-video flex items-center justify-center">
+            <video id="liveCameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            <canvas id="liveCameraCanvas" class="hidden"></canvas>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onclick="stopLiveCamera()"
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-paper transition"
+            >
+              Fermer caméra
+            </button>
+            <button
+              type="button"
+              id="btnCaptureLivePhoto"
+              onclick="captureLiveCameraPhoto()"
+              class="text-xs font-semibold px-4 py-1.5 rounded-lg bg-terracotta hover:bg-terracotta/90 text-white shadow-sm transition flex items-center gap-1.5"
+            >
+              <span>📸</span><span>Capturer &amp; analyser</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ZONE DE VÉRIFICATION & CRÉATION MULTI-FICHES DEPUIS UNE PHOTO -->
+        <div id="multiBooksBatchPanel" class="hidden bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-700/60 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p id="multiBooksBatchTitle" class="text-xs font-bold text-indigo-950 dark:text-indigo-100">Livres détectés sur la photo</p>
+              <p class="text-[11px] text-indigo-800/80 dark:text-indigo-200/80">Décochez ou ajustez les ouvrages avant de créer les fiches.</p>
+            </div>
+            <button type="button" onclick="clearMultiBooksBatch()" class="text-[11px] font-semibold text-red-600 dark:text-red-300 hover:underline">Fermer</button>
+          </div>
+          <div id="multiBooksDetectedList" class="space-y-2 max-h-60 overflow-y-auto pr-0.5"></div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button
+              type="button"
+              id="btnCreateAllDetectedBooks"
+              onclick="createBooksFromDetectedPhoto()"
+              class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition"
+            >
+              Créer les fiches sélectionnées
+            </button>
+          </div>
         </div>
         <div class="relative">
           <input
@@ -750,6 +807,10 @@
           <textarea id="bookDescriptionInput" rows="2" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Synopsis ou résumé de l’œuvre..."></textarea>
         </div>
         <div>
+          <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Contexte historique</label>
+          <textarea id="bookHistoricalContextInput" rows="2" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Contexte historique et sociétal lors de la parution..."></textarea>
+        </div>
+        <div>
           <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Critiques &amp; Réception littéraire</label>
           <textarea id="bookCriticsInput" rows="2" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Prix littéraires, accueil critique de l’époque ou contemporain..."></textarea>
         </div>
@@ -842,6 +903,10 @@
         <div id="detailDescSection" class="hidden bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 shadow-sm">
           <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70 mb-1.5">Résumé &amp; Synopsis</h4>
           <p id="detailDescription" class="text-ink/80 dark:text-paper/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
+        </div>
+        <div id="detailHistoricalContextSection" class="hidden bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 shadow-sm">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70 mb-1.5">Contexte historique</h4>
+          <p id="detailHistoricalContext" class="text-ink/80 dark:text-paper/80 leading-relaxed whitespace-pre-line text-xs sm:text-sm"></p>
         </div>
         <div id="detailCriticsSection" class="hidden bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 shadow-sm">
           <h4 class="text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70 mb-1.5">Critiques &amp; Réception littéraire</h4>
@@ -1546,6 +1611,7 @@
         origin: normalizeOrigin(b.origin, b.author, b.title),
         coverUrl: b.coverUrl || '',
         description: b.description || '',
+        historicalContext: b.historicalContext || '',
         critics: b.critics || '',
         aiEnriched: Boolean(b.aiEnriched),
         updatedAt: Date.now() - idx * 1000
@@ -1690,6 +1756,7 @@
           saveLocalBooks();
           generateRecommendations();
           renderAuthorsAtlas();
+          renderStats();
           if (needsCloudGenreMigration) {
             await syncLocalToFirestore().catch(() => {});
           }
@@ -1960,9 +2027,27 @@
         return /[A-Z]/.test(c) ? c : '#';
       };
 
+      const toRomanCentury = (cNum) => {
+        const map = {
+          1: 'Ier', 2: 'IIe', 3: 'IIIe', 4: 'IVe', 5: 'Ve',
+          6: 'VIe', 7: 'VIIe', 8: 'VIIIe', 9: 'IXe', 10: 'Xe',
+          11: 'XIe', 12: 'XIIe', 13: 'XIIIe', 14: 'XIVe', 15: 'XVe',
+          16: 'XVIe', 17: 'XVIIe', 18: 'XVIIIe', 19: 'XIXe', 20: 'XXe', 21: 'XXIe'
+        };
+        return map[cNum] || `${cNum}e`;
+      };
+
       const extractYearGroup = (yearVal) => {
         const m = String(yearVal || '').match(/-?\d{1,4}/);
-        return m ? m[0] : 'Année inconnue';
+        if (!m) return 'Siècle inconnu';
+        const yr = parseInt(m[0], 10);
+        if (!Number.isFinite(yr)) return 'Siècle inconnu';
+        if (yr <= 0) {
+          const bceCent = Math.floor((Math.abs(yr) - 1) / 100) + 1;
+          return `${toRomanCentury(bceCent)} s. av. J.-C.`;
+        }
+        const cent = Math.floor((yr - 1) / 100) + 1;
+        return `${toRomanCentury(cent)} siècle`;
       };
 
       const extractMonthYearGroup = (ts) => {
@@ -2045,7 +2130,10 @@
                 </div>
                 <div class="border-t border-white/15 pt-2 flex items-center justify-between gap-1 text-[11px] text-paper/85 relative z-10">
                   <span class="truncate font-medium">${safeAuthor}</span>
-                  <span class="inline-flex items-center gap-1 text-[10px] shrink-0 bg-black/35 px-1.5 py-0.5 rounded">${getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).flagHtml}<span>${escapeHtml(getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).code)}</span></span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    ${safeYear ? `<span class="text-[10px] font-semibold bg-black/45 px-1.5 py-0.5 rounded text-amber-200">${safeYear}</span>` : ''}
+                    <span class="inline-flex items-center gap-1 text-[10px] bg-black/35 px-1.5 py-0.5 rounded">${getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).flagHtml}<span>${escapeHtml(getOriginMeta(normalizeOrigin(b.origin, b.author, b.title)).code)}</span></span>
+                  </div>
                 </div>
                 ${pct > 0 && b.status === 'En cours' ? `<div class="absolute bottom-0 inset-x-0 h-1 bg-black/40 z-10"><div class="h-full bg-ochre" style="width:${pct}%"></div></div>` : ''}
               </div>
@@ -2190,6 +2278,7 @@
       document.getElementById('bookOriginInput').value = '';
       document.getElementById('bookCoverInput').value = '';
       document.getElementById('bookDescriptionInput').value = '';
+      document.getElementById('bookHistoricalContextInput').value = '';
       document.getElementById('bookCriticsInput').value = '';
       document.getElementById('aiScanBadge').textContent = 'IA auto';
       updateCoverPreview('');
@@ -2225,6 +2314,7 @@
       document.getElementById('bookOriginInput').value = normalizeOrigin(b.origin, b.author, b.title);
       document.getElementById('bookCoverInput').value = b.coverUrl || '';
       document.getElementById('bookDescriptionInput').value = b.description || '';
+      document.getElementById('bookHistoricalContextInput').value = b.historicalContext || '';
       document.getElementById('bookCriticsInput').value = b.critics || '';
       document.getElementById('aiScanBadge').textContent = isBookEnriched(b) ? 'Enrichi' : 'IA auto';
       updateCoverPreview(b.coverUrl || '');
@@ -2381,6 +2471,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         updateCoverPreview(chosen.coverUrl);
       }
       if (chosen.description) document.getElementById('bookDescriptionInput').value = chosen.description;
+      if (chosen.historicalContext) document.getElementById('bookHistoricalContextInput').value = chosen.historicalContext;
       if (chosen.critics) document.getElementById('bookCriticsInput').value = chosen.critics;
 
       try {
@@ -2396,6 +2487,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
             updateCoverPreview(fullInfo.coverUrl);
           }
           if (fullInfo.description) document.getElementById('bookDescriptionInput').value = fullInfo.description;
+          if (fullInfo.historicalContext) document.getElementById('bookHistoricalContextInput').value = fullInfo.historicalContext;
           if (fullInfo.critics) document.getElementById('bookCriticsInput').value = fullInfo.critics;
           modalUsedAI = true;
           if (badge) badge.textContent = 'Enrichi IA ✓';
@@ -2412,6 +2504,8 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
     }
 
     function closeBookModal() {
+      if (typeof stopLiveCamera === 'function') stopLiveCamera();
+      if (typeof clearMultiBooksBatch === 'function') clearMultiBooksBatch();
       document.getElementById('bookModal').classList.add('hidden');
       document.getElementById('bookModal').classList.remove('flex');
     }
@@ -2441,6 +2535,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         origin: normalizeOrigin(document.getElementById('bookOriginInput').value, author, title),
         coverUrl: document.getElementById('bookCoverInput').value.trim(),
         description: document.getElementById('bookDescriptionInput').value.trim(),
+        historicalContext: document.getElementById('bookHistoricalContextInput').value.trim(),
         critics: document.getElementById('bookCriticsInput').value.trim(),
         aiEnriched: modalUsedAI || (existingBook ? isBookEnriched(existingBook) : false),
       };
@@ -2455,6 +2550,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
 
       saveLocalBooks();
       renderAuthorsAtlas();
+      renderStats();
       closeBookModal();
       await upsertBookCloud(bookObj);
     }
@@ -2465,6 +2561,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       books = books.filter(b => b.id !== id);
       saveLocalBooks();
       renderAuthorsAtlas();
+      renderStats();
       closeBookModal();
       await deleteBookCloud(id);
       showToast('Livre supprimé du catalogue.', 'info');
@@ -2657,50 +2754,68 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       return info;
     }
 
-    // Détecte automatiquement un modèle Gemini Flash actif sur la clé API de l'utilisateur
-    async function resolveGeminiModel(apiKey) {
-      if (cachedGeminiModelName) return cachedGeminiModelName;
-      try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-        if (resp.ok) {
-          const data = await resp.json();
-          const supported = (data.models || [])
-            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-            .map(m => m.name.replace(/^models\//, ''));
+    let availableGeminiModelsCache = null;
 
-          const preferredOrder = [
-            'gemini-3.5-flash-lite',
-            'gemini-3-flash-preview',
-            'gemini-2.5-flash-lite',
-            'gemini-2.0-flash',
-            'gemini-2.5-flash',
-            'gemini-1.5-flash'
-          ];
-          for (const pref of preferredOrder) {
-            if (supported.includes(pref)) {
-              cachedGeminiModelName = pref;
-              return pref;
+    // Récupère la liste des modèles Gemini compatibles generateContent triés par priorité
+    async function getGeminiCandidateModels(apiKey) {
+      const fallbackOrder = [
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-2.0-flash',
+        'gemini-3-flash-preview',
+        'gemini-3.5-flash-lite',
+        'gemini-1.5-flash'
+      ];
+
+      if (!Array.isArray(availableGeminiModelsCache) || availableGeminiModelsCache.length === 0) {
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            const supported = (data.models || [])
+              .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+              .map(m => m.name.replace(/^models\//, ''))
+              .filter(name => !name.includes('tts') && !name.includes('image') && !name.includes('embedding'));
+
+            const prioritized = [];
+            for (const pref of fallbackOrder) {
+              if (supported.includes(pref) && !prioritized.includes(pref)) prioritized.push(pref);
+            }
+            for (const s of supported) {
+              if (!prioritized.includes(s)) prioritized.push(s);
+            }
+            if (prioritized.length > 0) {
+              availableGeminiModelsCache = prioritized;
             }
           }
-          const anyFlash = supported.find(name => name.includes('flash') && !name.includes('tts') && !name.includes('image'));
-          if (anyFlash) {
-            cachedGeminiModelName = anyFlash;
-            return anyFlash;
-          }
-          if (supported.length > 0) {
-            cachedGeminiModelName = supported[0];
-            return supported[0];
-          }
-        }
-      } catch (e) {}
-      return 'gemini-3.5-flash-lite';
+        } catch (e) {}
+      }
+
+      const list = Array.isArray(availableGeminiModelsCache) && availableGeminiModelsCache.length > 0
+        ? [...availableGeminiModelsCache]
+        : [...fallbackOrder];
+
+      if (cachedGeminiModelName && list.includes(cachedGeminiModelName)) {
+        return [cachedGeminiModelName, ...list.filter(m => m !== cachedGeminiModelName)];
+      }
+      return list;
+    }
+
+    function isTransientDemandError(status, messageText) {
+      const low = String(messageText || '').toLowerCase();
+      return status === 429 || status === 503 || status === 500 || status === 502 || status === 504
+        || low.includes('high demand')
+        || low.includes('overloaded')
+        || low.includes('unavailable')
+        || low.includes('quota')
+        || low.includes('resource_exhausted')
+        || low.includes('try again');
     }
 
     async function callGeminiAPI(prompt, base64Image = null) {
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (!apiKey) return null;
 
-      const modelName = await resolveGeminiModel(apiKey);
       const parts = [{ text: prompt }];
       if (base64Image) {
         const match = base64Image.match(/^data:(image\/[a-zA-Z0-9.+_-]+);base64,(.+)$/);
@@ -2709,36 +2824,76 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
         }
       }
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2
-          }
-        })
+      const payload = JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.2
+        }
       });
 
-      if (!resp.ok) {
-        if (resp.status === 404) cachedGeminiModelName = null;
-        const errData = await resp.json().catch(() => ({}));
-        throw new Error(`[${modelName}] ` + (errData.error?.message || `Erreur HTTP ${resp.status}`));
+      const candidates = await getGeminiCandidateModels(apiKey);
+      let lastErr = null;
+
+      for (let idx = 0; idx < candidates.length; idx++) {
+        const modelName = candidates[idx];
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        // Jusqu'à 2 tentatives rapides sur un modèle en cas de pic de charge passager
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const resp = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: payload
+            });
+
+            if (!resp.ok) {
+              if (resp.status === 404) {
+                cachedGeminiModelName = null;
+                availableGeminiModelsCache = null;
+              }
+              const errData = await resp.json().catch(() => ({}));
+              const msg = errData.error?.message || `Erreur HTTP ${resp.status}`;
+              const err = new Error(`[${modelName}] ` + msg);
+              lastErr = err;
+
+              if (isTransientDemandError(resp.status, msg)) {
+                if (attempt === 0) {
+                  await new Promise(r => setTimeout(r, 650));
+                  continue;
+                }
+                break; // Passer immédiatement au modèle suivant de secours
+              }
+              throw err;
+            }
+
+            cachedGeminiModelName = modelName;
+            const data = await resp.json();
+            const candidateParts = data.candidates?.[0]?.content?.parts || [];
+            const textPart = candidateParts.find(p => typeof p.text === 'string' && !p.thought) || candidateParts.find(p => typeof p.text === 'string');
+            const rawText = textPart?.text;
+            if (!rawText) return null;
+
+            const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
+            const firstBrace = cleaned.indexOf('{');
+            const lastBrace = cleaned.lastIndexOf('}');
+            const jsonSlice = (firstBrace !== -1 && lastBrace !== -1) ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
+            return JSON.parse(jsonSlice);
+          } catch (err) {
+            lastErr = err;
+            const transient = isTransientDemandError(0, err?.message || '');
+            if (transient && attempt === 0) {
+              await new Promise(r => setTimeout(r, 650));
+              continue;
+            }
+            if (!transient) throw err;
+            break;
+          }
+        }
       }
 
-      const data = await resp.json();
-      const candidateParts = data.candidates?.[0]?.content?.parts || [];
-      const textPart = candidateParts.find(p => typeof p.text === 'string' && !p.thought) || candidateParts.find(p => typeof p.text === 'string');
-      const rawText = textPart?.text;
-      if (!rawText) return null;
-
-      const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
-      const firstBrace = cleaned.indexOf('{');
-      const lastBrace = cleaned.lastIndexOf('}');
-      const jsonSlice = (firstBrace !== -1 && lastBrace !== -1) ? cleaned.slice(firstBrace, lastBrace + 1) : cleaned;
-      return JSON.parse(jsonSlice);
+      throw lastErr || new Error('Tous les modèles Gemini sont temporairement saturés. Réessayez dans un instant.');
     }
 
     async function enrichWithAIAndSources(title, author) {
@@ -2756,6 +2911,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
 - "category": courant littéraire ou sous-genre précis en français (ex: "Réalisme social", "Épopée maritime")
 - "origin": pays d'origine principal de l'œuvre ou de l'auteur en français (ex: "France", "États-Unis", "Royaume-Uni", "Russie", "Colombie", "Pérou", "Turquie", "Japon", "International")
 - "description": résumé riche, captivant et élégant en français (4 à 6 lignes, sans dévoiler la fin)
+- "historicalContext": contexte historique et sociétal précis dans lequel s'inscrit l'œuvre lors de sa parution en français (3 à 4 lignes)
 - "critics": réception critique, prix littéraires et postérité de l’œuvre en français (3 à 5 lignes)`;
           geminiData = await callGeminiAPI(prompt);
         } catch (e) {
@@ -2786,8 +2942,9 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         origin: normalizeOrigin(geminiData?.origin || baseInfo.origin || '', author, title),
         coverUrl: baseInfo.coverUrl || '',
         description: geminiData?.description || baseInfo.description || '',
+        historicalContext: geminiData?.historicalContext || '',
         critics: geminiData?.critics || baseInfo.critics || '',
-        fromGemini: Boolean(geminiData && (geminiData.description || geminiData.critics))
+        fromGemini: Boolean(geminiData && (geminiData.description || geminiData.historicalContext || geminiData.critics))
       };
     }
 
@@ -2811,6 +2968,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
 - "genre": choisir obligatoirement une valeur parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}
 - "category": courant ou sous-genre précis (ex: "Réalisme", "Tragédie classique")
 - "description": résumé riche et élégant en français (4 à 6 lignes)
+- "historicalContext": contexte historique et sociétal lors de la parution de l'œuvre en français (3 à 4 lignes)
 - "critics": postérité, analyse critique et accueil de l’œuvre en français (3 à 5 lignes)`;
           try {
             extracted = await callGeminiAPI(photoPrompt, selectedPhotoBase64);
@@ -2845,6 +3003,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
             updateCoverPreview(extracted.coverUrl);
           }
           if (extracted.description) document.getElementById('bookDescriptionInput').value = extracted.description;
+          if (extracted.historicalContext) document.getElementById('bookHistoricalContextInput').value = extracted.historicalContext;
           if (extracted.critics) document.getElementById('bookCriticsInput').value = extracted.critics;
           badge.textContent = 'Analyse réussie';
           modalUsedAI = true;
@@ -2856,6 +3015,316 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
       } catch (err) {
         badge.textContent = 'Erreur';
         showToast('Erreur analyse photo : ' + err.message, 'error');
+      }
+    }
+
+    let liveCameraStream = null;
+    let detectedPhotoBooks = [];
+
+    function clearMultiBooksBatch() {
+      detectedPhotoBooks = [];
+      const panel = document.getElementById('multiBooksBatchPanel');
+      const listEl = document.getElementById('multiBooksDetectedList');
+      if (panel) panel.classList.add('hidden');
+      if (listEl) listEl.innerHTML = '';
+    }
+
+    async function toggleLiveCamera() {
+      const panel = document.getElementById('liveCameraPanel');
+      if (panel && !panel.classList.contains('hidden')) {
+        stopLiveCamera();
+        return;
+      }
+      await startLiveCamera();
+    }
+
+    async function startLiveCamera() {
+      const panel = document.getElementById('liveCameraPanel');
+      const video = document.getElementById('liveCameraVideo');
+      if (!panel || !video) return;
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Caméra en direct indisponible sur ce navigateur.', 'error');
+        return;
+      }
+
+      try {
+        stopLiveCamera();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        liveCameraStream = stream;
+        video.srcObject = stream;
+        panel.classList.remove('hidden');
+      } catch (err) {
+        showToast('Impossible d’accéder à la caméra : ' + err.message, 'error');
+      }
+    }
+
+    function stopLiveCamera() {
+      if (liveCameraStream) {
+        liveCameraStream.getTracks().forEach(t => t.stop());
+        liveCameraStream = null;
+      }
+      const video = document.getElementById('liveCameraVideo');
+      if (video) video.srcObject = null;
+      const panel = document.getElementById('liveCameraPanel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    async function captureLiveCameraPhoto() {
+      const video = document.getElementById('liveCameraVideo');
+      const canvas = document.getElementById('liveCameraCanvas');
+      if (!video || !canvas || !video.videoWidth) {
+        showToast('La caméra n’est pas encore prête.', 'error');
+        return;
+      }
+
+      const maxDim = 1024;
+      let w = video.videoWidth;
+      let h = video.videoHeight;
+      if (w > maxDim || h > maxDim) {
+        if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+        else { w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, w, h);
+      const capturedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+      selectedPhotoBase64 = capturedBase64;
+      stopLiveCamera();
+
+      const badge = document.getElementById('aiScanBadge');
+      if (badge) badge.textContent = 'Analyse photo...';
+      showToast('Analyse de la photo en cours...', 'info');
+
+      await processPhotoForSingleOrMultipleBooks(capturedBase64);
+    }
+
+    async function processPhotoForSingleOrMultipleBooks(base64Image) {
+      const badge = document.getElementById('aiScanBadge');
+      const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      const workerUrl = normalizeWorkerUrl(localStorage.getItem(WORKER_KEY));
+
+      try {
+        let parsed = null;
+        if (apiKey) {
+          const multiPrompt = `Analyse cette photo prise en direct (couvertures, tranches ou piles de livres).
+Il peut y avoir UN SEUL livre ou PLUSIEURS livres différents sur la photo.
+Identifie TOUS les livres visibles et retourne exclusivement un objet JSON en français avec la clé "books" (tableau) :
+{
+  "books": [
+    {
+      "title": "Titre exact du livre",
+      "author": "Nom complet de l'auteur",
+      "year": "année de publication ou vide",
+      "pages": "nombre de pages approximatif ou vide",
+      "genre": "choisir parmi : ${VALID_GENRES.map(g => `"${g}"`).join(', ')}",
+      "category": "sous-genre ou courant précis",
+      "origin": "pays d'origine en français (ex: France, États-Unis, Royaume-Uni...)",
+      "description": "résumé court et clair en français (2 à 3 lignes)",
+      "historicalContext": "contexte historique et sociétal lors de la parution (2 lignes)",
+      "critics": "réception critique ou postérité (1 à 2 lignes)"
+    }
+  ]
+}`;
+          parsed = await callGeminiAPI(multiPrompt, base64Image);
+        } else if (workerUrl) {
+          const resp = await fetch(workerUrl + '/scan-photo', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image: base64Image })
+          });
+          if (resp.ok) parsed = await resp.json();
+        } else {
+          showAiSearchFallback('Clé Gemini non configurée : saisissez le titre ou passez en mode manuel.');
+          if (badge) badge.textContent = 'Repli manuel';
+          return;
+        }
+
+        const list = Array.isArray(parsed?.books) ? parsed.books : (parsed && parsed.title ? [parsed] : []);
+        const validItems = list.filter(item => item && String(item.title || '').trim());
+
+        if (validItems.length === 0) {
+          if (badge) badge.textContent = 'Non détecté';
+          showAiSearchFallback('Aucun livre lisible sur la photo. Réessayez avec un meilleur éclairage ou passez en saisie manuelle.');
+          return;
+        }
+
+        if (validItems.length === 1) {
+          const single = validItems[0];
+          const pubSources = await queryPublicSources(single.title, single.author || '');
+          setManualFieldsVisible(true);
+          document.getElementById('quickTitleSearchInput').value = single.title.trim();
+          document.getElementById('bookTitleInput').value = single.title.trim();
+          if (single.author) document.getElementById('bookAuthorInput').value = single.author.trim();
+          if (single.genre) setGenreSelectValue(normalizeGenre(single.genre, single.category, single.title));
+          if (single.year) document.getElementById('bookYearInput').value = String(single.year);
+          if (single.pages) document.getElementById('bookPagesInput').value = String(single.pages);
+          if (single.category) document.getElementById('bookCategoryInput').value = single.category;
+          document.getElementById('bookOriginInput').value = normalizeOrigin(single.origin, single.author, single.title);
+          const cov = single.coverUrl || pubSources.coverUrl || '';
+          if (cov) {
+            document.getElementById('bookCoverInput').value = cov;
+            updateCoverPreview(cov);
+          }
+          if (single.description) document.getElementById('bookDescriptionInput').value = single.description;
+          if (single.historicalContext) document.getElementById('bookHistoricalContextInput').value = single.historicalContext;
+          if (single.critics) document.getElementById('bookCriticsInput').value = single.critics;
+          modalUsedAI = true;
+          clearMultiBooksBatch();
+          if (badge) badge.textContent = '1 livre détecté ✓';
+          showToast(`Livre détecté : « ${single.title.trim()} ».`, 'success');
+          return;
+        }
+
+        // Plusieurs livres détectés : afficher la liste multi-fiches
+        detectedPhotoBooks = validItems.map((item, idx) => ({
+          id: 'det_' + Date.now() + '_' + idx,
+          selected: true,
+          title: String(item.title || '').trim(),
+          author: String(item.author || 'Auteur inconnu').trim(),
+          year: item.year ? String(item.year).trim() : '',
+          pages: item.pages ? String(item.pages).trim() : '',
+          genre: normalizeGenre(item.genre, item.category, item.title),
+          category: String(item.category || '').trim(),
+          origin: normalizeOrigin(item.origin, item.author, item.title),
+          description: String(item.description || '').trim(),
+          historicalContext: String(item.historicalContext || '').trim(),
+          critics: String(item.critics || '').trim(),
+          coverUrl: ''
+        }));
+
+        renderDetectedBooksBatchUI();
+        if (badge) badge.textContent = `${detectedPhotoBooks.length} livres détectés`;
+        showToast(`${detectedPhotoBooks.length} livres détectés sur la photo.`, 'success');
+      } catch (err) {
+        if (badge) badge.textContent = 'Erreur photo';
+        showToast('Erreur analyse photo : ' + err.message, 'error');
+      }
+    }
+
+    function renderDetectedBooksBatchUI() {
+      const panel = document.getElementById('multiBooksBatchPanel');
+      const titleEl = document.getElementById('multiBooksBatchTitle');
+      const listEl = document.getElementById('multiBooksDetectedList');
+      if (!panel || !listEl) return;
+
+      if (!detectedPhotoBooks.length) {
+        panel.classList.add('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+
+      if (titleEl) {
+        titleEl.textContent = `${detectedPhotoBooks.length} livres détectés sur la photo`;
+      }
+
+      listEl.innerHTML = detectedPhotoBooks.map((item, idx) => `
+        <div class="bg-white dark:bg-[#1a1714] border border-indigo-200/70 dark:border-indigo-800/60 rounded-xl p-2.5 flex items-start gap-2.5">
+          <input
+            type="checkbox"
+            ${item.selected ? 'checked' : ''}
+            onchange="toggleDetectedBookSelection(${idx}, this.checked)"
+            class="mt-1 rounded border-ink/30 text-indigo-600 focus:ring-indigo-500"
+          />
+          <div class="min-w-0 flex-1 space-y-1">
+            <input
+              type="text"
+              value="${escapeHtml(item.title)}"
+              oninput="updateDetectedBookField(${idx}, 'title', this.value)"
+              placeholder="Titre"
+              class="w-full text-xs font-bold bg-paper dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-lg px-2 py-1 text-ink dark:text-paper"
+            />
+            <div class="grid grid-cols-2 gap-1.5">
+              <input
+                type="text"
+                value="${escapeHtml(item.author)}"
+                oninput="updateDetectedBookField(${idx}, 'author', this.value)"
+                placeholder="Auteur"
+                class="w-full text-[11px] bg-paper dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-lg px-2 py-1 text-ink dark:text-paper"
+              />
+              <span class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-cream dark:bg-white/10 text-ink/75 dark:text-paper/75 truncate">${escapeHtml(item.genre)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      panel.classList.remove('hidden');
+    }
+
+    function toggleDetectedBookSelection(idx, checked) {
+      if (detectedPhotoBooks[idx]) detectedPhotoBooks[idx].selected = Boolean(checked);
+    }
+
+    function updateDetectedBookField(idx, field, val) {
+      if (detectedPhotoBooks[idx]) detectedPhotoBooks[idx][field] = val;
+    }
+
+    async function createBooksFromDetectedPhoto() {
+      const chosenList = detectedPhotoBooks.filter(d => d.selected && String(d.title || '').trim());
+      if (!chosenList.length) {
+        showToast('Sélectionnez au moins un livre à créer.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnCreateAllDetectedBooks');
+      if (btn) btn.disabled = true;
+
+      let createdCount = 0;
+      try {
+        for (let i = 0; i < chosenList.length; i++) {
+          const item = chosenList[i];
+          const cleanTitle = String(item.title || '').trim();
+          const cleanAuthor = String(item.author || 'Auteur inconnu').trim();
+          if (!cleanTitle) continue;
+
+          let coverUrl = item.coverUrl || '';
+          let year = item.year || '';
+          let pages = item.pages || '';
+          try {
+            const pub = await queryPublicSources(cleanTitle, cleanAuthor);
+            if (!coverUrl && pub.coverUrl) coverUrl = pub.coverUrl;
+            if (!year && pub.year) year = pub.year;
+            if (!pages && pub.pages) pages = pub.pages;
+          } catch (e) {}
+
+          const bookObj = {
+            id: 'photo_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+            title: cleanTitle,
+            author: cleanAuthor,
+            genre: normalizeGenre(item.genre, item.category, cleanTitle),
+            status: 'À lire',
+            rating: 0,
+            notes: 'Ajouté par capture photo en direct',
+            year,
+            pages,
+            pagesRead: '',
+            category: item.category || '',
+            origin: normalizeOrigin(item.origin, cleanAuthor, cleanTitle),
+            coverUrl,
+            description: item.description || '',
+            historicalContext: item.historicalContext || '',
+            critics: item.critics || '',
+            aiEnriched: Boolean(item.description || item.historicalContext || item.critics),
+            updatedAt: Date.now() + i
+          };
+
+          books.unshift(bookObj);
+          await upsertBookCloud(bookObj);
+          createdCount++;
+        }
+
+        if (createdCount > 0) {
+          saveLocalBooks();
+          renderAuthorsAtlas();
+          closeBookModal();
+          showToast(`${createdCount} fiche(s) de livre créée(s) avec succès.`, 'success');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -2883,6 +3352,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
           updateCoverPreview(data.coverUrl);
         }
         if (data.description && !document.getElementById('bookDescriptionInput').value) document.getElementById('bookDescriptionInput').value = data.description;
+        if (data.historicalContext && !document.getElementById('bookHistoricalContextInput').value) document.getElementById('bookHistoricalContextInput').value = data.historicalContext;
         if (data.critics && !document.getElementById('bookCriticsInput').value) document.getElementById('bookCriticsInput').value = data.critics;
         badge.textContent = 'Enrichi !';
         modalUsedAI = true;
@@ -2951,6 +3421,11 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         document.getElementById('detailDescription').textContent = b.description;
         descSec.classList.remove('hidden');
       } else { descSec.classList.add('hidden'); }
+      const histSec = document.getElementById('detailHistoricalContextSection');
+      if (b.historicalContext && b.historicalContext.trim()) {
+        document.getElementById('detailHistoricalContext').textContent = b.historicalContext;
+        histSec.classList.remove('hidden');
+      } else { histSec.classList.add('hidden'); }
       const critSec = document.getElementById('detailCriticsSection');
       if (b.critics && b.critics.trim()) {
         document.getElementById('detailCritics').textContent = b.critics;
@@ -3089,6 +3564,7 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
               if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description) b.description = info.description;
+        if (info.historicalContext) b.historicalContext = info.historicalContext;
         if (info.critics) b.critics = info.critics;
         b.aiEnriched = true;
         b.updatedAt = Date.now();
@@ -4547,6 +5023,7 @@ Retourne UNIQUEMENT un JSON valide :
         photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e6/Victor_Hugo_by_%C3%89tienne_Carjat_1876_-_full.jpg/440px-Victor_Hugo_by_%C3%89tienne_Carjat_1876_-_full.jpg",
         movements: ["Romantisme", "Roman historique & social"],
         summary: "Figure majeure du romantisme français, Victor Hugo unit le lyrisme, le souffle épique et l'engagement social pour peindre les passions humaines, les luttes civiques et la condition des plus humbles.",
+        historicalContext: "Son œuvre traverse les mutations politiques et sociales du XIXe siècle français : chute du Premier Empire, monarchie de Juillet, révolution de 1848, exil sous le Second Empire et avènement de la IIIe République.",
         movementNote: "Chef de file du romantisme, il mêle drame, poésie et histoire pour embrasser toute la société du XIXe siècle.",
         keyWorks: ["Les Misérables", "Notre-Dame de Paris", "L'Homme qui rit"],
         influences: [
@@ -4562,6 +5039,7 @@ Retourne UNIQUEMENT un JSON valide :
         photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/%C3%89mile_Zola_1902.jpg/440px-%C3%89mile_Zola_1902.jpg",
         movements: ["Naturalisme", "Roman historique & social"],
         summary: "Créateur du cycle des Rougon-Macquart, Émile Zola explore l'impact des forces industrielles, économiques et sociales sur les destins individuels et collectifs.",
+        historicalContext: "Il écrit au cœur de la seconde révolution industrielle, de l'urbanisation accélérée du Second Empire puis des débuts de la IIIe République, marqués par l'essor du syndicalisme et les tensions sociales.",
         movementNote: "Théoricien du naturalisme, il ancre le roman dans l'observation précise des métiers, des lieux et des tensions sociales.",
         keyWorks: ["Germinal", "Au Bonheur des Dames", "L'Assommoir"],
         influences: [
@@ -4576,6 +5054,7 @@ Retourne UNIQUEMENT un JSON valide :
         photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Jean_Giono_1930.jpg/440px-Jean_Giono_1930.jpg",
         movements: ["Lyrisme & nature", "Roman historique & social"],
         summary: "Écrivain de Haute-Provence, Jean Giono tisse des récits où la nature, le temps long et la solitude humaine dialoguent avec la gravité de l'histoire et de l'action.",
+        historicalContext: "Marqué par la Première Guerre mondiale dans les tranchées puis par l'entre-deux-guerres et l'après-guerre, il interroge le déclin des sociétés rurales traditionnelles face à la mécanisation et aux crises européennes.",
         movementNote: "Évoluant d'un lyrisme tellurique vers une prose plus dépouillée et romanesque, il fait des paysages de véritables présences.",
         keyWorks: ["Le Chant du monde", "Regain", "Le Hussard sur le toit"],
         influences: [
@@ -4590,6 +5069,7 @@ Retourne UNIQUEMENT un JSON valide :
         photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Jack_London_young.jpg/440px-Jack_London_young.jpg",
         movements: ["Littérature d'aventure", "Naturalisme américain"],
         summary: "Voyageur, marin et chercheur d'or, Jack London écrit des récits d'aventure où l'instinct de survie, la mer et le Grand Nord mettent les caractères à l'épreuve.",
+        historicalContext: "À la charnière des XIXe et XXe siècles, l'expansion industrielle américaine, la ruée vers l'or du Klondike et les débats sur les inégalités sociales nourrissent directement son écriture.",
         movementNote: "À la croisée de l'aventure et du naturalisme, il interroge la force vitale, la liberté et les rapports de domination.",
         keyWorks: ["L'Appel de la forêt", "Le Loup des mers", "Martin Eden"],
         influences: [
@@ -4604,6 +5084,7 @@ Retourne UNIQUEMENT un JSON valide :
         photoUrl: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/08/Albert_Camus%2C_gagnant_de_prix_Nobel%2C_portrait_en_buste%2C_pos%C3%A9_au_bureau%2C_Harvard%2C_cropped.jpg/440px-Albert_Camus%2C_gagnant_de_prix_Nobel%2C_portrait_en_buste%2C_pos%C3%A9_au_bureau%2C_Harvard%2C_cropped.jpg",
         movements: ["Existentialisme & Absurde", "Roman d'apprentissage & société"],
         summary: "Romancier et essayiste, Albert Camus interroge l'absurde, la révolte lucide, l'exil et la solidarité humaine face aux épreuves de l'histoire.",
+        historicalContext: "Formé dans l'Algérie coloniale de l'entre-deux-guerres puis engagé dans la Résistance et la presse de la Libération, son œuvre reflète les crises morales et politiques du XXe siècle européen.",
         movementNote: "Proche des questionnements existentialistes tout en affirmant sa propre voix, il privilégie une écriture sobre et lumineuse.",
         keyWorks: ["L'Étranger", "La Peste", "La Chute"],
         influences: [
@@ -4751,6 +5232,7 @@ Retourne UNIQUEMENT un JSON valide :
             photoUrl: known?.photoUrl || '',
             movements,
             summary: known?.summary || `${name} est présent dans votre bibliothèque avec « ${b.title} ». Cliquez sur « Enrichir par IA » pour compléter sa biographie et ses liens d’influence.`,
+            historicalContext: known?.historicalContext || `S'inscrit dans l'histoire littéraire et sociale de ${orig} (${b.year ? `repère vers ${b.year}` : 'époque à préciser'}).`,
             movementNote: known?.movementNote || `Inscrit dans l'univers de ${movements.join(' et ')}.`,
             keyWorks: known?.keyWorks || [b.title],
             influences: known?.influences || [],
@@ -4782,9 +5264,27 @@ Retourne UNIQUEMENT un JSON valide :
         }
       }
 
+      const getAuthorLastNameSortKey = (authorStr) => {
+        if (!authorStr) return '';
+        const primaryAuthor = String(authorStr).split('&')[0].trim();
+        const withoutParens = primaryAuthor.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!withoutParens) return '';
+        const tokens = withoutParens.split(' ').filter(Boolean);
+        if (tokens.length === 1) return tokens[0].toLowerCase();
+        const particles = new Set(['de', 'du', 'des', 'del', 'della', 'di', 'da', 'van', 'von', 'le', 'la', 'les']);
+        let startIdx = tokens.length - 1;
+        while (startIdx > 1 && particles.has(tokens[startIdx - 1].toLowerCase())) {
+          startIdx--;
+        }
+        let lastName = tokens.slice(startIdx).join(' ').replace(/^(?:d'|l'|d’|l’)/i, '').trim();
+        return `${lastName} ${withoutParens}`.toLowerCase();
+      };
+
       return [...map.values()].sort((a, b) => {
-        if (a.inCatalog !== b.inCatalog) return a.inCatalog ? -1 : 1;
-        return a.name.localeCompare(b.name, 'fr');
+        const ka = getAuthorLastNameSortKey(a.name);
+        const kb = getAuthorLastNameSortKey(b.name);
+        return ka.localeCompare(kb, 'fr', { sensitivity: 'base' })
+          || a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' });
       });
     }
 
@@ -4855,6 +5355,7 @@ Retourne UNIQUEMENT un JSON valide :
   "origin": "ex: France",
   "movements": ["Courant 1", "Courant 2"],
   "summary": "Présentation biographique claire en 3 à 4 phrases.",
+  "historicalContext": "Contexte historique et sociétal de l'époque de l'auteur en 2 à 3 phrases.",
   "movementNote": "Explication en 2 phrases des courants de l'auteur.",
   "keyWorks": ["Œuvre 1", "Œuvre 2", "Œuvre 3"],
   "influences": [
@@ -4874,6 +5375,7 @@ Retourne UNIQUEMENT un JSON valide :
             photoUrl: current.photoUrl || '',
             movements: Array.isArray(aiRes.movements) && aiRes.movements.length ? aiRes.movements : current.movements,
             summary: aiRes.summary,
+            historicalContext: aiRes.historicalContext || current.historicalContext || '',
             movementNote: aiRes.movementNote || current.movementNote,
             keyWorks: Array.isArray(aiRes.keyWorks) && aiRes.keyWorks.length ? aiRes.keyWorks : current.keyWorks,
             influences: Array.isArray(aiRes.influences) && aiRes.influences.length ? aiRes.influences.slice(0, 6) : current.influences
@@ -4907,8 +5409,7 @@ Retourne UNIQUEMENT un JSON valide :
       }
 
       selectEl.innerHTML = allAuthors.map(a => {
-        const tag = a.inCatalog ? (a.isRead ? ' [Lu]' : ' [Catalogue]') : ' [Découverte]';
-        return `<option value="${escapeHtml(a.name)}" ${a.name === selectedAuthorName ? 'selected' : ''}>${escapeHtml(a.name + tag)}</option>`;
+        return `<option value="${escapeHtml(a.name)}" ${a.name === selectedAuthorName ? 'selected' : ''}>${escapeHtml(a.name)}</option>`;
       }).join('');
 
       const currentAuthor = allAuthors.find(a => a.name === selectedAuthorName) || allAuthors[0];
@@ -5015,7 +5516,7 @@ Retourne UNIQUEMENT un JSON valide :
           <g onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="cursor-pointer">
             <line x1="${cx}" y1="${cy}" x2="${pn.x}" y2="${pn.y}" stroke="${strokeColor}" stroke-width="${isSelectedEdge ? 3.5 : 2}" stroke-opacity="${isSelectedEdge ? 0.95 : 0.6}" ${dashAttr} />
             <rect x="${mx - 58}" y="${my - 10}" width="116" height="20" rx="8" fill="#1e1b18" fill-opacity="0.88" />
-            <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8f5f0" font-size="9.5" font-weight="600">${escapeHtml(pn.label.slice(0, 21))}</text>
+            <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8f5f0" font-size="9.5" font-weight="600">${escapeHtml(pn.label)}</text>
           </g>
         `;
       }).join('');
@@ -5087,11 +5588,11 @@ Retourne UNIQUEMENT un JSON valide :
           return `
             <button type="button" onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1 transition">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(pn.target)}</span>
+                <span class="font-serif text-base font-bold text-ink dark:text-paper leading-snug">${escapeHtml(pn.target)}</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(stText)}</span>
               </div>
-              <p class="text-[11px] font-semibold text-terracotta truncate">${escapeHtml(pn.label)}</p>
-              <p class="text-[11px] text-ink/70 dark:text-paper/70 line-clamp-2">${escapeHtml(pn.note)}</p>
+              <p class="text-[11px] font-semibold text-terracotta leading-snug">${escapeHtml(pn.label)}</p>
+              <p class="text-[11px] text-ink/75 dark:text-paper/75 leading-relaxed">${escapeHtml(pn.note)}</p>
             </button>
           `;
         }).join('');
@@ -5103,7 +5604,7 @@ Retourne UNIQUEMENT un JSON valide :
         ? catBooks.map(b => `
           <button type="button" onclick="openDetailModal('${escapeHtml(b.id)}')" class="text-left bg-paper dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 transition flex items-center justify-between gap-2">
             <div class="min-w-0">
-              <p class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(b.title)}</p>
+              <p class="font-serif text-base font-bold text-ink dark:text-paper leading-snug">${escapeHtml(b.title)}</p>
               <p class="text-[11px] text-ink/65 dark:text-paper/65">${escapeHtml(b.genre)}${b.year ? ' · ' + escapeHtml(b.year) : ''}</p>
             </div>
             <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${b.status === 'Lu' ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${escapeHtml(b.status)}</span>
@@ -5150,6 +5651,11 @@ Retourne UNIQUEMENT un JSON valide :
               <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Biographie</p>
               <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(currentAuthor.summary)}</p>
             </div>
+            ${currentAuthor.historicalContext ? `
+            <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Contexte historique</p>
+              <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(currentAuthor.historicalContext)}</p>
+            </div>` : ''}
             <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4 space-y-1.5">
               <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Courants littéraires</p>
               <p class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed">${escapeHtml(currentAuthor.movementNote)}</p>
@@ -5358,10 +5864,9 @@ Retourne UNIQUEMENT un JSON valide :
       // CHART 2 : ORIGINES (GRAPHIQUE VISUEL + VOLUME & %)
       const originChartEl = document.getElementById('originVisualChart');
       if (originChartEl) {
-        const maxOrig = topOriginsSorted[0]?.[1] || 1;
         const originCards = topOriginsSorted.map(([origName, cnt]) => {
           const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
-          const barWidth = Math.max(8, Math.round((cnt / maxOrig) * 100));
+          const barWidth = cnt > 0 ? Math.max(2, Math.min(100, pct)) : 0;
           const { code: cCode, flagHtml: cFlagHtml } = getOriginMeta(origName);
           return `
             <div class="bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1.5">
@@ -5387,10 +5892,9 @@ Retourne UNIQUEMENT un JSON valide :
       const authorBarsEl = document.getElementById('authorBars');
       if (authorBarsEl) {
         const topAuthors = topAuthorsSorted.slice(0, 7);
-        const maxAuth = topAuthors[0]?.[1] || 1;
         authorBarsEl.innerHTML = topAuthors.map(([name, count]) => {
           const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-          const widthPct = Math.round((count / maxAuth) * 100);
+          const widthPct = count > 0 ? Math.max(2, Math.min(100, pct)) : 0;
           return `
             <div>
               <div class="flex justify-between items-baseline gap-2 text-xs font-medium mb-1">
@@ -5409,10 +5913,9 @@ Retourne UNIQUEMENT un JSON valide :
       const centuryChartEl = document.getElementById('centuryBarChart');
       if (centuryChartEl) {
         const cEntries = Object.values(centuryCounts);
-        const maxC = Math.max(1, ...cEntries.map(x => x.count));
         const barsHtml = cEntries.map(c => {
           const pct = total > 0 ? Math.round((c.count / total) * 100) : 0;
-          const hPct = Math.round((c.count / maxC) * 100);
+          const hPct = c.count > 0 ? Math.max(4, Math.min(100, pct)) : 0;
           return `
             <div class="flex-1 flex flex-col items-center gap-1 min-w-0">
               <span class="text-[11px] font-bold text-ink dark:text-paper">${c.count}</span>
@@ -5431,11 +5934,10 @@ Retourne UNIQUEMENT un JSON valide :
       const ratingEl = document.getElementById('ratingDistributionChart');
       if (ratingEl) {
         const starLevels = [5, 4, 3, 2, 1, 0];
-        const maxR = Math.max(1, ...starLevels.map(k => ratingBuckets[k] || 0));
         ratingEl.innerHTML = starLevels.map(k => {
           const cnt = ratingBuckets[k] || 0;
           const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
-          const barW = Math.round((cnt / maxR) * 100);
+          const barW = cnt > 0 ? Math.max(2, Math.min(100, pct)) : 0;
           const lbl = k > 0 ? `${'★'.repeat(k)} (${k}/5)` : 'Non noté';
           return `
             <div class="space-y-1">
@@ -5561,6 +6063,7 @@ Retourne UNIQUEMENT un JSON valide :
         origin: normalizeOrigin(b.origin, b.author, b.title),
             coverUrl: b.coverUrl || '',
             description: b.description || '',
+            historicalContext: b.historicalContext || '',
             critics: b.critics || '',
             aiEnriched: Boolean(b.aiEnriched),
             title: b.title || 'Sans titre',
@@ -5574,6 +6077,7 @@ Retourne UNIQUEMENT un JSON valide :
           saveLocalBooks();
           generateRecommendations();
           renderAuthorsAtlas();
+          renderStats();
           if (currentUser) await syncLocalToFirestore();
           showToast(books.length + ' livres importés avec succès.', 'success');
         } catch (err) {
@@ -5590,6 +6094,7 @@ Retourne UNIQUEMENT un JSON valide :
       saveLocalBooks();
       generateRecommendations();
       renderAuthorsAtlas();
+      renderStats();
       if (currentUser) await syncLocalToFirestore();
       showToast('Les 95 livres de départ ont été restaurés.', 'success');
     }
