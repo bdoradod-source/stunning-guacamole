@@ -5010,7 +5010,7 @@ Retourne UNIQUEMENT un JSON valide :
         const mx = Math.round((cx + pn.x) / 2);
         const my = Math.round((cy + pn.y) / 2);
         return `
-          <g onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "'"))}')" class="cursor-pointer">
+          <g onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="cursor-pointer">
             <line x1="${cx}" y1="${cy}" x2="${pn.x}" y2="${pn.y}" stroke="${strokeColor}" stroke-width="${isSelectedEdge ? 3.5 : 2}" stroke-opacity="${isSelectedEdge ? 0.95 : 0.6}" ${dashAttr} />
             <rect x="${mx - 58}" y="${my - 10}" width="116" height="20" rx="8" fill="#1e1b18" fill-opacity="0.88" />
             <text x="${mx}" y="${my + 3}" text-anchor="middle" fill="#f8f5f0" font-size="9.5" font-weight="600">${escapeHtml(pn.label.slice(0, 21))}</text>
@@ -5024,7 +5024,7 @@ Retourne UNIQUEMENT un JSON valide :
         const isSelected = pn.key === selectedAuthorEdgeKey;
         const statusTxt = nd.inCatalog ? (nd.isRead ? 'Lu' : 'Catalogue') : 'Non lu';
         return `
-          <g onclick="selectAuthorFromAtlas('${escapeHtml(pn.target.replace(/'/g, "'"))}')" class="cursor-pointer">
+          <g onclick="selectAuthorFromAtlas('${escapeHtml(pn.target.replace(/'/g, "&#39;"))}')" class="cursor-pointer">
             <circle cx="${pn.x}" cy="${pn.y}" r="${isSelected ? 25 : 21}" fill="${fillCol}" stroke="#f8f5f0" stroke-width="${isSelected ? 3.5 : 2}" />
             <text x="${pn.x}" y="${pn.y + 35}" text-anchor="middle" fill="currentColor" class="text-ink dark:text-paper" font-size="11" font-weight="700">${escapeHtml(pn.target)}</text>
             <text x="${pn.x}" y="${pn.y + 47}" text-anchor="middle" fill="currentColor" class="text-ink/60 dark:text-paper/60" font-size="9">${escapeHtml(statusTxt + (nd.origin ? ' · ' + nd.origin : ''))}</text>
@@ -5061,8 +5061,8 @@ Retourne UNIQUEMENT un JSON valide :
             ${tgtObj.era ? `<p class="text-[11px] text-ink/60 dark:text-paper/60">${escapeHtml(tgtObj.era)} · ${escapeHtml(tgtObj.origin || '')}</p>` : ''}
           </div>
           <div class="flex flex-wrap gap-2 pt-2 border-t border-ink/10 dark:border-white/10">
-            <button type="button" onclick="selectAuthorFromAtlas('${escapeHtml(activeEdge.target.replace(/'/g, "'"))}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3 py-2 rounded-xl transition">Centrer sur ${escapeHtml(activeEdge.target.split(' ').slice(-1)[0])}</button>
-            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(activeEdge.target.replace(/'/g, "'"))}')" class="bg-cream dark:bg-white/10 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl transition">Recommandations</button>
+            <button type="button" onclick="selectAuthorFromAtlas('${escapeHtml(activeEdge.target.replace(/'/g, "&#39;"))}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3 py-2 rounded-xl transition">Centrer sur ${escapeHtml(activeEdge.target.split(' ').slice(-1)[0])}</button>
+            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(activeEdge.target.replace(/'/g, "&#39;"))}')" class="bg-cream dark:bg-white/10 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl transition">Recommandations</button>
           </div>
         `;
       } else {
@@ -5083,7 +5083,7 @@ Retourne UNIQUEMENT un JSON valide :
             : 'bg-ochre/20 text-ochre dark:text-amber-200';
           const stText = nd.inCatalog ? (nd.isRead ? 'Lu' : 'Catalogue') : 'Non lu';
           return `
-            <button type="button" onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "'"))}')" class="text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1 transition">
+            <button type="button" onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1 transition">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(pn.target)}</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(stText)}</span>
@@ -5137,8 +5137,8 @@ Retourne UNIQUEMENT un JSON valide :
           </div>
 
           <div class="flex flex-wrap gap-2 shrink-0">
-            ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "'"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition">Catalogue (${catBooks.length})</button>` : ''}
-            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "'"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Recommandations</button>
+            ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition">Catalogue (${catBooks.length})</button>` : ''}
+            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Recommandations</button>
           </div>
         </div>
 
