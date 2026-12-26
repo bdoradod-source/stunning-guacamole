@@ -1689,6 +1689,7 @@
           books = cloudBooks;
           saveLocalBooks();
           generateRecommendations();
+          renderAuthorsAtlas();
           if (needsCloudGenreMigration) {
             await syncLocalToFirestore().catch(() => {});
           }
@@ -2453,6 +2454,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       }
 
       saveLocalBooks();
+      renderAuthorsAtlas();
       closeBookModal();
       await upsertBookCloud(bookObj);
     }
@@ -2462,6 +2464,7 @@ Retourne exclusivement un JSON valide : { "suggestions": [ { "title": "...", "au
       if (!id) return;
       books = books.filter(b => b.id !== id);
       saveLocalBooks();
+      renderAuthorsAtlas();
       closeBookModal();
       await deleteBookCloud(id);
       showToast('Livre supprimé du catalogue.', 'info');
@@ -3084,7 +3087,6 @@ Retourne exclusivement un JSON valide en français avec les clés exactes suivan
         if (info.genre) b.genre = normalizeGenre(info.genre, info.category || b.category, b.title);
         if (info.category) b.category = info.category;
               if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
-        if (info.origin) b.origin = normalizeOrigin(info.origin, b.author, b.title);
         if (info.coverUrl && !b.coverUrl) b.coverUrl = info.coverUrl;
         if (info.description) b.description = info.description;
         if (info.critics) b.critics = info.critics;
@@ -4564,7 +4566,7 @@ Retourne UNIQUEMENT un JSON valide :
         keyWorks: ["Germinal", "Au Bonheur des Dames", "L'Assommoir"],
         influences: [
           { target: "Honoré de Balzac", type: "INFLUENCE", label: "Cycle romanesque", note: "L'idée d'un vaste ensemble de romans reliés pour cartographier une société entière." },
-          { target: "Victor Hugo", type="INFLUENCE", label: "Engagement social", note: "La défense des travailleurs et l'attention portée aux réalités sociales." },
+          { target: "Victor Hugo", type: "INFLUENCE", label: "Engagement social", note: "La défense des travailleurs et l'attention portée aux réalités sociales." },
           { target: "John Steinbeck", type: "INFLUENCE", label: "Monde ouvrier", note: "Un regard empathique sur les luttes collectives et les conditions de vie difficiles." }
         ]
       },
@@ -5485,6 +5487,8 @@ Retourne UNIQUEMENT un JSON valide :
     // --- 8. TABS & JSON / CSV IMPORT-EXPORT ---
     function switchTab(tab, persist = true) {
       if (persist) saveUiState({ tab, scrollY: 0 });
+      if (tab === 'authors' && typeof renderAuthorsAtlas === 'function') renderAuthorsAtlas();
+      if (tab === 'stats' && typeof renderStats === 'function') renderStats();
       ['catalog', 'reco', 'authors', 'stats'].forEach(t => {
         document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
         const deskBtn = document.getElementById('tab-' + t);
@@ -5569,6 +5573,7 @@ Retourne UNIQUEMENT un JSON valide :
           }));
           saveLocalBooks();
           generateRecommendations();
+          renderAuthorsAtlas();
           if (currentUser) await syncLocalToFirestore();
           showToast(books.length + ' livres importés avec succès.', 'success');
         } catch (err) {
@@ -5584,6 +5589,7 @@ Retourne UNIQUEMENT un JSON valide :
       books = buildInitialBooks();
       saveLocalBooks();
       generateRecommendations();
+      renderAuthorsAtlas();
       if (currentUser) await syncLocalToFirestore();
       showToast('Les 95 livres de départ ont été restaurés.', 'success');
     }
