@@ -1239,7 +1239,7 @@
 <div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span class="detail-toolbar-label">Fiche du livre</span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la commande" title="Ajouter à la commande"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="detail-heading flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
-          <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 aspect-[2/3] rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
+          <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
               <span id="detailGenre" class="text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80"></span>
@@ -1279,11 +1279,8 @@
                 <button type="button" id="detailClearRatingBtn" onclick="updateDetailBookRating(0)" title="Effacer la note" class="hidden ml-1 text-[10px] font-semibold text-ink/50 dark:text-paper/50 hover:text-terracotta underline cursor-pointer" aria-label="Effacer la note">×</button>
               </div>
             </div>
-            </div>
-            </div>
           </div>
         </div>
-
       </div>
       <div class="space-y-4 text-sm">
         <div id="detailTasteFitSection" class="hidden bg-indigo-50/75 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-700/60 rounded-xl p-4 shadow-sm space-y-1.5">
@@ -3101,6 +3098,22 @@
       return `<span class="inline-flex items-center gap-1">${flagHtml} ${escapeHtml(code)} · ${escapeHtml(norm)}</span>`;
     }
 
+    function decodeHtmlEntities(str) {
+      let out = String(str ?? '');
+      if (!out.includes('&')) return out;
+      for (let i = 0; i < 3; i++) {
+        const prev = out;
+        out = out
+          .replace(/&amp;/gi, '&')
+          .replace(/&#39;|&apos;|&#x27;/gi, "'")
+          .replace(/&quot;/gi, '"')
+          .replace(/&lt;/gi, '<')
+          .replace(/&gt;/gi, '>');
+        if (out === prev) break;
+      }
+      return out;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -4906,6 +4919,8 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     function openAuthorWorkDetailModal(workTitle, authorName, origin = '', bookId = '') {
+      workTitle = decodeHtmlEntities(workTitle);
+      authorName = decodeHtmlEntities(authorName);
       const cleanTitle = localizeWorkTitleToFrench(workTitle || '', authorName || '');
       const cleanAuthor = String(authorName || '').trim();
       const catMatch = (bookId && books.find(x => x.id === bookId))
@@ -4951,6 +4966,7 @@ Retourne UNIQUEMENT un JSON valide :
       if (!b) return;
       currentDetailBookId = isObj ? null : id;
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
+      b = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       document.getElementById('detailTitle').textContent = b.title;
       const detailAuthorEl = document.getElementById('detailAuthor');
       if (detailAuthorEl) {
@@ -5006,14 +5022,12 @@ Retourne UNIQUEMENT un JSON valide :
         const imgEl = document.createElement('img');
         imgEl.src = initialCover;
         imgEl.alt = b.title || '';
+        imgEl.referrerPolicy = 'no-referrer';
         imgEl.className = 'w-full h-full object-contain';
         imgEl.onerror = () => { coverContainer.innerHTML = fallbackHtml; };
         coverContainer.appendChild(imgEl);
       } else {
         coverContainer.innerHTML = fallbackHtml;
-      }
-
-      if (!initialCover) {
         updateAutomaticDetailCover(b, coverContainer, fallbackHtml);
       }
       const editionWrap=document.getElementById('detailPaperbackEdition');if(editionWrap)editionWrap.innerHTML=isObj?paperbackEditionMarkup(b):'';
