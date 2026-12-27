@@ -132,19 +132,11 @@
     .catalog-heading { font-family:'Cormorant Garamond',Georgia,serif;font-size:30px;font-weight:700;line-height:1.1; }
     #catalogCount { font-size:13px;color:var(--muted);margin-top:5px; }
     .catalog-actions { display:flex;align-items:center;gap:9px; }
-    .quiet-button,.view-toggle button,.tools-menu summary { min-height:44px;padding:9px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;font-weight:600;color:var(--ink); }
+    .quiet-button,.view-toggle button,
     .quiet-button[aria-expanded="true"] { border-color:var(--accent);color:var(--accent); }
     .view-toggle { display:flex;background:var(--soft);padding:3px;border-radius:11px; }
     .view-toggle button { border:0;background:transparent;min-height:44px;padding:6px 10px;color:var(--muted); }
     .view-toggle button[aria-pressed="true"] { color:var(--ink);background:var(--surface);box-shadow:0 1px 3px #0000000d; }
-    .tools-menu { position:relative; }
-    .tools-menu summary { cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px; }
-    .tools-menu summary::-webkit-details-marker { display:none; }
-    .tools-menu[open] summary { border-color:var(--accent); }
-    .tools-popover { position:absolute;right:0;top:calc(100% + 8px);z-index:45;width:270px;border:1px solid var(--line);padding:8px;background:var(--surface);box-shadow:0 14px 40px #00000014;border-radius:13px; }
-    .tools-popover button { display:flex;width:100%;text-align:left;align-items:center;gap:8px;min-height:44px;border:0 !important;background:transparent !important;color:var(--ink) !important;box-shadow:none !important;border-radius:7px;font-size:13px !important;padding:10px !important; }
-    .tools-popover button:hover { background:var(--soft) !important; }
-    .tools-popover .tool-help { font-size:11px;color:var(--muted);padding:8px;line-height:1.5; }
     #catalogSearchCard { position:relative;top:auto;background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:24px;z-index:20; }
     .catalog-filters { padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:13px;margin:14px 0; }
     .filter-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px; }
@@ -182,7 +174,7 @@
     .app-nav-item { min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;color:var(--muted);font-size:11px;font-weight:500;padding:5px 0; }.app-nav-item.is-active { color:var(--accent);font-weight:700; }
     nav.fixed.bottom-0 { padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-color:var(--line); }
     @media(max-width:1023px) { .header-shell { grid-template-columns:auto 1fr;gap:12px 20px; }.search-composer { grid-column:1/-1;grid-row:2; }.header-actions { justify-self:end; }.catalog-items { grid-template-columns:repeat(4,minmax(0,1fr)); }.header-shell { padding:12px 24px; } }
-    @media(max-width:767px) { .header-shell { padding:10px 16px 12px;gap:8px 12px; }.brand-title { font-size:24px; }.brand-mark { width:36px;height:40px;font-size:23px; }#syncBadge { font-size:10px; }.header-actions { gap:5px; }.header-actions button { min-width:40px;min-height:44px;padding:6px; }.header-actions #themeToggleBtn { width:40px; }.add-label,#accountLabel { display:none !important; }.header-actions #topAddBookBtn { font-size:24px;width:44px; }.unified-search-form { min-height:44px; }.catalog-heading { font-size:28px; }.catalog-toolbar { gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px; }.catalog-actions { gap:6px;margin-left:auto; }.catalog-heading-wrap { flex:1;min-width:110px; }.view-toggle { padding:2px; }.view-toggle button { min-height:44px;padding:7px 8px;font-size:12px; }.quiet-button,.tools-menu summary { padding:8px 10px;font-size:12px; }.catalog-items { grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px; }.filter-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px; }.catalog-filters { padding:12px; }.filter-footer { align-items:flex-start; }.filter-footer>span { max-width:70%; }#statusPills { gap:6px; }#statusPills .status-pill { padding:8px 10px;font-size:12px; }#catalogSearchCard { margin-bottom:20px; }.book-title { font-size:21px; }.book-author { font-size:13px; }.book-fallback { padding:13px; }.book-fallback strong { font-size:23px; }main { padding-top:20px !important;padding-bottom:18px; }.book-info { padding-top:10px; }.tools-popover { width:255px; }.tools-menu summary { width:44px;justify-content:center;font-size:21px;padding:0; }.tools-menu .tools-label { display:none; }.catalog-group-label { font-size:10px;margin-bottom:13px; }.catalog-list .book-open { padding:12px;gap:13px; }.catalog-list .book-title { font-size:22px; } }
+    @media(max-width:767px) { .header-shell { padding:10px 16px 12px;gap:8px 12px; }.brand-title { font-size:24px; }.brand-mark { width:36px;height:40px;font-size:23px; }#syncBadge { font-size:10px; }.header-actions { gap:5px; }.header-actions button { min-width:40px;min-height:44px;padding:6px; }.header-actions #themeToggleBtn { width:40px; }.add-label,#accountLabel { display:none !important; }.header-actions #topAddBookBtn { font-size:24px;width:44px; }.unified-search-form { min-height:44px; }.catalog-heading { font-size:28px; }.catalog-toolbar { gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px; }.catalog-actions { gap:6px;margin-left:auto; }.catalog-heading-wrap { flex:1;min-width:110px; }.view-toggle { padding:2px; }.view-toggle button { min-height:44px;padding:7px 8px;font-size:12px; }.quiet-button,.catalog-items { grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px; }.filter-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px; }.catalog-filters { padding:12px; }.filter-footer { align-items:flex-start; }.filter-footer>span { max-width:70%; }#statusPills { gap:6px; }#statusPills .status-pill { padding:8px 10px;font-size:12px; }#catalogSearchCard { margin-bottom:20px; }.book-title { font-size:21px; }.book-author { font-size:13px; }.book-fallback { padding:13px; }.book-fallback strong { font-size:23px; }main { padding-top:20px !important;padding-bottom:18px; }.book-info { padding-top:10px; }.catalog-group-label { font-size:10px;margin-bottom:13px; }.catalog-list .book-open { padding:12px;gap:13px; }.catalog-list .book-title { font-size:22px; } }
     @media(prefers-reduced-motion:reduce) { *,*:before,*:after { scroll-behavior:auto !important;transition:none !important;animation-duration:.01ms !important;animation-iteration-count:1 !important; } }
 
 
@@ -213,7 +205,7 @@
     @media(max-width:767px) { .search-composer { grid-row:2; }.header-shell { row-gap:12px; }#openWorldDropdown { max-height:52svh; }.unified-suggestion strong { font-size:14px; }.suggestion-origin { max-width:74px;text-align:right;line-height:1.3; } }
 
     .unified-search-waiting { padding:28px 18px;color:var(--muted);font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface); }
-    .context-save-status { margin:0 0 9px;font-size:12px;line-height:1.4;color:var(--muted); }.context-save-status[data-complete="true"] { color:#397052; }.tools-popover { max-height:65vh;overflow-y:auto; }
+    .context-save-status { margin:0 0 9px;font-size:12px;line-height:1.4;color:var(--muted); }.context-save-status[data-complete="true"] { color:#397052; }
 
 /* Compact catalogue detail sheet. */
 #bookDetailModal .book-detail-sheet{position:relative;padding-top:0;scroll-padding-top:66px;}
@@ -333,7 +325,7 @@
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
-      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div><details id="catalogTools" class="tools-menu"><summary aria-label="Outils du catalogue"><span aria-hidden="true">⋯</span><span class="tools-label">Outils</span></summary><div class="tools-popover"><button type="button" id="enrichAllCatalogBtn" onclick="enqueueAllCatalogBooksForAI()" title="Compléter les fiches manquantes par IA"><span>⚡</span><span>Compléter les fiches manquantes</span></button><button type="button" onclick="exportHistoricalContexts()"><span>💾</span><span>Sauvegarder les contextes</span></button><button type="button" onclick="document.getElementById('contextRepairInput').click()"><span>📥</span><span>Importer les contextes</span></button><input type="file" id="contextRepairInput" accept="application/json,.json" onchange="importHistoricalContexts(event)" hidden><p id="contextCompletionSummary" class="tool-help"></p></div></details></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
+      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
             id="genreFilter"
             onchange="onCatalogFiltersChanged()"
             aria-label="Filtrer par genre"
@@ -768,9 +760,6 @@
             <button type="button" id="btnRefreshPocketPrices" onclick="refreshAllOrderPocketPrices()" class="bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1">
               <span>💶</span><span>Prix poche</span>
             </button>
-            <button type="button" onclick="importToReadBooksIntoOrder()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3.5 py-2 rounded-xl transition">
-              + Importer mes « À lire »
-            </button>
             <button type="button" onclick="openOrderValidationModal()" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
               <span>✉️</span><span>Valider &amp; envoyer</span>
             </button>
@@ -814,8 +803,8 @@
               <p id="orderTotalPriceSummary" class="text-xs text-ink/65 dark:text-paper/65 mt-0.5"></p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5" id="orderFilterPills">
-              <button type="button" data-order-filter="ALL" onclick="setOrderListFilter('ALL')" class="order-filter-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Tous</button>
-              <button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">À commander</button>
+              <button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">À commander</button>
+              <button type="button" data-order-filter="ALL" onclick="setOrderListFilter('ALL')" class="order-filter-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">Tous</button>
               <button type="button" data-order-filter="ON_HOLD" onclick="setOrderListFilter('ON_HOLD')" class="order-filter-pill px-2.5 py-1 rounded-full text-xs font-semibold bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">En attente</button>
             </div>
           </div>
@@ -1189,7 +1178,7 @@
   <!-- MODAL: FICHE DETAILLEE DU LIVRE -->
   <div id="bookDetailModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="book-detail-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto pb-7 sm:pb-6">
-<div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span class="detail-toolbar-label">Fiche du livre</span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la commande" title="Ajouter à la commande"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span class="detail-toolbar-label">Fiche du livre</span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la commande" title="Ajouter à la commande"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailMobileStickyHeader" class="md:hidden sticky top-[54px] z-[14] bg-paper/95 dark:bg-[#24201c]/95 backdrop-blur-xs border-b border-ink/10 dark:border-white/10 px-1 py-2 -mx-1 mb-2 transition-opacity duration-150 opacity-0 pointer-events-none" aria-hidden="true"><div id="detailMobileStickyTitle" class="font-serif text-lg font-bold leading-snug text-ink dark:text-paper truncate"></div><div id="detailMobileStickyAuthor" class="text-xs font-semibold text-terracotta truncate mt-0.5"></div></div>
       <div class="detail-heading flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
           <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
@@ -4972,6 +4961,15 @@ Retourne UNIQUEMENT un JSON valide :
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
       const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       document.getElementById('detailTitle').textContent = bookItem.title;
+      const stickyTitleEl = document.getElementById('detailMobileStickyTitle');
+      const stickyAuthorEl = document.getElementById('detailMobileStickyAuthor');
+      const stickyBarEl = document.getElementById('detailMobileStickyHeader');
+      if (stickyTitleEl) stickyTitleEl.textContent = bookItem.title || '';
+      if (stickyAuthorEl) stickyAuthorEl.textContent = bookItem.author || '';
+      if (stickyBarEl) {
+        stickyBarEl.classList.add('opacity-0', 'pointer-events-none');
+        stickyBarEl.classList.remove('opacity-100', 'pointer-events-auto');
+      }
       const detailAuthorEl = document.getElementById('detailAuthor');
       if (detailAuthorEl) {
         const cleanAuthor = String(bookItem.author || '').trim();
@@ -5131,6 +5129,22 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('#catalogTools, .tools-menu').forEach(el => el.remove());
+      const detailSheet = document.querySelector('#bookDetailModal .book-detail-sheet');
+      const stickyBar = document.getElementById('detailMobileStickyHeader');
+      if (detailSheet && stickyBar) {
+        const syncStickyHeader = () => {
+          const isMobile = window.matchMedia('(max-width: 767px)').matches;
+          const active = isMobile && detailSheet.scrollTop > 42;
+          stickyBar.classList.toggle('opacity-100', active);
+          stickyBar.classList.toggle('pointer-events-auto', active);
+          stickyBar.classList.toggle('opacity-0', !active);
+          stickyBar.classList.toggle('pointer-events-none', !active);
+          stickyBar.setAttribute('aria-hidden', String(!active));
+        };
+        detailSheet.addEventListener('scroll', syncStickyHeader, { passive: true });
+        window.addEventListener('resize', syncStickyHeader, { passive: true });
+      }
       const backdropHandlers = [
         { id: 'bookDetailModal', closeFn: closeDetailModal },
         { id: 'bookModal', closeFn: closeBookModal },
@@ -7782,7 +7796,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     let orderQueue = [];
-    let currentOrderListFilter = 'ALL'; // 'ALL' | 'ACTIVE' | 'ON_HOLD'
+    let currentOrderListFilter = 'ACTIVE'; // 'ACTIVE' | 'ALL' | 'ON_HOLD'
     let favoriteBooksellers = [];
     let activeBookseller = { ...DEFAULT_FAVORITE_BOOKSELLER };
     let searchedBooksellers = [];
@@ -7991,7 +8005,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     function setOrderListFilter(filterMode) {
-      currentOrderListFilter = ['ALL', 'ACTIVE', 'ON_HOLD'].includes(filterMode) ? filterMode : 'ALL';
+      currentOrderListFilter = ['ACTIVE', 'ALL', 'ON_HOLD'].includes(filterMode) ? filterMode : 'ACTIVE';
       document.querySelectorAll('#orderFilterPills .order-filter-pill').forEach(btn => {
         const active = btn.dataset.orderFilter === currentOrderListFilter;
         btn.className = active
@@ -8096,31 +8110,6 @@ Retourne UNIQUEMENT un JSON valide :
         source: 'Suggestion → À lire'
       });
       showToast(`« ${item.title} » passé en « À lire » et ajouté à Commande.`, 'success');
-    }
-
-    function importToReadBooksIntoOrder() {
-      const toReadList = books.filter(b => b.status === 'À lire');
-      if (!toReadList.length) {
-        showToast('Aucun livre marqué « À lire » dans le catalogue.', 'info');
-        return;
-      }
-      let addedCount = 0;
-      toReadList.forEach(b => {
-        if (addBookToOrderQueue({
-          title: b.title,
-          author: b.author,
-          genre: b.genre,
-          year: b.year,
-          source: 'Catalogue (À lire)'
-        })) {
-          addedCount++;
-        }
-      });
-      if (addedCount > 0) {
-        showToast(`${addedCount} livre(s) « À lire » ajouté(s) à la commande.`, 'success');
-      } else {
-        showToast('Tous vos livres « À lire » sont déjà listés.', 'info');
-      }
     }
 
     function keepOrderItem(orderId) {
@@ -8261,35 +8250,50 @@ Tél. : ${prof.phone}`;
           listEl.innerHTML = `
             <div class="bg-white dark:bg-[#24201c] border border-dashed border-ink/15 dark:border-white/15 rounded-2xl p-6 text-center space-y-1.5">
               <p class="font-serif text-lg font-bold text-ink dark:text-paper">Aucun livre dans cette catégorie</p>
-              <p class="text-xs text-ink/65 dark:text-paper/65">Ajoutez un livre depuis « Suggestions » ou « Catalogue », importez vos « À lire » ou changez de filtre ci-dessus.</p>
+              <p class="text-xs text-ink/65 dark:text-paper/65">Ajoutez un livre depuis « Idées », « Recherche » ou « Catalogue », ou changez de filtre ci-dessus.</p>
             </div>
           `;
         } else {
           listEl.innerHTML = displayedItems.map((item, idx) => {
             const isHold = item.holdStatus === 'ON_HOLD';
             const pVal = typeof item.price === 'number' ? item.price : getDefaultFixedPriceForFormat(item.format);
+            const metaLine = [
+              item.author || '',
+              item.year || '',
+              item.source || ''
+            ].filter(Boolean).join(' · ');
             return `
-            <div class="bg-white dark:bg-[#24201c] border ${isHold ? 'border-amber-400/60 dark:border-amber-500/40 opacity-85' : 'border-ink/10 dark:border-white/10'} rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-xs font-bold text-ink/50 dark:text-paper/50">#${idx + 1}</span>
-                  <p class="font-serif text-lg font-bold text-ink dark:text-paper truncate">${escapeHtml(item.title)}</p>
-                  <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200">${escapeHtml(formatPriceEur(pVal))}</span>
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isHold ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-200' : 'bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200'}">${isHold ? '⏸ En attente' : '✓ Gardé (à commander)'}</span>
+            <div class="bg-white dark:bg-[#24201c] border ${isHold ? 'border-amber-400/60 dark:border-amber-500/40 opacity-85' : 'border-ink/10 dark:border-white/10'} rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex items-start justify-between gap-2.5">
+                  <div class="flex items-baseline gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-ink/45 dark:text-paper/45 shrink-0">${idx + 1}.</span>
+                    <h4 class="font-serif text-lg sm:text-xl font-bold text-ink dark:text-paper leading-snug break-words">${escapeHtml(item.title)}</h4>
+                  </div>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/70 dark:text-emerald-200 shrink-0 tabular-nums">${escapeHtml(formatPriceEur(pVal))}</span>
                 </div>
-                <p class="text-xs font-semibold text-terracotta truncate">${escapeHtml(item.author)}${item.year ? ` · ${escapeHtml(item.year)}` : ''} · <span class="text-ink/60 dark:text-paper/60 font-normal">${escapeHtml(item.source || 'Commande')}</span></p>
+
+                <p class="text-xs font-medium text-ink/70 dark:text-paper/70 leading-snug">${escapeHtml(metaLine)}</p>
+
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold ${isHold ? 'text-amber-800 dark:text-amber-200' : 'text-sage dark:text-emerald-300'}">
+                    <span class="w-1.5 h-1.5 rounded-full ${isHold ? 'bg-amber-500' : 'bg-sage dark:bg-emerald-400'}"></span>
+                    ${isHold ? 'En attente' : 'À commander'}
+                  </span>
+                  <button type="button" onclick="toggleOrderItemFormat('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 hover:bg-indigo-100 transition shrink-0">
+                    ${escapeHtml(item.format || 'Format de poche')} ⇄
+                  </button>
+                </div>
               </div>
-              <div class="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                <button type="button" onclick="toggleOrderItemFormat('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 transition">
-                  ${escapeHtml(item.format || 'Format de poche')} ⇄
-                </button>
-                <button type="button" onclick="keepOrderItem('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg ${!isHold ? 'bg-sage text-white' : 'bg-cream dark:bg-white/10 text-ink dark:text-paper hover:bg-sage/20'} transition">
+
+              <div class="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-ink/10 dark:border-white/10 shrink-0">
+                <button type="button" onclick="keepOrderItem('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-2 sm:py-1.5 rounded-xl text-center ${!isHold ? 'bg-sage text-white' : 'bg-cream dark:bg-white/10 text-ink dark:text-paper hover:bg-sage/20'} transition">
                   Garder
                 </button>
-                <button type="button" onclick="putOrderItemOnHold('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg ${isHold ? 'bg-amber-600 text-white' : 'bg-cream dark:bg-white/10 text-ink dark:text-paper hover:bg-amber-100'} transition">
+                <button type="button" onclick="putOrderItemOnHold('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-2 sm:py-1.5 rounded-xl text-center ${isHold ? 'bg-amber-600 text-white' : 'bg-cream dark:bg-white/10 text-ink dark:text-paper hover:bg-amber-100'} transition">
                   En attente
                 </button>
-                <button type="button" onclick="removeOrderItem('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-cream dark:bg-white/10 text-red-600 dark:text-red-300 hover:bg-red-50 transition">
+                <button type="button" onclick="removeOrderItem('${escapeHtml(item.id)}')" class="text-xs font-semibold px-2.5 py-2 sm:py-1.5 rounded-xl text-center bg-cream dark:bg-white/10 text-red-600 dark:text-red-300 hover:bg-red-50 transition">
                   Supprimer
                 </button>
               </div>
@@ -9239,7 +9243,7 @@ Retourne UNIQUEMENT un JSON valide :
       const changed=()=>{const dialog=active();if(dialog===previousDialog)return;document.body.classList.toggle('dialog-open',Boolean(dialog));if(dialog){if(!previousDialog)focusedBefore=document.activeElement;requestAnimationFrame(()=>{if(active()===dialog&&!dialog.contains(document.activeElement))focusable(dialog)[0]?.focus({preventScroll:true});});}else if(focusedBefore){const target=focusedBefore.isConnected?focusedBefore:[...document.querySelectorAll('[data-open-book]')].find(el=>el.dataset.openBook===focusedBefore.dataset?.openBook);target?.focus({preventScroll:true});focusedBefore=null;}previousDialog=dialog;};
       const observer=new MutationObserver(changed);for(const dialog of dialogs)observer.observe(dialog,{attributes:true,attributeFilter:['class']});
       document.addEventListener('keydown',event=>{if(event.key!=='Tab')return;const dialog=active();if(!dialog)return;const elements=focusable(dialog);if(!elements.length)return;const first=elements[0],last=elements[elements.length-1];if(event.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){event.preventDefault();first.focus();}});
-      document.addEventListener('click',event=>{const tools=document.getElementById('catalogTools');if(tools?.open&&!tools.contains(event.target))tools.open=false;});
+      document.addEventListener('click',event=>{});
     }
 
     const publicSourceCacheKey='ma_bibliotheque_public_sources_v3';
