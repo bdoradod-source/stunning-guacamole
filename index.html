@@ -3046,6 +3046,8 @@
     let modalUsedAI = false;
     let googleBooksRateLimitedUntil = 0;
     let cachedGeminiModelName = null;
+      availableGeminiModelsCache = null;
+      unsupportedGeminiModels.clear();
 
     // --- ORIGIN / COUNTRY HELPERS (FLAG + ISO CODE) ---
     const ORIGIN_META = {
@@ -4480,13 +4482,22 @@
     }
 
     let availableGeminiModelsCache = null;
+    const unsupportedGeminiModels = new Set();
+
+    function normalizeGeminiModelId(rawName) {
+      return String(rawName || '')
+        .trim()
+        .replace(/^models\//, '')
+        .replace(/-latest$/i, '');
+    }
 
     // Récupère la liste des modèles Gemini compatibles generateContent triés par priorité
     async function getGeminiCandidateModels(apiKey, options = {}) {
       const fallbackOrder = [
         'gemini-2.5-flash',
         'gemini-2.5-flash-lite',
-        'gemini-2.0-flash'
+        'gemini-2.0-flash',
+        'gemini-2.0-flash-lite'
       ];
 
       if (!Array.isArray(availableGeminiModelsCache) || availableGeminiModelsCache.length === 0) {
@@ -4496,14 +4507,15 @@
             const data = await resp.json();
             const supported = (data.models || [])
               .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-              .map(m => m.name.replace(/^models\//, ''))
-              .filter(name => !name.includes('tts') && !name.includes('image') && !name.includes('embedding'));
+              .map(m => normalizeGeminiModelId(m.name))
+              .filter(name => name && !name.includes('tts') && !name.includes('image') && !name.includes('embedding'));
 
+            const uniqueSupported = [...new Set(supported)];
             const prioritized = [];
             for (const pref of fallbackOrder) {
-              if (supported.includes(pref) && !prioritized.includes(pref)) prioritized.push(pref);
+              if (uniqueSupported.includes(pref) && !prioritized.includes(pref)) prioritized.push(pref);
             }
-            for (const s of supported) {
+            for (const s of uniqueSupported) {
               if (!prioritized.includes(s)) prioritized.push(s);
             }
             if (prioritized.length > 0) {
@@ -4513,14 +4525,17 @@
         } catch (e) { if (options.signal?.aborted) throw e; }
       }
 
-      const list = Array.isArray(availableGeminiModelsCache) && availableGeminiModelsCache.length > 0
+      const baseList = Array.isArray(availableGeminiModelsCache) && availableGeminiModelsCache.length > 0
         ? [...availableGeminiModelsCache]
         : [...fallbackOrder];
 
-      if (cachedGeminiModelName && list.includes(cachedGeminiModelName)) {
-        return [cachedGeminiModelName, ...list.filter(m => m !== cachedGeminiModelName)];
+      const list = baseList.filter(name => !unsupportedGeminiModels.has(name));
+      const finalList = list.length > 0 ? list : [...fallbackOrder].filter(name => !unsupportedGeminiModels.has(name));
+
+      if (cachedGeminiModelName && !unsupportedGeminiModels.has(cachedGeminiModelName) && finalList.includes(cachedGeminiModelName)) {
+        return [cachedGeminiModelName, ...finalList.filter(m => m !== cachedGeminiModelName)];
       }
-      return list;
+      return finalList;
     }
 
     function isTransientDemandError(status, messageText) {
@@ -4556,16 +4571,24 @@
         }
       });
 
-      const models=await getGeminiCandidateModels(apiKey,{signal:options.signal});const preferred=(options.preferredModels||[]).filter(name=>models.includes(name));const candidates=[...preferred,...models.filter(name=>!preferred.includes(name))].slice(0,options.maxModels||Infinity);
-      const maxAttempts=options.maxAttempts || 2;
+      const models = await getGeminiCandidateModels(apiKey, { signal: options.signal });
+      const preferred = (options.preferredModels || []).map(normalizeGeminiModelId).filter(name => models.includes(name));
+      const ordered = [...preferred, ...models.filter(name => !preferred.includes(name))];
+      const candidates = options.maxModels ? ordered.slice(0, Math.max(ordered.length, options.maxModels)) : ordered;
+      const maxAttempts = options.maxAttempts || 2;
       let lastErr = null;
 
       for (let idx = 0; idx < candidates.length; idx++) {
         const modelName = candidates[idx];
-        let requestPayload=payload;if(options.disableThinking&&/^gemini-2\.5-flash/.test(modelName)){const fastPayload=JSON.parse(payload);fastPayload.generationConfig.thinkingConfig={thinkingBudget:0};requestPayload=JSON.stringify(fastPayload);}
+        if (unsupportedGeminiModels.has(modelName)) continue;
+        let requestPayload = payload;
+        if (options.disableThinking && /^gemini-2\.5-flash/.test(modelName)) {
+          const fastPayload = JSON.parse(payload);
+          fastPayload.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+          requestPayload = JSON.stringify(fastPayload);
+        }
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-        // Jusqu'à 2 tentatives rapides sur un modèle en cas de pic de charge passager
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
           try {
             const resp = await fetch(endpoint, {
@@ -4576,21 +4599,23 @@
             });
 
             if (!resp.ok) {
-              if (resp.status === 404) {
-                cachedGeminiModelName = null;
-                availableGeminiModelsCache = null;
-              }
               const errData = await resp.json().catch(() => ({}));
               const msg = errData.error?.message || `Erreur HTTP ${resp.status}`;
               const err = new Error(`[${modelName}] ` + msg);
               lastErr = err;
+
+              if (resp.status === 404 || /not found|not supported for generateContent/i.test(msg)) {
+                unsupportedGeminiModels.add(modelName);
+                if (cachedGeminiModelName === modelName) cachedGeminiModelName = null;
+                break; // Passer immédiatement au modèle suivant disponible
+              }
 
               if (isTransientDemandError(resp.status, msg)) {
                 if (attempt + 1 < maxAttempts) {
                   await new Promise(r => setTimeout(r, 650));
                   continue;
                 }
-                break; // Passer immédiatement au modèle suivant de secours
+                break;
               }
               throw err;
             }
@@ -7184,14 +7209,15 @@ Retourne UNIQUEMENT un JSON valide :
         if (uniqueKeyWorks.length === 0) {
           keyWorksGridEl.innerHTML = `<p class="col-span-full text-xs text-ink/65 dark:text-paper/65 bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4">Aucune œuvre principale répertoriée pour ${escapeHtml(currentAuthor.name)}. Cliquez sur « Compléter la fiche » pour enrichir sa bibliographie.</p>`;
         } else {
-          keyWorksGridEl.innerHTML = uniqueKeyWorks.map((item, idx) => {
+          const buildKeyWorkCard = (item, idx, extraCoverMap) => {
             const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.title, currentAuthor.name) || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, currentAuthor.name));
             const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === normalizeBookLookupKey(item.title, currentAuthor.name));
             const yr = catMatch?.year || curatedMatch?.year || '';
             const pages = catMatch?.pages || curatedMatch?.pages || '';
             const genre = normalizeGenre(catMatch?.genre || curatedMatch?.genre || '', catMatch?.category || curatedMatch?.category || '', item.title);
             const originNorm = normalizeOrigin(catMatch?.origin || curatedMatch?.origin || currentAuthor.origin || '', currentAuthor.name, item.title);
-            const coverUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || '';
+            const lookupKey = normalizeBookLookupKey(item.title, currentAuthor.name);
+            const coverUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || extraCoverMap.get(lookupKey) || '';
             const synopsis = catMatch?.description || curatedMatch?.synopsis || `Œuvre majeure de ${currentAuthor.name}, inscrite dans sa bibliographie sélective.`;
             const reasonText = catMatch
               ? `Présente dans votre bibliothèque (statut : ${catMatch.status || 'Au catalogue'}).`
@@ -7213,7 +7239,6 @@ Retourne UNIQUEMENT un JSON valide :
               pages,
               fromAI: Boolean(currentAuthor.fromAI)
             };
-            const argUid = escapeHtml(JSON.stringify(String(cardItem._uid)));
             const safeTitleHtml = escapeHtml(item.title);
             const safeAuthorHtml = escapeHtml(currentAuthor.name);
             const safeGenreHtml = escapeHtml(genre);
@@ -7223,7 +7248,35 @@ Retourne UNIQUEMENT un JSON valide :
             const statusLabel = catMatch ? (catMatch.status || 'Au catalogue') : ('Œuvre majeure #' + (idx + 1));
 
             return `<article data-reco-uid="${escapeHtml(cardItem._uid)}" class="recommendation-card"><div class="recommendation-heading"><button type="button" class="recommendation-cover-button" onclick="${openFn}" aria-label="Voir la fiche de ${safeTitleHtml}">${renderRecoCoverBlock(cardItem, 'professional-reco-cover')}</button><div class="recommendation-title-wrap"><span class="recommendation-source">${escapeHtml(statusLabel)}</span><h3><button type="button" data-no-translate onclick="${openFn}">${safeTitleHtml}</button></h3><p class="recommendation-author" data-no-translate>${safeAuthorHtml}</p><p class="recommendation-genre">${safeGenreHtml}</p></div></div><div class="recommendation-reason"><span>Pourquoi cette œuvre</span><p>${escapeHtml(reasonText)}</p></div><details class="recommendation-more"><summary>Résumé et détails<span aria-hidden="true">⌄</span></summary><div><p>${escapeHtml(synopsis)}</p>${criticsText ? `<h4>Réception littéraire</h4><p>${escapeHtml(criticsText)}</p>` : ''}${metaParts ? `<p class="recommendation-edition">${metaParts}</p>` : ''}<p class="recommendation-edition">Origine : ${escapeHtml(originNorm)}</p></div></details><div class="recommendation-actions"><button type="button" class="recommendation-add" onclick="${openFn}">Voir la fiche</button><button type="button" class="recommendation-icon" onclick="event.stopPropagation(); addToOrderQueue('${safeTitleHtml.replace(/'/g, "&#39;")}', '${safeAuthorHtml.replace(/'/g, "&#39;")}', '${safeGenreHtml.replace(/'/g, "&#39;")}', '${escapeHtml(originNorm).replace(/'/g, "&#39;")}', '${escapeHtml(coverUrl).replace(/'/g, "&#39;")}')" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats">${MOBILE_UI_ICONS.bag}</button><button type="button" class="recommendation-read" onclick="event.stopPropagation(); currentExternalSearchWork=${escapeHtml(JSON.stringify({title:item.title,author:currentAuthor.name,genre,year:yr,pages,origin:originNorm,coverUrl,description:synopsis,historicalContext:currentAuthor.historicalContext||'',critics:criticsText}))}; addAuthorWorkToLibrary('Lu');" aria-label="Marquer comme lu" title="Marquer comme lu">${MOBILE_UI_ICONS.check}<span>Lu</span></button></div></article>`;
-          }).join('');
+          };
+
+          const extraCoverMap = new Map();
+          const renderKeyWorksList = () => {
+            keyWorksGridEl.innerHTML = uniqueKeyWorks.map((item, idx) => buildKeyWorkCard(item, idx, extraCoverMap)).join('');
+          };
+
+          renderKeyWorksList();
+
+          const missingCoverItems = uniqueKeyWorks.filter(item => {
+            const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.title, currentAuthor.name) || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, currentAuthor.name));
+            const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === normalizeBookLookupKey(item.title, currentAuthor.name));
+            return !(catMatch?.coverUrl || curatedMatch?.coverUrl);
+          });
+
+          if (missingCoverItems.length > 0 && typeof lookupExternalDetailCover === 'function') {
+            const targetAuthorName = currentAuthor.name;
+            Promise.allSettled(missingCoverItems.map(async item => {
+              const workForLookup = { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
+              const edition = await lookupExternalDetailCover(workForLookup);
+              if (edition && edition.coverUrl) {
+                extraCoverMap.set(normalizeBookLookupKey(item.title, targetAuthorName), edition.coverUrl);
+              }
+            })).then(() => {
+              if (selectedAuthorName === targetAuthorName && isAppViewVisible('authors')) {
+                renderKeyWorksList();
+              }
+            }).catch(() => {});
+          }
         }
       }
 
@@ -8738,6 +8791,7 @@ Retourne UNIQUEMENT un JSON valide :
                     ? `<button type="button" onclick="event.stopPropagation(); openDetailModal('${escapeHtml(w.id)}')" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold py-2 px-2.5 rounded-xl transition">Fiche catalogue</button>`
                     : `<button type="button" onclick="event.stopPropagation(); addOpenWorldWorkToToRead(${idx})" class="flex-1 bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold py-2 px-2.5 rounded-xl transition">+ À lire</button>`
                   }
+                  <button type="button" onclick="event.stopPropagation(); markOpenWorldWorkAsRead(${idx})" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200 border border-sage/30 hover:bg-sage/25 transition shrink-0">✓ Lu</button>
                   <button type="button" onclick="event.stopPropagation(); orderOpenWorldWork(${idx})" class="flex-1 bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold py-2 px-2.5 rounded-xl transition">🛒 Commander</button>
                 </div>
               </article>
@@ -8828,6 +8882,45 @@ Retourne UNIQUEMENT un JSON valide :
       await upsertBookCloud(bookObj);
       renderOpenWorldSearchResults();
       showToast(`« ${w.title} » ajouté à « À lire ».`, 'success');
+    }
+
+    async function markOpenWorldWorkAsRead(idx) {
+      const w = openWorldWorkResults[idx];
+      if (!w) return;
+      const existing = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(w.title, w.author));
+      if (existing) {
+        existing.status = 'Lu';
+        existing.updatedAt = Date.now();
+        saveLocalBooks();
+        await upsertBookCloud(existing);
+        renderOpenWorldSearchResults();
+        showToast(`« ${w.title} » marqué comme lu.`, 'success');
+        return;
+      }
+      const bookObj = {
+        id: 'ow_read_' + Date.now(),
+        title: w.title,
+        author: w.author,
+        genre: normalizeGenre(w.genre, '', w.title),
+        status: 'Lu',
+        rating: 0,
+        notes: 'Ajouté comme lu depuis la recherche',
+        year: w.year || '',
+        pages: w.pages || '',
+        category: '',
+        origin: normalizeOrigin(w.origin, w.author, w.title),
+        coverUrl: w.coverUrl || '',
+        description: w.description || '',
+        critics: '',
+        aiEnriched: Boolean(w.description),
+        ...selectedPaperbackBookFields(w),
+        updatedAt: Date.now()
+      };
+      books.unshift(bookObj);
+      saveLocalBooks();
+      await upsertBookCloud(bookObj);
+      renderOpenWorldSearchResults();
+      showToast(`« ${w.title} » ajouté à « Lu ».`, 'success');
     }
 
     async function orderOpenWorldWork(idx) {
