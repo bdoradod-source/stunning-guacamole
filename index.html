@@ -87,7 +87,6 @@
       #bookDetailModal #detailMeta { font-size:13px;line-height:1.55; }
       #bookDetailModal h4 { font-size:13px;line-height:1.35; }
       #bookDetailModal .detail-reading-controls,
-      #bookDetailModal #detailProgressWrap,
       #bookDetailModal #detailDescription,
       #bookDetailModal #detailHistoricalContext,
       #bookDetailModal #detailCritics,
@@ -176,8 +175,7 @@
     .reading-state { display:inline-flex;align-items:center;font-size:11px;color:var(--muted); }
     .reading-state:before { content:'';height:5px;width:5px;border-radius:50%;background:#999b92;margin-right:5px; }
     .reading-state.is-read:before { background:#54745e; }.reading-state.is-reading:before { background:#bc8b3e; }
-    .book-rating { color:#936b24;font-size:12px; }.reading-percent { color:var(--muted);font-size:11px; }
-    .book-progress { position:absolute;bottom:0;left:0;right:0;height:4px;background:#0002; }.book-progress>span { display:block;height:100%;background:#b88a3e; }
+    .book-rating { color:#936b24;font-size:12px; }
     .catalog-list .catalog-items { display:flex;flex-direction:column;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden; }
     .catalog-list .book-card+.book-card { border-top:1px solid var(--line); }.catalog-list .book-open { display:grid;grid-template-columns:64px 1fr;gap:18px;align-items:center;padding:14px; }.catalog-list .book-title { font-size:23px; }.catalog-list .book-info { padding:0; }.catalog-list .book-cover { width:64px; }.catalog-list .book-fallback { padding:6px; }.catalog-list .book-fallback>span { display:none; }.catalog-list .book-fallback strong { font-size:13px; }
     .catalog-empty { padding:45px 15px;text-align:center;color:var(--muted); }.catalog-empty h2 { font-family:Georgia,serif;font-size:23px;color:var(--ink);margin-bottom:8px; }.catalog-empty button { color:var(--accent);text-decoration:underline;margin-top:15px; }
@@ -235,7 +233,7 @@
 #bookDetailModal #detailClearRatingBtn{min-width:28px;min-height:36px;width:28px;padding:0;text-decoration:none;font-size:17px;}
 #bookDetailModal #detailAiStatus{font-size:10px;background:transparent;opacity:.6;padding:0;}
 .reco-cover{position:relative;isolation:isolate;}.reco-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--paper,#faf8f5);}.reco-cover-placeholder{display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:9px;overflow:hidden;}
-@media(max-width:540px){#bookDetailModal .detail-heading>div{gap:12px;}#detailCoverContainer{width:78px;}#bookDetailModal #detailTitle{font-size:25px;}#bookDetailModal #detailAuthor{font-size:14px;}#bookDetailModal #detailMeta{font-size:11px;line-height:1.6;}.detail-reading-controls{column-gap:6px;}#bookDetailModal .detail-star-btn{width:28px;min-width:28px;min-height:44px;}#bookDetailModal #detailStatusSelect{min-height:44px;}#bookDetailModal .detail-icon-button{min-width:44px;min-height:44px;width:44px;height:44px;}#bookDetailModal #detailRating{display:none;}}
+@media(max-width:540px){#bookDetailModal .detail-heading>div{gap:10px;align-items:flex-start;}#bookDetailModal .detail-reading-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:8px;padding:4px 0;}#bookDetailModal #detailStatusSelect{min-height:34px;height:34px;padding:3px 22px 3px 8px;font-size:12px !important;max-width:122px;border-radius:8px;}#bookDetailModal #detailStarRatingGroup{display:inline-flex;align-items:center;gap:0;flex-wrap:nowrap;}#bookDetailModal .detail-star-btn{min-width:22px;min-height:34px;width:22px;height:34px;padding:0;font-size:16px !important;line-height:1;}#bookDetailModal #detailClearRatingBtn{min-width:22px;min-height:34px;width:22px;height:34px;padding:0;font-size:15px !important;}#detailCoverContainer{width:78px;}#bookDetailModal #detailTitle{font-size:25px;}#bookDetailModal #detailAuthor{font-size:14px;}#bookDetailModal #detailMeta{font-size:11px;line-height:1.6;}.detail-reading-controls{column-gap:6px;}#bookDetailModal .detail-star-btn{width:28px;min-width:28px;min-height:44px;}#bookDetailModal #detailStatusSelect{min-height:44px;}#bookDetailModal .detail-icon-button{min-width:44px;min-height:44px;width:44px;height:44px;}#bookDetailModal #detailRating{display:none;}}
 
 
 .paperback-edition{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;font-size:11px;line-height:1.5;margin:6px 0;}.paperback-label{color:var(--sage,#4a6b57);font-weight:650;}.paperback-isbn{opacity:.58;font-size:10px;}.paperback-amazon{font-size:11px;color:var(--terracotta,#c85a32);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:32px;}.external-paperback-cover{float:left;position:relative;width:68px;height:102px;margin:0 12px 8px 0;background:var(--cream,#f1ece3);border-radius:6px;overflow:hidden;display:grid;place-items:center;}.external-paperback-cover>span{opacity:.25;font-size:32px;}.external-paperback-cover img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;}.editorial-surface>.space-y-2:has(.external-paperback-cover){display:flow-root;}
@@ -244,7 +242,13 @@
 .header-actions #languageToggleBtn{min-width:44px;padding:8px;font-size:12px;font-weight:750;letter-spacing:.03em;}.language-status{font-size:11px;line-height:1.5;color:var(--muted);margin:5px 0 0;}.language-status button{font-size:11px;text-decoration:underline;margin-left:8px;min-height:32px;}
 
 @media(max-width:359px){html[lang="en"] .catalog-toolbar{flex-wrap:wrap;gap:8px;}html[lang="en"] .catalog-heading-wrap{flex-basis:100%;}html[lang="en"] .catalog-actions{margin-left:auto;}}
-  </style>
+  
+    @media(max-width:639px){
+      #authorDidacticDetailCard .author-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:4px;}
+      #authorDidacticDetailCard .author-action-bar button{width:100%;min-height:40px;padding:8px 10px;font-size:12px !important;white-space:nowrap;}
+      #authorDidacticDetailCard .author-action-bar button:last-child:nth-child(odd){grid-column:1 / -1;}
+    }
+</style>
 </head>
 <body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
 
@@ -437,17 +441,17 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Recommandations</h2>
 
-          <!-- 3 ONGLETS DE RECHERCHE (UNE SEULE SECTION AFFICHÉE À LA FOIS) -->
-          <div id="recoOptionTabs" role="tablist" aria-label="Modes de recommandation" class="inline-flex flex-wrap gap-1.5 bg-cream/80 dark:bg-[#1a1714] p-1 rounded-xl border border-ink/10 dark:border-white/10">
+          <!-- 3 ONGLETS DE RECHERCHE (3 CASES ÉQUILIBRÉES SUR MOBILE ET DESKTOP) -->
+          <div id="recoOptionTabs" role="tablist" aria-label="Modes de recommandation" class="grid grid-cols-3 sm:inline-flex items-stretch gap-1.5 w-full sm:w-auto bg-cream/80 dark:bg-[#1a1714] p-1 rounded-xl border border-ink/10 dark:border-white/10">
             <button
               type="button"
               role="tab"
               id="recoTab-ai"
               aria-selected="true"
               onclick="switchRecoOptionTab('ai')"
-              class="reco-opt-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ink text-paper dark:bg-paper dark:text-ink shadow-2xs"
+              class="reco-opt-tab w-full sm:w-auto px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ink text-paper dark:bg-paper dark:text-ink shadow-2xs text-center whitespace-nowrap"
             >
-              ✨ Recherche IA
+              ✨ IA
             </button>
             <button
               type="button"
@@ -455,9 +459,9 @@
               id="recoTab-dice"
               aria-selected="false"
               onclick="switchRecoOptionTab('dice')"
-              class="reco-opt-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10"
+              class="reco-opt-tab w-full sm:w-auto px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 text-center whitespace-nowrap"
             >
-              🎲 Lancer de dé
+              🎲 Dé
             </button>
             <button
               type="button"
@@ -465,9 +469,9 @@
               id="recoTab-manual"
               aria-selected="false"
               onclick="switchRecoOptionTab('manual')"
-              class="reco-opt-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10"
+              class="reco-opt-tab w-full sm:w-auto px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 text-center whitespace-nowrap"
             >
-              🎛️ Filtres manuels
+              🎛️ Filtres
             </button>
           </div>
         </div>
@@ -1184,10 +1188,6 @@
           </datalist>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">Progression de lecture (pages lues)</label>
-          <input type="number" id="bookPagesReadInput" min="0" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Optionnel (ex: 140)" />
-        </div>
-        <div>
           <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1">URL Couverture</label>
           <div class="flex gap-2 items-center">
             <input type="url" id="bookCoverInput" oninput="updateCoverPreview(this.value)" class="flex-1 bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="https://covers.openlibrary.org/b/id/...-L.jpg" />
@@ -1279,14 +1279,7 @@
                 <button type="button" id="detailClearRatingBtn" onclick="updateDetailBookRating(0)" title="Effacer la note" class="hidden ml-1 text-[10px] font-semibold text-ink/50 dark:text-paper/50 hover:text-terracotta underline cursor-pointer" aria-label="Effacer la note">×</button>
               </div>
             </div>
-            <div id="detailProgressWrap" class="hidden mt-2.5 max-w-xs">
-              <div class="flex justify-between text-[11px] text-ink/70 dark:text-paper/70 mb-1">
-                <span>Progression</span>
-                <span id="detailProgressText"></span>
-              </div>
-              <div class="w-full h-1.5 bg-cream dark:bg-white/10 rounded-full overflow-hidden">
-                <div id="detailProgressBar" class="h-full bg-terracotta rounded-full transition-all"></div>
-              </div>
+            </div>
             </div>
           </div>
         </div>
@@ -3245,7 +3238,6 @@
         editionYear:b.editionYear || '', editionDate:b.editionDate || '', isbn:b.isbn || '',
         createdAt:Date.now()-idx*1000,
         pages: b.pages || '',
-        pagesRead: b.pagesRead || '',
         category: b.category || '',
         origin: normalizeOrigin(b.origin, b.author, b.title),
         coverUrl: b.coverUrl || '',
@@ -3994,7 +3986,6 @@
         updatedAt: Date.now(),
         year: document.getElementById('bookYearInput').value.trim(),
         pages: document.getElementById('bookPagesInput').value.trim(),
-        pagesRead: document.getElementById('bookPagesReadInput').value.trim(),
         category: document.getElementById('bookCategoryInput').value.trim(),
         origin: normalizeOrigin(document.getElementById('bookOriginInput').value, author, title),
         coverUrl: document.getElementById('bookCoverInput').value.trim(),
@@ -4751,7 +4742,6 @@
             notes: 'Ajouté par capture photo en direct',
             year,
             pages,
-            pagesRead: '',
             category: item.category || '',
             origin: normalizeOrigin(item.origin, cleanAuthor, cleanTitle),
             coverUrl,
@@ -4962,7 +4952,15 @@ Retourne UNIQUEMENT un JSON valide :
       currentDetailBookId = isObj ? null : id;
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
       document.getElementById('detailTitle').textContent = b.title;
-      document.getElementById('detailAuthor').textContent = b.author;
+      const detailAuthorEl = document.getElementById('detailAuthor');
+      if (detailAuthorEl) {
+        const cleanAuthor = String(b.author || '').trim();
+        if (cleanAuthor && cleanAuthor.toLowerCase() !== 'collectif') {
+          detailAuthorEl.innerHTML = `<button type="button" onclick="event.stopPropagation(); const aName = this.dataset.author; closeDetailModal(); jumpToAuthorTabFromSearch(aName);" data-author="${escapeHtml(cleanAuthor)}" class="text-left font-semibold text-terracotta hover:underline cursor-pointer">${escapeHtml(cleanAuthor)} →</button>`;
+        } else {
+          detailAuthorEl.textContent = b.author || '';
+        }
+      }
       document.getElementById('detailGenre').textContent = b.genre || 'Classique';
       syncDetailStatusAndRatingUI(b);
       const fitSec = document.getElementById('detailTasteFitSection');
@@ -4998,24 +4996,15 @@ Retourne UNIQUEMENT un JSON valide :
       if (b.category) extraDetailParts.push(b.category);
       document.getElementById('detailMeta').innerHTML = `<span class="inline-flex items-center gap-1 font-semibold text-ink/80 dark:text-paper/80">${oFlagHtml}<span>${escapeHtml(oCode)} · ${escapeHtml(normOrigin)}</span></span>${extraDetailParts.length ? ' · ' + escapeHtml(extraDetailParts.join(' · ')) : ''}`;
 
-      const totalPages = parseInt(b.pages, 10) || 0;
-      const pagesRead = parseInt(b.pagesRead, 10) || 0;
-      const progWrap = document.getElementById('detailProgressWrap');
-      if (totalPages > 0 && pagesRead > 0) {
-        const pct = Math.min(100, Math.round((pagesRead / totalPages) * 100));
-        document.getElementById('detailProgressText').textContent = `${pagesRead} / ${totalPages} p. (${pct}%)`;
-        document.getElementById('detailProgressBar').style.width = `${pct}%`;
-        progWrap.classList.remove('hidden');
-      } else {
-        progWrap.classList.add('hidden');
-      }
-
       const coverContainer = document.getElementById('detailCoverContainer');
       const fallbackHtml = `<div class="w-full h-full bg-gradient-to-br ${getCoverGradient(b.genre)} p-3 flex flex-col justify-between text-paper"><span class="text-[9px] uppercase tracking-wider opacity-70">${escapeHtml(b.genre)}</span><h5 class="font-serif text-sm font-bold line-clamp-3 leading-snug">${escapeHtml(b.title)}</h5><span class="text-[9px] truncate opacity-80">${escapeHtml(b.author)}</span></div>`;
-      if (b.coverUrl) {
+      const catalogMatch = (!isObj && id) ? books.find(x => x.id === id) : books.find(x => coverBookKey(x) === coverBookKey(b));
+      const initialCover = (b.coverUrl && b.coverUrl.trim()) || (catalogMatch && catalogMatch.coverUrl && catalogMatch.coverUrl.trim()) || '';
+      if (initialCover) {
+        if (!b.coverUrl && catalogMatch && catalogMatch.coverUrl) b.coverUrl = catalogMatch.coverUrl;
         coverContainer.innerHTML = '';
         const imgEl = document.createElement('img');
-        imgEl.src = b.coverUrl;
+        imgEl.src = initialCover;
         imgEl.alt = b.title || '';
         imgEl.className = 'w-full h-full object-contain';
         imgEl.onerror = () => { coverContainer.innerHTML = fallbackHtml; };
@@ -5024,7 +5013,9 @@ Retourne UNIQUEMENT un JSON valide :
         coverContainer.innerHTML = fallbackHtml;
       }
 
-      updateAutomaticDetailCover(b, coverContainer, fallbackHtml);
+      if (!initialCover) {
+        updateAutomaticDetailCover(b, coverContainer, fallbackHtml);
+      }
       const editionWrap=document.getElementById('detailPaperbackEdition');if(editionWrap)editionWrap.innerHTML=isObj?paperbackEditionMarkup(b):'';
 
       const descSec = document.getElementById('detailDescSection');
@@ -5107,9 +5098,6 @@ Retourne UNIQUEMENT un JSON valide :
       const b = books.find(x => x.id === currentDetailBookId);
       if (!b || !newStatus) return;
       b.status = newStatus;
-      if (newStatus === 'Lu' && b.pages && !b.pagesRead) {
-        b.pagesRead = String(b.pages);
-      }
       b.updatedAt = Date.now();
       syncDetailStatusAndRatingUI(b);
       saveLocalBooks();
@@ -5622,8 +5610,8 @@ Retourne UNIQUEMENT un JSON valide :
         const isSelected = (k === validMode);
         tabBtn.setAttribute('aria-selected', String(isSelected));
         tabBtn.className = isSelected
-          ? 'reco-opt-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ink text-paper dark:bg-paper dark:text-ink shadow-2xs'
-          : 'reco-opt-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10';
+          ? 'reco-opt-tab w-full sm:w-auto px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-ink text-paper dark:bg-paper dark:text-ink shadow-2xs text-center whitespace-nowrap'
+          : 'reco-opt-tab w-full sm:w-auto px-2.5 sm:px-3.5 py-2 sm:py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-ink/75 dark:text-paper/75 hover:bg-white/70 dark:hover:bg-white/10 text-center whitespace-nowrap';
       }
     }
 
@@ -6457,7 +6445,6 @@ Retourne UNIQUEMENT un JSON valide :
         notes: item.reason || 'Ajouté depuis les recommandations',
         year: item.year || '',
         pages: item.pages || '',
-        pagesRead: '',
         category: item.category || '',
         origin: normalizeOrigin(item.origin, item.author, item.title),
         coverUrl: item.coverUrl || '',
@@ -6500,7 +6487,6 @@ Retourne UNIQUEMENT un JSON valide :
         notes: item.reason || 'Marqué comme lu depuis les recommandations',
         year: item.year || '',
         pages: item.pages || '',
-        pagesRead: item.pages || '',
         category: item.category || '',
         origin: normalizeOrigin(item.origin, item.author, item.title),
         coverUrl: item.coverUrl || '',
@@ -7187,10 +7173,11 @@ Retourne UNIQUEMENT un JSON valide :
           <div class="flex items-start gap-4 min-w-0">
             ${photoHtml}
             <div class="space-y-1.5 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">${escapeHtml(currentAuthor.origin)}</span>
-                <span class="text-[11px] font-medium text-ink/65 dark:text-paper/65">${escapeHtml(currentAuthor.era)}</span>
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${currentAuthor.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${currentAuthor.inCatalog ? (currentAuthor.isRead ? 'Lu' : 'Au catalogue') : 'Hors catalogue'}</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80">${getOriginMeta(currentAuthor.origin).flagHtml} ${escapeHtml(currentAuthor.origin)}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-paper dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 text-ink/75 dark:text-paper/75">${escapeHtml(currentAuthor.era)}</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${currentAuthor.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${currentAuthor.inCatalog ? (currentAuthor.isRead ? '✓ Lu' : 'Au catalogue') : '✦ Hors catalogue'}</span>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-paper dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 text-ink/70 dark:text-paper/70">${catBooks.length} titre(s) au catalogue</span>
               </div>
               <h3 data-no-translate class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper truncate">${escapeHtml(currentAuthor.name)}</h3>
               <div class="flex flex-wrap gap-1.5 pt-0.5">
@@ -7199,9 +7186,9 @@ Retourne UNIQUEMENT un JSON valide :
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2 shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button">Compléter la fiche</button>
-            ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition">Catalogue (${catBooks.length})</button>` : ''}
-            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">Recommandations</button>
+          <div class="author-action-bar flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button flex-1 sm:flex-initial justify-center whitespace-nowrap">Compléter la fiche</button>
+            ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Catalogue (${catBooks.length})</button>` : ''}
+            <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Recommandations</button>
           </div>
         </div>
 
@@ -8058,7 +8045,6 @@ Retourne UNIQUEMENT un JSON valide :
           notes: item.reason || 'Ajouté en À lire depuis les recommandations',
           year: item.year || '',
           pages: item.pages || '',
-          pagesRead: '',
           category: item.category || '',
           origin: normalizeOrigin(item.origin, item.author, item.title),
           coverUrl: item.coverUrl || '',
@@ -8685,7 +8671,6 @@ Retourne UNIQUEMENT un JSON valide :
             createdAt:b.createdAt || b.addedAt || Date.now()-idx,
             year: b.year || '',
             pages: b.pages || '',
-            pagesRead: b.pagesRead || '',
             category: b.category || '',
         origin: normalizeOrigin(b.origin, b.author, b.title),
             coverUrl: b.coverUrl || '',
@@ -8937,7 +8922,6 @@ Retourne UNIQUEMENT un JSON valide :
         notes: 'Ajouté depuis la recherche ouverte',
         year: w.year || '',
         pages: w.pages || '',
-        pagesRead: '',
         category: '',
         origin: normalizeOrigin(w.origin, w.author, w.title),
         coverUrl: w.coverUrl || '',
@@ -8969,7 +8953,6 @@ Retourne UNIQUEMENT un JSON valide :
           notes: 'Ajouté en À lire depuis la recherche ouverte',
           year: w.year || '',
           pages: w.pages || '',
-          pagesRead: '',
           category: '',
           origin: normalizeOrigin(w.origin, w.author, w.title),
           coverUrl: w.coverUrl || '',
@@ -9162,8 +9145,7 @@ Retourne UNIQUEMENT un JSON valide :
       const title=escapeHtml(book.title),author=escapeHtml(book.author),id=escapeHtml(book.id);
       const variant=coverThumbnailVariants[book.coverUrl];const image=variant?.small||book.coverUrl||'';
       const srcset=variant?.smallWidth&&variant?.large?` srcset="${escapeHtml(variant.small)} ${variant.smallWidth}w, ${escapeHtml(variant.large)} ${variant.largeWidth||800}w" sizes="${currentViewMode==='list'?'64px':'(min-width: 1280px) 200px, (min-width: 768px) 23vw, 44vw'}"`:'';
-      const progress=Number(book.pages)>0&&Number(book.pagesRead)>0?Math.min(100,Math.round(Number(book.pagesRead)/Number(book.pages)*100)):0;
-      return `<article class="book-card" data-book-id="${id}"><button type="button" class="book-open" data-open-book="${id}" aria-label="${escapeHtml('Ouvrir '+book.title+' — '+book.author)}"><span class="book-cover"><span class="book-fallback" ${image?'hidden':''}><span>${escapeHtml(book.genre||'Livre')}</span><strong>${title}</strong><span>${author}</span></span>${image?`<img src="${escapeHtml(image)}"${srcset} data-full="${escapeHtml(book.coverUrl)}" width="240" height="360" loading="${index<2?'eager':'lazy'}" decoding="async" ${index===0?'fetchpriority="high"':''} referrerpolicy="no-referrer" alt="" onerror="coverImageFailed(this)" />`:''}${book.status==='En cours'&&progress?`<span class="book-progress" aria-label="${progress} % lu"><span style="width:${progress}%"></span></span>`:''}</span><span class="book-info"><span class="book-title">${title}</span><span class="book-author">${author}</span><span class="book-card-meta"><span class="reading-state ${book.status==='Lu'?'is-read':book.status==='En cours'?'is-reading':''}">${escapeHtml(book.status||'À lire')}</span>${book.rating?`<span class="book-rating" aria-label="Note : ${Number(book.rating)} sur 5">★ ${Number(book.rating)}</span>`:''}${book.status==='En cours'&&progress?`<span class="reading-percent">${progress} %</span>`:''}</span></span></button></article>`;
+      return `<article class="book-card" data-book-id="${id}"><button type="button" class="book-open" data-open-book="${id}" aria-label="${escapeHtml('Ouvrir '+book.title+' — '+book.author)}"><span class="book-cover"><span class="book-fallback" ${image?'hidden':''}><span>${escapeHtml(book.genre||'Livre')}</span><strong>${title}</strong><span>${author}</span></span>${image?`<img src="${escapeHtml(image)}"${srcset} data-full="${escapeHtml(book.coverUrl)}" width="240" height="360" loading="${index<2?'eager':'lazy'}" decoding="async" ${index===0?'fetchpriority="high"':''} referrerpolicy="no-referrer" alt="" onerror="coverImageFailed(this)" />`:''}</span><span class="book-info"><span class="book-title">${title}</span><span class="book-author">${author}</span><span class="book-card-meta"><span class="reading-state ${book.status==='Lu'?'is-read':book.status==='En cours'?'is-reading':''}">${escapeHtml(book.status||'À lire')}</span>${book.rating?`<span class="book-rating" aria-label="Note : ${Number(book.rating)} sur 5">★ ${Number(book.rating)}</span>`:''}</span></span></button></article>`;
     }
     function renderBooks(){
       if(activeAppTab!=='catalog'){dirtyViews.catalog=true;return;}
@@ -10488,22 +10470,6 @@ Retourne UNIQUEMENT un JSON valide :
       "La Grande Chasse au requin"
     ]
   },
-  "J. R. R. Tolkien": {
-    "origin": "Royaume-Uni",
-    "era": "1892–1973",
-    "movements": [
-      "Fantasy",
-      "Philologie"
-    ],
-    "summary": "Philologue et professeur à Oxford, Tolkien crée la Terre du Milieu à partir de langues et de légendes imaginaires. Son œuvre donne une ampleur nouvelle à la fantasy littéraire.",
-    "historicalContext": "Son expérience de la Première Guerre mondiale et sa connaissance des littératures médiévales marquent son univers. L'industrialisation éclaire certains thèmes sans réduire les récits à des allégories directes.",
-    "movementNote": "La construction des langues et la profondeur des légendes donnent au monde inventé une cohérence historique.",
-    "keyWorks": [
-      "Le Hobbit",
-      "Le Seigneur des Anneaux",
-      "Le Silmarillion"
-    ]
-  },
   "Jules Verne": {
     "origin": "France",
     "era": "1828–1905",
@@ -11611,7 +11577,54 @@ Retourne UNIQUEMENT un JSON valide :
       }, { passive: true });
     })();
 
+    
+    // --- AUTOMATIC ENRICHMENT & ONLINE-FIRST STORAGE ---
+    const ONLINE_FIRST_MODE_KEY = 'ma_bibliotheque_online_first_v1';
+    let autoEnrichSweepScheduled = false;
+
+    function isOnlineCloudReady() {
+      return Boolean(typeof fbDb !== 'undefined' && fbDb && typeof currentUser !== 'undefined' && currentUser);
+    }
+
+    function scheduleAutomaticEnrichment() {
+      if (autoEnrichSweepScheduled) return;
+      autoEnrichSweepScheduled = true;
+      setTimeout(() => {
+        autoEnrichSweepScheduled = false;
+        const hasKey = Boolean((localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim()) || Boolean(normalizeWorkerUrl(localStorage.getItem(WORKER_KEY)));
+        if (!hasKey || typeof enqueueAiTask !== 'function') return;
+        const incompleteBooks = books.filter(b => missingBookEnrichmentFields(b).length > 0).slice(0, 8);
+        for (const book of incompleteBooks) {
+          enqueueAiTask({ kind: 'book', bookId: book.id, fields: missingBookEnrichmentFields(book) });
+        }
+        const atlasList = typeof buildAuthorAtlasCatalog === 'function' ? buildAuthorAtlasCatalog() : [];
+        const incompleteAuthors = atlasList.filter(a => a && a.name && missingAuthorProfileFields(AUTHOR_ATLAS_KNOWLEDGE[a.name] || {}).length > 0).slice(0, 4);
+        for (const auth of incompleteAuthors) {
+          enqueueAiTask({ kind: 'author', authorName: auth.name });
+        }
+        if ((incompleteBooks.length || incompleteAuthors.length) && typeof pumpAiTaskQueue === 'function' && !isProcessingAiQueue) {
+          void pumpAiTaskQueue();
+        }
+      }, 1200);
+    }
+
+    // Wrap saveLocalBooks to sync online and clear redundant local book cache once synced online
+    const _origSaveLocalBooks = saveLocalBooks;
+    saveLocalBooks = function(options = {}) {
+      const res = _origSaveLocalBooks(options);
+      if (isOnlineCloudReady() && options.origin !== 'cloud') {
+        void syncLocalToFirestore().catch(() => {});
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(AUTHOR_AI_STORAGE_KEY);
+        } catch (e) {}
+      }
+      scheduleAutomaticEnrichment();
+      return res;
+    };
+
     initApp();
+    scheduleAutomaticEnrichment();
     restorePersistentEnrichment();
     restoreUnifiedSearch();
     initSiteLanguage();
