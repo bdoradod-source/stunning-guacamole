@@ -258,7 +258,7 @@
   <header class="app-header"><div class="header-shell">
       <button type="button" class="app-brand" onclick="showLibraryHome()" aria-label="Ma Bibliothèque, accueil"><span class="brand-mark" aria-hidden="true">B</span><span><span class="brand-title">Ma Bibliothèque</span><span id="syncBadge" class="block">Mode local</span></span></button>
       <div class="search-composer relative"><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher dans votre bibliothèque et en ligne" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
-      <div class="header-actions"><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Compte et réglages"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Compte</span><span class="md:hidden" aria-hidden="true">⚙</span></button></div>
+      <div class="header-actions"><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span class="md:hidden" aria-hidden="true">⚙</span></button></div>
     </div></header>
 
   <!-- MAIN CONTAINER -->
@@ -333,54 +333,7 @@
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
-      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div><details id="catalogTools" class="tools-menu"><summary aria-label="Outils du catalogue"><span aria-hidden="true">⋯</span><span class="tools-label">Outils</span></summary><div class="tools-popover"><button
-              type="button"
-              id="batchEnrichBtn"
-              onmouseenter="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.remove('hidden');"
-              onmouseleave="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.add('hidden');"
-              onfocus="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.remove('hidden');"
-              onblur="const l=document.getElementById('batchEnrichHoverLabel'); if(l) l.classList.add('hidden');"
-              onclick="enrichBatchBooks(5)"
-              title="Enrichir 5 fiches (IA)"
-              aria-label="Enrichir 5 fiches (IA)"
-              class="group relative bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-xs font-semibold w-8 h-8 md:w-7 md:h-7 rounded-lg shadow-sm transition flex items-center justify-center shrink-0"
-            >
-              <span>✨</span><span>Enrichir 5 fiches</span>
-              <span id="batchEnrichHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Enrichir 5 fiches (IA)</span>
-            </button>
-<button
-              type="button"
-              id="enrichAllCatalogBtn"
-              onclick="enqueueAllCatalogBooksForAI()"
-              title="Tout enrichir par IA (file d'attente)"
-              class="bg-indigo-700 hover:bg-indigo-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2 h-8 md:h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap shrink-0"
-            >
-              <span>⚡</span><span>Enrichir tout le catalogue</span>
-            </button>
-<button
-              type="button"
-              id="refreshFolioCoversBtn"
-              onclick="refreshAllCoversWithFolioPriority()"
-              title="Actualiser les couvertures en priorité éditions Folio"
-              class="bg-amber-700 hover:bg-amber-800 disabled:opacity-60 text-white text-[11px] font-semibold px-2 h-8 md:h-7 rounded-lg shadow-sm transition flex items-center gap-1 whitespace-nowrap shrink-0"
-            >
-              <span>📘</span><span>Actualiser les couvertures</span>
-            </button>
-<button
-              type="button"
-              id="resetAiFlagsBtn"
-              onmouseenter="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.remove('hidden');"
-              onmouseleave="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.add('hidden');"
-              onfocus="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.remove('hidden');"
-              onblur="const l=document.getElementById('resetAiHoverLabel'); if(l) l.classList.add('hidden');"
-              onclick="repairEnrichmentStorage()"
-              title="Vérifier les contextes enregistrés"
-              aria-label="Vérifier les contextes enregistrés"
-              class="group relative bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper border border-ink/15 dark:border-white/15 text-xs font-semibold w-8 h-8 md:w-7 md:h-7 rounded-lg transition flex items-center justify-center shrink-0"
-            >
-              <span>↺</span><span>Vérifier les contextes enregistrés</span>
-              <span id="resetAiHoverLabel" class="hidden pointer-events-none whitespace-nowrap absolute -top-9 right-0 bg-ink text-paper dark:bg-paper dark:text-ink text-[11px] font-semibold px-2.5 py-1 rounded-lg shadow-md z-30">Vérifier les contextes</span>
-            </button><button type="button" onclick="toggleDarkMode()">◐ Changer le thème</button><button type="button" onclick="finalizeHistoricalContexts()">Compléter les contextes manquants</button><button type="button" onclick="document.getElementById('contextRepairInput').click()">Importer les contextes sauvegardés</button><input type="file" id="contextRepairInput" accept="application/json,.json" onchange="importHistoricalContexts(event)" hidden><button type="button" onclick="exportHistoricalContexts()">Sauvegarder les contextes</button><button type="button" onclick="exportAuthorProfiles()">Sauvegarder les fiches auteurs</button><p id="contextCompletionSummary" class="tool-help"></p><p class="tool-help">Les champs déjà enregistrés sont conservés.</p></div></details></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
+      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div><details id="catalogTools" class="tools-menu"><summary aria-label="Outils du catalogue"><span aria-hidden="true">⋯</span><span class="tools-label">Outils</span></summary><div class="tools-popover"><button type="button" id="enrichAllCatalogBtn" onclick="enqueueAllCatalogBooksForAI()" title="Compléter les fiches manquantes par IA"><span>⚡</span><span>Compléter les fiches manquantes</span></button><button type="button" onclick="exportHistoricalContexts()"><span>💾</span><span>Sauvegarder les contextes</span></button><button type="button" onclick="document.getElementById('contextRepairInput').click()"><span>📥</span><span>Importer les contextes</span></button><input type="file" id="contextRepairInput" accept="application/json,.json" onchange="importHistoricalContexts(event)" hidden><p id="contextCompletionSummary" class="tool-help"></p></div></details></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
             id="genreFilter"
             onchange="onCatalogFiltersChanged()"
             aria-label="Filtrer par genre"
@@ -1310,48 +1263,53 @@
     </div>
   </div>
 
-  <!-- MODAL: FIREBASE ACCOUNT & CLOUD SYNC -->
+  <!-- MODAL: PARAMETRES, COMPTE & CLOUD SYNC -->
   <div id="accountModal" class="fixed inset-0 bg-ink/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2.5 sm:p-4 z-50">
-    <div class="bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-6 shadow-xl space-y-4 sm:space-y-5 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto pb-8 sm:pb-6">
-      <div class="flex items-center justify-between gap-2 sticky top-0 bg-paper/95 dark:bg-[#24201c]/95 backdrop-blur-xs py-1 z-10">
-        <h3 class="font-serif text-xl sm:text-2xl font-bold leading-snug">Synchronisation Cloud &amp; Réglages</h3><button type="button" class="quiet-button" onclick="toggleDarkMode()" aria-label="Changer le thème clair ou sombre">◐ Thème</button>
-        <button onclick="closeAccountModal()" aria-label="Fermer" class="w-8 h-8 rounded-lg bg-cream dark:bg-white/10 flex items-center justify-center text-ink/70 dark:text-paper/70 hover:text-ink dark:hover:text-paper text-xl leading-none shrink-0">&times;</button>
-      </div>
-
-      <!-- USER SIGNED IN STATE -->
-      <div id="signedInBox" class="hidden bg-sage/10 border border-sage/30 rounded-xl p-4 space-y-3">
-        <div class="flex items-center gap-3">
-          <img id="modalUserAvatar" class="w-10 h-10 rounded-full" alt="" />
-          <div>
-            <p id="modalUserName" class="font-semibold text-sm text-ink dark:text-paper"></p>
-            <p id="modalUserEmail" class="text-xs text-ink/70 dark:text-paper/70"></p>
-          </div>
+    <div class="bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-xl w-full p-4 sm:p-6 shadow-xl space-y-5 max-h-[92vh] sm:max-h-[90vh] overflow-y-auto pb-8 sm:pb-6">
+      <div class="flex items-center justify-between gap-2 sticky top-0 bg-paper/95 dark:bg-[#24201c]/95 backdrop-blur-xs py-1 z-10 border-b border-ink/10 dark:border-white/10 pb-3">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-wider text-terracotta">Configuration générale</p>
+          <h3 class="font-serif text-xl sm:text-2xl font-bold leading-snug">Paramètres</h3>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="syncLocalToFirestore()" class="bg-sage text-white text-xs font-semibold px-3 py-2 rounded-lg">Pousser mes livres locaux vers le Cloud</button>
-          <button onclick="firebaseSignOut()" class="bg-white dark:bg-[#1a1714] border border-ink/20 dark:border-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-lg">Se déconnecter</button>
-        </div>
+        <button onclick="closeAccountModal()" aria-label="Fermer" class="w-9 h-9 rounded-xl bg-cream dark:bg-white/10 flex items-center justify-center text-ink/70 dark:text-paper/70 hover:text-ink dark:hover:text-paper text-xl leading-none shrink-0">&times;</button>
       </div>
 
-      <!-- USER SIGNED OUT STATE -->
-      <div id="signedOutBox" class="space-y-3">
-        <button onclick="signInWithGoogle()" class="w-full bg-white dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/20 dark:border-white/20 text-ink dark:text-paper font-semibold py-2.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2.5 transition">
-          <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z"/></svg>
-          Continuer avec Google
-        </button>
-        <p id="authErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
-      </div>
-
-      <!-- FIREBASE CONFIG ACCORDION -->
-      <div class="border-t border-ink/10 dark:border-white/10 pt-4 space-y-2.5">
+      <!-- SECTION 1 : COMPTE & SYNCHRONISATION CLOUD -->
+      <section class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-3.5 shadow-2xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Configuration Firebase (1 seule fois)</span>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">☁️ Compte &amp; Synchronisation Cloud</h4>
           <span id="fbStatusPill" class="text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold shrink-0 whitespace-nowrap">Non configuré</span>
         </div>
-        <p class="text-xs text-ink/70 dark:text-paper/70 leading-relaxed">
-          Collez l'objet <code class="bg-cream dark:bg-white/10 px-1 rounded">firebaseConfig</code> de votre projet Firebase (Authentication Google + Firestore activés). Il est mémorisé sur cet appareil.
-        </p>
-        <textarea id="firebaseConfigInput" rows="5" class="w-full font-mono text-xs bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder='{
+
+        <div id="signedInBox" class="hidden bg-sage/10 border border-sage/30 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center gap-3">
+            <img id="modalUserAvatar" class="w-10 h-10 rounded-full" alt="" />
+            <div>
+              <p id="modalUserName" class="font-semibold text-sm text-ink dark:text-paper"></p>
+              <p id="modalUserEmail" class="text-xs text-ink/70 dark:text-paper/70"></p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="syncLocalToFirestore()" class="bg-sage text-white text-xs font-semibold px-3 py-2 rounded-lg">Synchroniser vers le Cloud</button>
+            <button onclick="firebaseSignOut()" class="bg-white dark:bg-[#24201c] border border-ink/20 dark:border-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-lg">Se déconnecter</button>
+          </div>
+        </div>
+
+        <div id="signedOutBox" class="space-y-2.5">
+          <button onclick="signInWithGoogle()" class="w-full bg-paper dark:bg-[#24201c] hover:bg-cream dark:hover:bg-white/10 border border-ink/20 dark:border-white/20 text-ink dark:text-paper font-semibold py-2.5 px-4 rounded-xl shadow-2xs flex items-center justify-center gap-2.5 transition text-xs sm:text-sm">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.25 0-6-2.19-6.98-5.14H1.01v3.14C3.05 21.2 7.24 24 12 24Z"/><path fill="#FBBC05" d="M5.02 14.03c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.17H1.01C.37 7.45 0 8.89 0 10.42s.37 2.97 1.01 4.25l4.01-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.01 6.86l4.01 3.14c.98-2.95 3.73-5.25 6.98-5.25Z"/></svg>
+            Continuer avec Google
+          </button>
+          <p id="authErrorMsg" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg p-2.5"></p>
+        </div>
+
+        <details class="text-xs text-ink/75 dark:text-paper/75 pt-1">
+          <summary class="cursor-pointer font-semibold hover:text-ink dark:hover:text-paper">Configuration Firebase (firebaseConfig)</summary>
+          <div class="mt-2.5 space-y-2">
+            <p class="text-[11px] text-ink/65 dark:text-paper/65 leading-relaxed">
+              Collez l'objet <code class="bg-cream dark:bg-white/10 px-1 rounded">firebaseConfig</code> de votre projet Firebase (Authentication Google + Firestore).
+            </p>
+            <textarea id="firebaseConfigInput" rows="4" class="w-full font-mono text-xs bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder='{
   "apiKey": "AIzaSy...",
   "authDomain": "votre-projet.firebaseapp.com",
   "projectId": "votre-projet",
@@ -1359,56 +1317,64 @@
   "messagingSenderId": "123456789",
   "appId": "1:123456789:web:abcdef"
 }'></textarea>
-        <div class="flex justify-end gap-2">
-          <button onclick="saveFirebaseConfig()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl">Activer Firebase</button>
-        </div>
-      </div>
-
-      <!-- CONFIGURATION IA (GEMINI API) -->
-      <div class="border-t border-ink/10 dark:border-white/10 pt-4 space-y-2.5">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70">Intelligence Artificielle (Gemini API — Gratuit)</span>
-          <span id="geminiStatusPill" class="text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold shrink-0 whitespace-nowrap">Non configuré</span>
-        </div>
-        <p class="text-xs text-ink/70 dark:text-paper/70 leading-relaxed">Clé API Google Gemini (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline font-medium">Obtenir gratuitement sur Google AI Studio</a>) pour la reconnaissance visuelle par photo, résumés et critiques littéraires.</p>
-        <input type="password" id="geminiKeyInput" class="w-full text-xs font-mono bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder="AIzaSy..." oninput="saveGeminiKey()" />
-        <details class="text-xs text-ink/70 dark:text-paper/70 pt-1">
-          <summary class="cursor-pointer font-medium hover:text-ink dark:hover:text-paper text-[11px]">Option alternative : Worker Cloudflare IA</summary>
-          <div class="mt-2 space-y-1.5">
-            <input type="url" id="workerUrlInput" class="w-full text-xs font-mono bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder="https://bibliotheque-ia.votre-nom.workers.dev" oninput="saveWorkerConfig()" />
+            <div class="flex justify-end">
+              <button onclick="saveFirebaseConfig()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl">Activer Firebase</button>
+            </div>
           </div>
         </details>
-      </div>
+      </section>
 
-      <!-- EXPORT / IMPORT REGLAGES (FIREBASE + GEMINI + WORKER + THEME) -->
-      <div class="border-t border-ink/10 dark:border-white/10 pt-4 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70 block">Sauvegarde des réglages (Firebase &amp; Gemini)</span>
+      <!-- SECTION 2 : CLE API & INTELLIGENCE ARTIFICIELLE -->
+      <section class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">✨ Clé API &amp; Intelligence Artificielle</h4>
+          <span id="geminiStatusPill" class="text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold shrink-0 whitespace-nowrap">Non configuré</span>
+        </div>
+        <p class="text-xs text-ink/70 dark:text-paper/70 leading-relaxed">
+          Clé API Google Gemini (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 underline font-medium">Google AI Studio</a>) pour l'enrichissement des fiches, la recherche IA et la reconnaissance photo.
+        </p>
+        <input type="password" id="geminiKeyInput" class="w-full text-xs font-mono bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder="AIzaSy..." oninput="saveGeminiKey()" />
+        <details class="text-xs text-ink/70 dark:text-paper/70 pt-1">
+          <summary class="cursor-pointer font-medium hover:text-ink dark:hover:text-paper text-[11px]">Option alternative : Worker Cloudflare IA</summary>
+          <div class="mt-2">
+            <input type="url" id="workerUrlInput" class="w-full text-xs font-mono bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-xl p-2.5 text-ink dark:text-paper" placeholder="https://bibliotheque-ia.votre-nom.workers.dev" oninput="saveWorkerConfig()" />
+          </div>
+        </details>
+      </section>
+
+      <!-- SECTION 3 : EXPORT / IMPORT CATALOGUE & DONNEES -->
+      <section class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">📚 Données du catalogue &amp; Exports</h4>
         <p class="text-[11px] text-ink/65 dark:text-paper/65 leading-relaxed">
-          Conservez vos configurations dans un fichier JSON léger pour les restaurer en un clic sur un autre navigateur ou après un nettoyage du cache.
+          Exportez votre catalogue complet au format JSON ou CSV, importez une sauvegarde ou restaurez les livres initiaux manquants.
         </p>
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="exportSettingsJSON()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Exporter les réglages</button>
-          <label class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer transition">
-            Importer les réglages
-            <input type="file" accept=".json" onchange="importSettingsJSON(event)" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <!-- BACKUP / RESTORE -->
-      <div class="border-t border-ink/10 dark:border-white/10 pt-4 space-y-2">
-        <span class="text-xs font-bold uppercase tracking-wider text-ink/70 dark:text-paper/70 block">Sauvegarde &amp; Catalogue initial (95 livres)</span>
-        <div class="flex flex-wrap gap-2">
-          <button onclick="exportJSON()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Exporter JSON</button>
+          <button onclick="exportJSON()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl">Exporter JSON</button>
           <button onclick="exportCSV()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Exporter CSV</button>
           <label class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer">
             Importer JSON
             <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
           </label>
-          <button onclick="restoreInitial95Books()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Ajouter les livres initiaux manquants</button>
+          <button onclick="restoreInitial95Books()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Livres initiaux manquants</button>
         </div>
-      </div>
+      </section>
+
+      <!-- SECTION 4 : AFFICHAGE & REGLAGES -->
+      <section class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-2xl p-4 space-y-2.5 shadow-2xs">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-ink/75 dark:text-paper/75">⚙️ Apparence &amp; Réglages</h4>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" class="quiet-button" onclick="toggleDarkMode()">◐ Changer le thème (Clair / Sombre)</button>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportSettingsJSON()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Exporter réglages</button>
+            <label class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl cursor-pointer transition">
+              Importer réglages
+              <input type="file" accept=".json" onchange="importSettingsJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
     </div>
+  </div>
   </div>
 
   <!-- FIREBASE SDKs (Compat v10 for zero-build static hosting) -->
@@ -4918,7 +4884,7 @@ Retourne UNIQUEMENT un JSON valide :
       } catch (e) {}
     }
 
-    function openAuthorWorkDetailModal(workTitle, authorName, origin = '', bookId = '') {
+    async function openAuthorWorkDetailModal(workTitle, authorName, origin = '', bookId = '') {
       workTitle = decodeHtmlEntities(workTitle);
       authorName = decodeHtmlEntities(authorName);
       const cleanTitle = localizeWorkTitleToFrench(workTitle || '', authorName || '');
@@ -4928,23 +4894,61 @@ Retourne UNIQUEMENT un JSON valide :
 
       if (catMatch) {
         openDetailModal(catMatch, { showTasteFit: true });
+        if (typeof missingBookEnrichmentFields === 'function' && missingBookEnrichmentFields(catMatch).length > 0 && typeof enrichWithAIAndSources === 'function') {
+          try {
+            const extra = await enrichWithAIAndSources(catMatch.title, catMatch.author, { fields: missingBookEnrichmentFields(catMatch) });
+            if (extra) {
+              Object.assign(catMatch, {
+                description: extra.description || catMatch.description,
+                historicalContext: extra.historicalContext || catMatch.historicalContext,
+                critics: extra.critics || catMatch.critics,
+                year: extra.year || catMatch.year,
+                pages: extra.pages || catMatch.pages,
+                aiEnriched: true
+              });
+              saveLocalBooks();
+              openDetailModal(catMatch, { showTasteFit: true });
+            }
+          } catch (e) {}
+        }
         return;
       }
+
+      const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(
+        item => normalizeBookLookupKey(item.title, item.author) === normalizeBookLookupKey(cleanTitle, cleanAuthor)
+      );
+      const authorInfo = (typeof AUTHOR_ATLAS_KNOWLEDGE !== 'undefined' && AUTHOR_ATLAS_KNOWLEDGE[cleanAuthor]) || null;
 
       const workObj = {
         id: '',
         title: cleanTitle || String(workTitle || '').trim(),
         author: cleanAuthor || 'Auteur inconnu',
-        genre: normalizeGenre('', '', cleanTitle),
-        year: '',
-        pages: '',
-        origin: normalizeOrigin(origin, cleanAuthor, cleanTitle),
-        coverUrl: '',
-        description: '',
-        historicalContext: '',
-        critics: ''
+        genre: normalizeGenre(curatedMatch?.genre || '', curatedMatch?.category || '', cleanTitle),
+        year: curatedMatch?.year || '',
+        pages: curatedMatch?.pages || '',
+        origin: normalizeOrigin(origin || curatedMatch?.origin || authorInfo?.origin || '', cleanAuthor, cleanTitle),
+        coverUrl: curatedMatch?.coverUrl || '',
+        description: curatedMatch?.synopsis || `Œuvre repère associée à ${cleanAuthor || 'cet auteur'}, mise en avant dans son parcours littéraire.`,
+        historicalContext: authorInfo?.historicalContext || (authorInfo?.era ? `S'inscrit dans la période ${authorInfo.era}.` : ''),
+        critics: curatedMatch?.critics || authorInfo?.movementNote || ''
       };
       openDetailModal(workObj, { showTasteFit: true });
+
+      if (typeof enrichWithAIAndSources === 'function') {
+        try {
+          const enriched = await enrichWithAIAndSources(workObj.title, workObj.author);
+          if (enriched) {
+            if (enriched.description) workObj.description = enriched.description;
+            if (enriched.historicalContext) workObj.historicalContext = enriched.historicalContext;
+            if (enriched.critics) workObj.critics = enriched.critics;
+            if (enriched.year) workObj.year = enriched.year;
+            if (enriched.pages) workObj.pages = enriched.pages;
+            if (enriched.coverUrl) workObj.coverUrl = enriched.coverUrl;
+            currentExternalSearchWork = { ...workObj };
+            openDetailModal(workObj, { showTasteFit: true });
+          }
+        } catch (e) {}
+      }
     }
 
     function openExternalSearchWorkModal(idx) {
@@ -7140,15 +7144,22 @@ Retourne UNIQUEMENT un JSON valide :
             ? 'bg-sage/15 text-sage dark:text-emerald-200'
             : 'bg-ochre/20 text-ochre dark:text-amber-200';
           const stText = nd.inCatalog ? (nd.isRead ? 'Lu' : 'Catalogue') : 'Non lu';
+          const safeTargetJs = escapeHtml(String(pn.target || '').replace(/'/g, "&#39;"));
           return `
-            <button type="button" onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-1 transition">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-serif text-base font-bold text-ink dark:text-paper leading-snug">${escapeHtml(pn.target)}</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(stText)}</span>
+            <div onclick="selectAuthorGraphEdge('${escapeHtml(pn.key.replace(/'/g, "&#39;"))}')" class="cursor-pointer flex flex-col justify-between text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3 space-y-2 transition">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" onclick="event.stopPropagation(); jumpToAuthorTabFromSearch('${safeTargetJs}');" class="font-serif text-base font-bold text-ink dark:text-paper hover:text-terracotta hover:underline leading-snug text-left cursor-pointer">${escapeHtml(pn.target)} →</button>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}">${escapeHtml(stText)}</span>
+                </div>
+                <p class="text-[11px] font-semibold text-terracotta leading-snug">${escapeHtml(pn.label)}</p>
+                <p class="text-[11px] text-ink/75 dark:text-paper/75 leading-relaxed">${escapeHtml(pn.note)}</p>
               </div>
-              <p class="text-[11px] font-semibold text-terracotta leading-snug">${escapeHtml(pn.label)}</p>
-              <p class="text-[11px] text-ink/75 dark:text-paper/75 leading-relaxed">${escapeHtml(pn.note)}</p>
-            </button>
+              <div class="pt-1 border-t border-ink/10 dark:border-white/10 flex items-center justify-between gap-2">
+                <span class="text-[10px] text-ink/55 dark:text-paper/55">Lien : ${escapeHtml(pn.label)}</span>
+                <button type="button" onclick="event.stopPropagation(); jumpToAuthorTabFromSearch('${safeTargetJs}');" class="text-[11px] font-semibold text-terracotta hover:underline cursor-pointer">Voir l’auteur →</button>
+              </div>
+            </div>
           `;
         }).join('');
       }
