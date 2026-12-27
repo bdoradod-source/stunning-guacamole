@@ -3769,7 +3769,7 @@
     }
 
     function openAddModal() {
-      rememberEnrichmentForm(null);
+      if (typeof rememberEnrichmentForm === 'function') rememberEnrichmentForm(null);
       document.getElementById('modalTitle').textContent = 'Ajouter un livre';
       document.getElementById('editBookId').value = '';
       document.getElementById('quickTitleSearchInput').value = '';
@@ -3786,7 +3786,7 @@
       document.getElementById('bookYearInput').value = '';
       document.getElementById('bookEditionYearInput').value='';
       document.getElementById('bookPagesInput').value = '';
-      document.getElementById('bookPagesReadInput').value = '';
+      const _prAdd = document.getElementById('bookPagesReadInput'); if (_prAdd) _prAdd.value = '';
       document.getElementById('bookCategoryInput').value = '';
       document.getElementById('bookOriginInput').value = '';
       document.getElementById('bookCoverInput').value = '';
@@ -3808,7 +3808,7 @@
     function openEditModal(id) {
       const b = books.find(x => x.id === id);
       if (!b) return;
-      rememberEnrichmentForm(b);
+      if (typeof rememberEnrichmentForm === 'function') rememberEnrichmentForm(b);
       document.getElementById('modalTitle').textContent = 'Modifier le livre';
       document.getElementById('editBookId').value = b.id;
       document.getElementById('quickTitleSearchInput').value = b.title || '';
@@ -3824,7 +3824,7 @@
       document.getElementById('bookYearInput').value = b.year || '';
       document.getElementById('bookEditionYearInput').value=b.editionYear || '';
       document.getElementById('bookPagesInput').value = b.pages || '';
-      document.getElementById('bookPagesReadInput').value = b.pagesRead || '';
+      const _prEdit = document.getElementById('bookPagesReadInput'); if (_prEdit) _prEdit.value = b.pagesRead || '';
       document.getElementById('bookCategoryInput').value = b.category || '';
       document.getElementById('bookOriginInput').value = normalizeOrigin(b.origin, b.author, b.title);
       document.getElementById('bookCoverInput').value = b.coverUrl || '';
@@ -4966,36 +4966,36 @@ Retourne UNIQUEMENT un JSON valide :
       if (!b) return;
       currentDetailBookId = isObj ? null : id;
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
-      b = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
-      document.getElementById('detailTitle').textContent = b.title;
+      const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
+      document.getElementById('detailTitle').textContent = bookItem.title;
       const detailAuthorEl = document.getElementById('detailAuthor');
       if (detailAuthorEl) {
-        const cleanAuthor = String(b.author || '').trim();
+        const cleanAuthor = String(bookItem.author || '').trim();
         if (cleanAuthor && cleanAuthor.toLowerCase() !== 'collectif') {
           detailAuthorEl.innerHTML = `<button type="button" onclick="event.stopPropagation(); const aName = this.dataset.author; closeDetailModal(); jumpToAuthorTabFromSearch(aName);" data-author="${escapeHtml(cleanAuthor)}" class="text-left font-semibold text-terracotta hover:underline cursor-pointer">${escapeHtml(cleanAuthor)} →</button>`;
         } else {
-          detailAuthorEl.textContent = b.author || '';
+          detailAuthorEl.textContent = bookItem.author || '';
         }
       }
-      document.getElementById('detailGenre').textContent = b.genre || 'Classique';
-      syncDetailStatusAndRatingUI(b);
+      document.getElementById('detailGenre').textContent = bookItem.genre || 'Classique';
+      syncDetailStatusAndRatingUI(bookItem);
       const fitSec = document.getElementById('detailTasteFitSection');
       if (fitSec) {
         if (isObj || showTasteFit) {
-          const localFit = computeLocalTasteFit(b);
+          const localFit = computeLocalTasteFit(bookItem);
           fitSec.classList.remove('hidden');
           const fitBadgeEl = document.getElementById('detailTasteFitBadge');
           const fitTextEl = document.getElementById('detailTasteFitText');
           if (fitBadgeEl) fitBadgeEl.textContent = localFit.verdict;
           if (fitTextEl) fitTextEl.textContent = localFit.detail;
-          enrichExternalWorkModalWithGemini(b);
+          enrichExternalWorkModalWithGemini(bookItem);
         } else {
           fitSec.classList.add('hidden');
         }
       }
       const aiStatusEl = document.getElementById('detailAiStatus');
       if (aiStatusEl) {
-        if (isBookEnriched(b)) {
+        if (isBookEnriched(bookItem)) {
           aiStatusEl.textContent = '✨ Enrichi par IA';
           aiStatusEl.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60';
         } else {
@@ -5003,49 +5003,49 @@ Retourne UNIQUEMENT un JSON valide :
           aiStatusEl.className = 'text-[11px] font-medium px-2 py-0.5 rounded-md bg-ink/5 dark:bg-white/10 text-ink/50 dark:text-paper/50';
         }
       }
-      const normOrigin = normalizeOrigin(b.origin, b.author, b.title);
+      const normOrigin = normalizeOrigin(bookItem.origin, bookItem.author, bookItem.title);
       const { code: oCode, flagHtml: oFlagHtml } = getOriginMeta(normOrigin);
       const extraDetailParts = [];
-      if (b.year) extraDetailParts.push('Première publication : ' + b.year);
-      if (b.editionYear) extraDetailParts.push('Cette édition : ' + b.editionYear);
-      if (b.pages) extraDetailParts.push(b.pages + ' pages');
-      if (b.category) extraDetailParts.push(b.category);
+      if (bookItem.year) extraDetailParts.push('Première publication : ' + bookItem.year);
+      if (bookItem.editionYear) extraDetailParts.push('Cette édition : ' + bookItem.editionYear);
+      if (bookItem.pages) extraDetailParts.push(bookItem.pages + ' pages');
+      if (bookItem.category) extraDetailParts.push(bookItem.category);
       document.getElementById('detailMeta').innerHTML = `<span class="inline-flex items-center gap-1 font-semibold text-ink/80 dark:text-paper/80">${oFlagHtml}<span>${escapeHtml(oCode)} · ${escapeHtml(normOrigin)}</span></span>${extraDetailParts.length ? ' · ' + escapeHtml(extraDetailParts.join(' · ')) : ''}`;
 
       const coverContainer = document.getElementById('detailCoverContainer');
-      const fallbackHtml = `<div class="w-full h-full bg-gradient-to-br ${getCoverGradient(b.genre)} p-3 flex flex-col justify-between text-paper"><span class="text-[9px] uppercase tracking-wider opacity-70">${escapeHtml(b.genre)}</span><h5 class="font-serif text-sm font-bold line-clamp-3 leading-snug">${escapeHtml(b.title)}</h5><span class="text-[9px] truncate opacity-80">${escapeHtml(b.author)}</span></div>`;
-      const catalogMatch = (!isObj && id) ? books.find(x => x.id === id) : books.find(x => coverBookKey(x) === coverBookKey(b));
-      const initialCover = (b.coverUrl && b.coverUrl.trim()) || (catalogMatch && catalogMatch.coverUrl && catalogMatch.coverUrl.trim()) || '';
+      const fallbackHtml = `<div class="w-full h-full bg-gradient-to-br ${getCoverGradient(bookItem.genre)} p-3 flex flex-col justify-between text-paper"><span class="text-[9px] uppercase tracking-wider opacity-70">${escapeHtml(bookItem.genre)}</span><h5 class="font-serif text-sm font-bold line-clamp-3 leading-snug">${escapeHtml(bookItem.title)}</h5><span class="text-[9px] truncate opacity-80">${escapeHtml(bookItem.author)}</span></div>`;
+      const catalogMatch = (!isObj && id) ? books.find(x => x.id === id) : books.find(x => coverBookKey(x) === coverBookKey(bookItem));
+      const initialCover = (bookItem.coverUrl && bookItem.coverUrl.trim()) || (catalogMatch && catalogMatch.coverUrl && catalogMatch.coverUrl.trim()) || '';
       if (initialCover) {
-        if (!b.coverUrl && catalogMatch && catalogMatch.coverUrl) b.coverUrl = catalogMatch.coverUrl;
+        if (!bookItem.coverUrl && catalogMatch && catalogMatch.coverUrl) bookItem.coverUrl = catalogMatch.coverUrl;
         coverContainer.innerHTML = '';
         const imgEl = document.createElement('img');
         imgEl.src = initialCover;
-        imgEl.alt = b.title || '';
+        imgEl.alt = bookItem.title || '';
         imgEl.referrerPolicy = 'no-referrer';
         imgEl.className = 'w-full h-full object-contain';
         imgEl.onerror = () => { coverContainer.innerHTML = fallbackHtml; };
         coverContainer.appendChild(imgEl);
       } else {
         coverContainer.innerHTML = fallbackHtml;
-        updateAutomaticDetailCover(b, coverContainer, fallbackHtml);
+        updateAutomaticDetailCover(bookItem, coverContainer, fallbackHtml);
       }
-      const editionWrap=document.getElementById('detailPaperbackEdition');if(editionWrap)editionWrap.innerHTML=isObj?paperbackEditionMarkup(b):'';
+      const editionWrap=document.getElementById('detailPaperbackEdition');if(editionWrap)editionWrap.innerHTML=isObj?paperbackEditionMarkup(bookItem):'';
 
       const descSec = document.getElementById('detailDescSection');
-      if (b.description && b.description.trim()) {
-        document.getElementById('detailDescription').textContent = b.description;
+      if (bookItem.description && bookItem.description.trim()) {
+        document.getElementById('detailDescription').textContent = bookItem.description;
         descSec.classList.remove('hidden');
       } else { descSec.classList.add('hidden'); }
-      renderSavedHistoricalContext(b);
+      renderSavedHistoricalContext(bookItem);
       const critSec = document.getElementById('detailCriticsSection');
-      if (b.critics && b.critics.trim()) {
-        document.getElementById('detailCritics').textContent = b.critics;
+      if (bookItem.critics && bookItem.critics.trim()) {
+        document.getElementById('detailCritics').textContent = bookItem.critics;
         critSec.classList.remove('hidden');
       } else { critSec.classList.add('hidden'); }
       const notesSec = document.getElementById('detailNotesSection');
-      if (b.notes && b.notes.trim()) {
-        document.getElementById('detailNotes').textContent = b.notes;
+      if (bookItem.notes && bookItem.notes.trim()) {
+        document.getElementById('detailNotes').textContent = bookItem.notes;
         notesSec.classList.remove('hidden');
       } else { notesSec.classList.add('hidden'); }
       document.getElementById('bookDetailModal').classList.remove('hidden');
