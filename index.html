@@ -211,7 +211,7 @@
 #bookDetailModal .book-detail-sheet{position:relative;padding-top:0;scroll-padding-top:66px;}
 .detail-toolbar{display:flex;align-items:center;gap:4px;position:sticky;top:0;z-index:15;background:var(--paper,#faf8f5);border-bottom:1px solid var(--line,rgba(28,26,23,.1));padding:8px 0;margin-bottom:18px;}
 .dark .detail-toolbar{background:#24201c;}
-.detail-toolbar-label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;opacity:.55;margin-right:auto;}
+.detail-toolbar-label{font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;font-weight:700;opacity:.85;margin-right:auto;min-width:0;}
 #bookDetailModal .detail-icon-button{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;min-height:40px;min-width:40px;padding:0;border:1px solid transparent;border-radius:50%;background:transparent;color:inherit;cursor:pointer;}
 #bookDetailModal .detail-icon-button:hover{background:rgba(128,120,105,.1);border-color:rgba(128,120,105,.15);}
 #bookDetailModal .detail-icon-button:disabled{opacity:.35;cursor:default;}
@@ -235,12 +235,27 @@
 
 @media(max-width:359px){html[lang="en"] .catalog-toolbar{flex-wrap:wrap;gap:8px;}html[lang="en"] .catalog-heading-wrap{flex-basis:100%;}html[lang="en"] .catalog-actions{margin-left:auto;}}
   
+    #authorDidacticDetailCard .author-action-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+    #authorDidacticDetailCard .author-action-bar button{min-height:40px;padding:8px 12px;font-size:12px !important;line-height:1.25;white-space:nowrap;max-width:100%;}
     @media(max-width:639px){
       #authorDidacticDetailCard .author-action-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-top:4px;}
       #authorDidacticDetailCard .author-action-bar button{width:100%;min-height:40px;padding:8px 10px;font-size:12px !important;white-space:nowrap;}
       #authorDidacticDetailCard .author-action-bar button:last-child:nth-child(odd){grid-column:1 / -1;}
     }
-</style>
+
+    .catalog-sort-wrap { display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;cursor:pointer; }
+    .catalog-sort-wrap:focus-within { border-color:var(--accent); }
+    .catalog-sort-label { color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap; }
+    .catalog-sort-select { border:0 !important;background:transparent !important;color:var(--ink);font-size:13px !important;font-weight:600;padding:8px 2px !important;min-height:42px;cursor:pointer;max-width:175px; }
+    .filter-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    @media(max-width:767px) {
+      .catalog-sort-wrap { padding:0 9px;min-height:44px; }
+      .catalog-sort-label { display:none; }
+      .catalog-sort-select { max-width:126px;font-size:12px !important;padding:7px 2px !important; }
+      .filter-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px; }
+    }
+
+  </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
 
@@ -325,7 +340,22 @@
 
     <!-- VIEW: CATALOG -->
     <section id="view-catalog">
-      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
+      <div id="catalogSearchCard"><div class="catalog-toolbar"><div class="catalog-heading-wrap"><h1 class="catalog-heading"><span class="desktop-heading">Votre bibliothèque</span><span class="mobile-heading">Vos livres</span></h1><p id="catalogCount" aria-live="polite">95 livres</p></div><div class="catalog-actions"><label class="catalog-sort-wrap"><span class="catalog-sort-label">Trier</span><select
+            id="sortFilter"
+            onchange="onCatalogFiltersChanged()"
+            aria-label="Tri et classement"
+            class="catalog-sort-select"
+          >
+            <option value="recent">Ajout récent</option>
+            <option value="author">Auteur (A → Z)</option>
+            <option value="author_desc">Auteur (Z → A)</option>
+            <option value="title">Titre (A → Z)</option>
+            <option value="title_desc">Titre (Z → A)</option>
+            <option value="year">Parution (ancien → récent)</option>
+            <option value="year_desc">Parution (récent → ancien)</option>
+            <option value="rating">Meilleures notes</option>
+            <option value="pages">Pages (décroissant)</option>
+          </select></label><button type="button" id="mobileCatalogSearchToggle" class="quiet-button" onclick="toggleMobileCatalogSearch()" aria-expanded="false" aria-controls="catalogSearchCollapsibleBody">Filtres<span id="activeFilterCount" hidden></span></button><div class="view-toggle" role="group" aria-label="Affichage"><button type="button" id="modeGrid" onclick="setViewMode('grid')" aria-pressed="true">Grille</button><button type="button" id="modeList" onclick="setViewMode('list')" aria-pressed="false">Liste</button></div></div></div><input type="hidden" id="searchInput"><div id="catalogSearchCollapsibleBody" class="catalog-filters" hidden><div class="filter-grid"><label>Genre<select
             id="genreFilter"
             onchange="onCatalogFiltersChanged()"
             aria-label="Filtrer par genre"
@@ -353,21 +383,6 @@
             class="lg:col-span-2 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
           >
             <option value="ALL">Toutes origines</option>
-          </select></label><label>Trier par<select
-            id="sortFilter"
-            onchange="onCatalogFiltersChanged()"
-            aria-label="Tri et classement"
-            class="lg:col-span-3 min-w-0 w-full bg-paper dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-2.5 py-2 text-xs sm:text-sm text-ink dark:text-paper focus:outline-none truncate"
-          >
-            <option value="recent">Ajout récent</option>
-            <option value="author">Auteur (A → Z)</option>
-            <option value="author_desc">Auteur (Z → A)</option>
-            <option value="title">Titre (A → Z)</option>
-            <option value="title_desc">Titre (Z → A)</option>
-            <option value="year">Parution (ancien → récent)</option>
-            <option value="year_desc">Parution (récent → ancien)</option>
-            <option value="rating">Meilleures notes</option>
-            <option value="pages">Pages (décroissant)</option>
           </select></label></div><div class="filter-footer"><span id="mobileCatalogSearchSummary"></span><button type="button" class="filter-reset" onclick="resetCatalogFilters()">Réinitialiser</button></div></div><div class="catalog-status-row"><div class="flex items-center gap-1 overflow-x-auto no-scrollbar w-full md:w-auto min-w-0 pb-0.5 md:pb-0" id="statusPills">
             <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-pill">Tous</button>
             <button onclick="setStatusFilter('Lu')" data-status="Lu" class="status-pill">Lu</button>
@@ -1178,7 +1193,7 @@
   <!-- MODAL: FICHE DETAILLEE DU LIVRE -->
   <div id="bookDetailModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="book-detail-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto pb-7 sm:pb-6">
-<div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span class="detail-toolbar-label">Fiche du livre</span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la commande" title="Ajouter à la commande"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="detailMobileStickyHeader" class="md:hidden sticky top-[54px] z-[14] bg-paper/95 dark:bg-[#24201c]/95 backdrop-blur-xs border-b border-ink/10 dark:border-white/10 px-1 py-2 -mx-1 mb-2 transition-opacity duration-150 opacity-0 pointer-events-none" aria-hidden="true"><div id="detailMobileStickyTitle" class="font-serif text-lg font-bold leading-snug text-ink dark:text-paper truncate"></div><div id="detailMobileStickyAuthor" class="text-xs font-semibold text-terracotta truncate mt-0.5"></div></div>
+<div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span id="detailToolbarTitle" class="detail-toolbar-label truncate" data-no-translate></span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la commande" title="Ajouter à la commande"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="detail-heading flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
           <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
@@ -4961,15 +4976,8 @@ Retourne UNIQUEMENT un JSON valide :
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
       const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       document.getElementById('detailTitle').textContent = bookItem.title;
-      const stickyTitleEl = document.getElementById('detailMobileStickyTitle');
-      const stickyAuthorEl = document.getElementById('detailMobileStickyAuthor');
-      const stickyBarEl = document.getElementById('detailMobileStickyHeader');
-      if (stickyTitleEl) stickyTitleEl.textContent = bookItem.title || '';
-      if (stickyAuthorEl) stickyAuthorEl.textContent = bookItem.author || '';
-      if (stickyBarEl) {
-        stickyBarEl.classList.add('opacity-0', 'pointer-events-none');
-        stickyBarEl.classList.remove('opacity-100', 'pointer-events-auto');
-      }
+      const toolbarTitleEl = document.getElementById('detailToolbarTitle');
+      if (toolbarTitleEl) toolbarTitleEl.textContent = bookItem.title || '';
       const detailAuthorEl = document.getElementById('detailAuthor');
       if (detailAuthorEl) {
         const cleanAuthor = String(bookItem.author || '').trim();
@@ -5130,21 +5138,7 @@ Retourne UNIQUEMENT un JSON valide :
 
     document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('#catalogTools, .tools-menu').forEach(el => el.remove());
-      const detailSheet = document.querySelector('#bookDetailModal .book-detail-sheet');
-      const stickyBar = document.getElementById('detailMobileStickyHeader');
-      if (detailSheet && stickyBar) {
-        const syncStickyHeader = () => {
-          const isMobile = window.matchMedia('(max-width: 767px)').matches;
-          const active = isMobile && detailSheet.scrollTop > 42;
-          stickyBar.classList.toggle('opacity-100', active);
-          stickyBar.classList.toggle('pointer-events-auto', active);
-          stickyBar.classList.toggle('opacity-0', !active);
-          stickyBar.classList.toggle('pointer-events-none', !active);
-          stickyBar.setAttribute('aria-hidden', String(!active));
-        };
-        detailSheet.addEventListener('scroll', syncStickyHeader, { passive: true });
-        window.addEventListener('resize', syncStickyHeader, { passive: true });
-      }
+
       const backdropHandlers = [
         { id: 'bookDetailModal', closeFn: closeDetailModal },
         { id: 'bookModal', closeFn: closeBookModal },
@@ -7209,7 +7203,7 @@ Retourne UNIQUEMENT un JSON valide :
 
       wrapCard.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink/10 dark:border-white/10 pb-4">
-          <div class="flex items-start gap-4 min-w-0">
+          <div class="flex items-start gap-4 min-w-0 flex-1">
             ${photoHtml}
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -7225,7 +7219,7 @@ Retourne UNIQUEMENT un JSON valide :
             </div>
           </div>
 
-          <div class="author-action-bar flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button flex-1 sm:flex-initial justify-center whitespace-nowrap">Compléter la fiche</button>
+          <div class="author-action-bar flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0">Compléter la fiche</button>
             ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Catalogue (${catBooks.length})</button>` : ''}
             <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Recommandations</button>
           </div>
@@ -11025,7 +11019,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function updateAuthorProfileUI(profile=null){
       const name=profile?.name||selectedAuthorName;if(!name)return;const entry=AUTHOR_ATLAS_KNOWLEDGE[name]||profile||{},missing=missingAuthorProfileFields(entry),busy=authorProfileRequests.has(unifiedAuthorKey(name));
-      const button=document.getElementById('authorAiEnrichBtn');if(button){button.disabled=busy||!missing.length;button.textContent=busy?'Complétion en cours…':missing.length?'Compléter la fiche':'Fiche complète';button.setAttribute('aria-busy',String(busy));}
+      const button=document.getElementById('authorAiEnrichBtn');if(button){button.disabled=busy||!missing.length;button.textContent=busy?'Complétion…':missing.length?'Compléter la fiche':'Fiche complète';button.setAttribute('aria-busy',String(busy));button.classList.toggle('opacity-60',button.disabled);}
       const status=document.getElementById('authorProfileSaveStatus');if(status){const pending=currentUser&&readAuthorProfileOutbox()[currentUser.uid+'|'+name];status.textContent=authorProfilesLocalSaveFailed?'Sauvegarde locale impossible : exportez les fiches.':busy?'Complétion des champs manquants…':missing.length?(authorProfileFailures.get(unifiedAuthorKey(name))||'Fiche à compléter · les informations déjà enregistrées sont conservées.'):'Fiche enregistrée'+(pending?' · synchronisation en attente':' sur cet appareil');}
     }
     async function executeSingleAuthorAiEnrichment(authorName){
