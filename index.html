@@ -3423,43 +3423,22 @@
       });
     }
 
-    function subscribeToUserBooks(uid) {
+    function subscribeToUserBooks(uid){
       if(unsubscribeFirestore)unsubscribeFirestore();subscribeToUserPreferences(uid);
       const colRef=fbDb.collection('users').doc(uid).collection('books');
       unsubscribeFirestore=colRef.onSnapshot(async snapshot=>{
-        if(!currentUser||currentUser.uid!==uid)return;
-        if(snapshot.empty){if(!snapshot.metadata?.fromCache&&books.length>0)await syncLocalToFirestore();return;}
-        const next=[],migrations=[];let index=0;
-        snapshot.forEach(doc=>{const raw={id:doc.id,...doc.data()},previous=books.find(b=>b.id===raw.id)||bookSnapshots.get(raw.id);const book=mergeHistoricalContext(migrateLibraryBook(raw,index++,previous),{origin:'cloud',previous});next.push(book);
+        if(currentUser?.uid!==uid)return;
+        if(snapshot.empty){if(!snapshot.metadata?.fromCache){if(Object.values(readBookSyncOutbox()).some(entry=>entry.uid===uid))void flushPendingBookSync();else if(books.length)await syncLocalToFirestore();}return;}
+        const next=[],migrations=[],seen=new Set();let index=0;
+        snapshot.forEach(doc=>{const raw={id:doc.id,...doc.data()},effective=cloudBookWithPendingEdits(raw,uid,snapshot);seen.add(raw.id);if(!effective)return;const previous=books.find(book=>book.id===raw.id)||bookSnapshots.get(raw.id),book=mergeHistoricalContext(migrateLibraryBook(effective,index++,previous),{origin:'cloud',previous});next.push(book);
           if(!snapshot.metadata?.hasPendingWrites&&!snapshot.metadata?.fromCache&&raw.historicalContext===book.historicalContext&&contextRevision(raw)>=contextRevision(book))contextSyncAcknowledged.set(uid+'|'+book.id,contextRevision(book));
           if(raw.metadataVersion!==3||raw.year!==book.year||raw.genre!==book.genre||raw.coverUrl!==book.coverUrl||String(raw.historicalContext||'')!==String(book.historicalContext||'')||JSON.stringify(raw.enrichmentState||{})!==JSON.stringify(book.enrichmentState||{}))migrations.push(book);
         });
-        if(next.length){books=next;saveLocalBooks({origin:'cloud'});}
-        if(currentDetailBookId)renderSavedHistoricalContext(books.find(b=>b.id===currentDetailBookId));
+        for(const pending of Object.values(readBookSyncOutbox()))if(pending.uid===uid&&pending.op==='put'&&!seen.has(pending.bookId)){const previous=books.find(book=>book.id===pending.bookId);next.push(mergeHistoricalContext(migrateLibraryBook(pending.book,index++,previous),{origin:'cloud',previous}));}
+        books=next;saveLocalBooks({origin:'cloud'});if(currentDetailBookId)renderSavedHistoricalContext(books.find(book=>book.id===currentDetailBookId));
         for(let i=0;i<migrations.length;i+=2)await Promise.all(migrations.slice(i,i+2).filter(book=>!contextWritePipelines.has(uid+'|'+book.id)).map(book=>upsertBookCloud(book)));
-        void flushPendingContextSync();
+        void flushPendingBookSync();void flushPendingContextSync();
       });
-    }
-
-    async function syncLocalToFirestore() {
-      if (!fbDb || !currentUser) return;
-      const batch = fbDb.batch();
-      const colRef = fbDb.collection('users').doc(currentUser.uid).collection('books');
-      books.forEach(b => {
-        const docRef = colRef.doc(b.id);
-        batch.set(docRef, mergeHistoricalContext({...b},{origin:'cloudWrite'}), { merge: true });
-      });
-      await batch.commit();
-      for(const book of books){contextSyncAcknowledged.set(currentUser.uid+'|'+book.id,contextRevision(book));const key=currentUser.uid+'|'+book.id,pending=readContextOutbox()[key];if(pending&&pending.revision<=contextRevision(book))delete readContextOutbox()[key];}persistContextOutbox();
-      if(currentDetailBookId)renderSavedHistoricalContext(books.find(b=>b.id===currentDetailBookId));
-      await pushUserPreferencesToFirestore();
-      showToast(books.length + ' livres, notations, favoris et commande synchronisés avec le Cloud.', 'success');
-    }
-
-    async function deleteBookCloud(bookId) {
-      if (fbDb && currentUser) {
-        await fbDb.collection('users').doc(currentUser.uid).collection('books').doc(bookId).delete();
-      }
     }
 
     function showAuthError(msg) {
@@ -6320,7 +6299,7 @@ Retourne UNIQUEMENT un JSON valide :
         const critics = escapeHtml(item.critics || '');
         const itemOrig = normalizeOrigin(item.origin, item.author, item.title);
         const { code: rCode, flagHtml: rFlagHtml } = getOriginMeta(itemOrig);
-        const langLabel = (typeof unifiedLanguageLabel === 'function' ? unifiedLanguageLabel(item) : '') || (itemOrig === 'France' ? 'Français' : 'Traduction FR');
+        const langLabel = displayedEditionLanguage(item);
         const metaBadges = [
           item.year ? `Parution ${escapeHtml(item.year)}` : '',
           item.pages ? `${escapeHtml(item.pages)} pages` : '',
@@ -8839,7 +8818,7 @@ Retourne UNIQUEMENT un JSON valide :
             const safeDesc = escapeHtml(resolvedDesc);
             const wOrigNorm = normalizeOrigin(w.origin, w.author, w.title);
             const origMeta = getOriginMeta(wOrigNorm);
-            const wLangLabel = (typeof unifiedLanguageLabel === 'function' ? unifiedLanguageLabel(w) : '') || (wOrigNorm === 'France' ? 'Français' : 'Traduction FR');
+            const wLangLabel = displayedEditionLanguage(w);
             const wMetaBadges = [
               w.year ? `Parution ${escapeHtml(w.year)}` : '',
               w.pages ? `${escapeHtml(w.pages)} pages` : '',
@@ -9585,22 +9564,6 @@ Retourne UNIQUEMENT un JSON valide :
       if(!currentUser||!book.id||!meaningfulHistoricalContext(book.historicalContext))return;
       readContextOutbox()[currentUser.uid+'|'+book.id]={uid:currentUser.uid,bookId:book.id,key:coverBookKey(book),revision:contextRevision(book)};persistContextOutbox();
     }
-    async function upsertBookCloud(book){
-      if(!book?.id||!fbDb||!currentUser)return false;
-      const uid=currentUser.uid,id=book.id,key=coverBookKey(book);stageContextSync(book);
-      const previous=contextWritePipelines.get(uid+'|'+id)||Promise.resolve();
-      const task=previous.catch(()=>{}).then(async()=>{
-        if(!currentUser||currentUser.uid!==uid)return false;
-        const latest=books.find(b=>b.id===id&&coverBookKey(b)===key)||book;
-        const safe=mergeHistoricalContext({...latest},{origin:'cloudWrite'});flushContextVault();
-        try{await fbDb.collection('users').doc(uid).collection('books').doc(id).set(safe,{merge:true});
-          const revision=contextRevision(safe),outbox=readContextOutbox(),pending=outbox[uid+'|'+id];
-          if(pending&&pending.revision<=revision){delete outbox[uid+'|'+id];persistContextOutbox();}
-          contextSyncAcknowledged.set(uid+'|'+id,revision);if(currentDetailBookId===id)renderSavedHistoricalContext(books.find(b=>b.id===id)||safe);return true;
-        }catch{return false;}
-      });
-      contextWritePipelines.set(uid+'|'+id,task);try{return await task;}finally{if(contextWritePipelines.get(uid+'|'+id)===task)contextWritePipelines.delete(uid+'|'+id);}
-    }
     async function flushPendingContextSync(){
       if(!currentUser||!fbDb)return;
       const pending=Object.values(readContextOutbox()).filter(item=>item.uid===currentUser.uid);
@@ -9632,6 +9595,7 @@ Retourne UNIQUEMENT un JSON valide :
     function enqueueAiTask(task){
       if(!task)return false;
       if(task.kind==='book'){const book=books.find(b=>b.id===task.bookId);if(!book)return false;task={...task,key:'book:'+task.bookId,fields:missingBookEnrichmentFields(book,task.fields||BOOK_ENRICHMENT_FIELDS)};if(!task.fields.length)return false;}
+      if(task.kind==='author'){if(!String(task.authorName||'').trim())return false;task={...task,key:'author:'+unifiedAuthorKey(task.authorName)};if(!missingAuthorProfileFields(AUTHOR_ATLAS_KNOWLEDGE[task.authorName]||{}).length)return false;}
       if(!task.key||aiQueuedKeys.has(task.key))return false;
       aiQueuedKeys.add(task.key);aiTaskQueue.push(task);persistEnrichmentQueue();updateAiQueueBadgeUI();if(!isProcessingAiQueue)void processAiTaskQueue();return true;
     }
@@ -11065,7 +11029,7 @@ Retourne UNIQUEMENT un JSON valide :
       const blob=coverText([editionTitle,volume.subtitle,format,(volume.categories||[]).join(' ')].join(' '));if(/\b(ebook|e book|epub|kindle|audiobook|audio|relie|hardcover|hardback|manga|abrege|analyse|resume)\b/.test(blob))return null;
       const collection=paperbackCollection([publisher,volume.subtitle,(volume.series||[]).join(' '),(volume.categories||[]).join(' ')].join(' '));if(!collection&&!/\b(poche|mass market)\b/.test(format))return null;
       const identifiers=[...(volume.industryIdentifiers||[]).map(i=>i.identifier),...(volume.isbn_13||[]),...(volume.isbn_10||[]),volume.isbn].filter(Boolean);const isbn=identifiers.map(paperbackISBN).find(Boolean);if(!isbn)return null;
-      const images=volume.imageLinks||{},coverUrl=paperbackHttpURL(volume.coverUrl||images.thumbnail||images.smallThumbnail);if(!coverUrl)return null;
+      const images=volume.imageLinks||{},coverUrl=paperbackHttpURL(volume.coverUrl||images.thumbnail||images.smallThumbnail)||amazonISBNImageURLs(isbn)[0]||'';if(!coverUrl)return null;
       const date=String(volume.publishedDate||volume.publish_date||''),year=date.match(/\b(?:19|20)\d{2}\b/)?.[0]||'';if(year&&Number(year)>new Date().getFullYear())return null;
       return {version:1,title:editionTitle,author:book.author,language:'fr',format:'Poche',collection:collection||'Poche',publisher,isbn,coverUrl,editionDate:date,editionYear:year,sourceUrl:paperbackHttpURL(volume.infoLink||volume.sourceUrl||''),pages:String(volume.pageCount||volume.number_of_pages||''),score:100+(collection==='Folio'?10:collection==='Le Livre de Poche'?9:0)+Math.max(0,Math.min(25,Number(year)-2000))};
     }
@@ -11079,10 +11043,10 @@ Retourne UNIQUEMENT un JSON valide :
       return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(edition?.collection?'<span class="paperback-label">Poche français · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span>':'')+(isbn?'<span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'</div>';
     }
     async function lookupFrenchPaperback(book,{force=false}={}){
-      if(!force){const cached=cachedFrenchPaperback(book);if(cached!==undefined)return cached;}
+      if(!force){const cached=cachedFrenchPaperback(book);if(cached!==undefined){if(!cached)return null;const preferred=await preferAmazonISBNImage(cached);saveFrenchPaperback(book,preferred);return preferred;}}
       const candidates=[];const add=volume=>{const candidate=frenchPaperbackCandidate(volume,book);if(candidate)candidates.push(candidate);};
       const known=VERIFIED_EDITION_COVERS.find(row=>paperbackTitlesMatch(row.title,book.title)&&coverText(row.author)===coverText(book.author));if(known)add({...known,language:'fr',authors:[known.author],publishedDate:known.editionDate});if(book.paperbackHint)add(book.paperbackHint);
-      const choose=async()=>{candidates.sort((a,b)=>b.score-a.score||b.editionYear.localeCompare(a.editionYear));for(const candidate of candidates.splice(0,6))if(!failedRecommendationImages.has(candidate.coverUrl)&&await verifyImageUrlLoads(candidate.coverUrl))return candidate;return null;};
+      const choose=async()=>{candidates.sort((a,b)=>b.score-a.score||b.editionYear.localeCompare(a.editionYear));for(const candidate of candidates.splice(0,6)){const preferred=await preferAmazonISBNImage(candidate,{force});if(preferred.coverUrl&&!failedRecommendationImages.has(preferred.coverUrl)&&(preferred.coverProvider==='Amazon'||await verifyImageUrlLoads(preferred.coverUrl)))return preferred;}return null;};
       let selected=await choose();if(selected){saveFrenchPaperback(book,selected);return selected;}
       const title=localizeWorkTitleToFrench(book.title,book.author)||book.title;
       const data=await coverFetchJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+JSON.stringify(title)+' inauthor:'+JSON.stringify(book.author)+' poche')+'&langRestrict=fr&printType=books&maxResults=16');for(const item of data?.items||[])if(item.volumeInfo)add(item.volumeInfo);
@@ -11099,16 +11063,20 @@ Retourne UNIQUEMENT un JSON valide :
     function updatePaperbackNodes(book){
       const key=coverBookKey(book);for(const node of document.querySelectorAll('[data-paperback-edition]'))if(node.dataset.paperbackEdition===key){const template=document.createElement('template');template.innerHTML=paperbackEditionMarkup(book);node.replaceWith(template.content);}
       updateRecommendationCoverNodes(book);
-      for(const node of document.querySelectorAll('[data-external-cover]'))if(node.dataset.externalCover===key){let image=node.querySelector('img');if(!image){image=document.createElement('img');image.alt='Couverture de '+book.title;image.loading='lazy';image.decoding='async';image.onerror=()=>image.remove();node.appendChild(image);}image.src=book.coverUrl;}
+      for(const node of document.querySelectorAll('[data-external-cover]'))if(node.dataset.externalCover===key){let image=node.querySelector('img');if(!image){image=document.createElement('img');image.alt='Couverture de '+book.title;image.loading='lazy';image.decoding='async';image.onerror=()=>handleExternalBookImageError(image);node.appendChild(image);}image.src=book.coverUrl;}
       if(currentExternalSearchWork&&coverBookKey(currentExternalSearchWork)===key&&!currentDetailBookId&&!document.getElementById('bookDetailModal').classList.contains('hidden')){applyFrenchPaperback(currentExternalSearchWork,book.frenchPaperback);const cover=document.getElementById('detailCoverContainer');let img=cover.querySelector('img');if(!img){img=document.createElement('img');img.className='w-full h-full object-contain';img.alt=book.title;cover.replaceChildren(img);}img.src=book.coverUrl;const wrap=document.getElementById('detailPaperbackEdition');if(wrap)wrap.innerHTML=paperbackEditionMarkup(book);}
     }
     function pumpFrenchPaperbackQueue(){while(paperbackActive<2&&paperbackQueue.length){const job=paperbackQueue.shift();paperbackActive++;(async()=>{try{if(!job.force&&books.some(b=>coverBookKey(b)===job.key))return null;const edition=await lookupFrenchPaperback(job.book,{force:job.force});if(edition&&!books.some(b=>coverBookKey(b)===job.key)){applyFrenchPaperback(job.book,edition);updatePaperbackNodes(job.book);}return edition;}catch{return null;}finally{paperbackActive--;paperbackJobs.delete(job.key);pumpFrenchPaperbackQueue();}})().then(job.resolve);}}
     function ensureFrenchPaperback(book,{force=false}={}){if(!book?.title||!book.author||book.inCatalog)return Promise.resolve(null);const key=coverBookKey(book);let job=paperbackJobs.get(key);if(!job){let resolve;const promise=new Promise(r=>resolve=r);job={key,book,force,resolve,promise};paperbackJobs.set(key,job);paperbackQueue.push(job);}pumpFrenchPaperbackQueue();return job.promise.then(edition=>{if(edition&&!books.some(b=>coverBookKey(b)===key)){applyFrenchPaperback(book,edition);updatePaperbackNodes(book);}return edition;});}
     function observeExternalPaperbackCovers(){if(!paperbackObserver&&'IntersectionObserver'in window)paperbackObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){paperbackObserver.unobserve(entry.target);const book=openWorldWorkResults.find(w=>!w.inCatalog&&coverBookKey(w)===entry.target.dataset.externalCover);if(book)void ensureFrenchPaperback(book);}},{rootMargin:'160px'});for(const node of document.querySelectorAll('[data-external-cover]'))if(paperbackObserver)paperbackObserver.observe(node);}
-    function externalPaperbackCoverMarkup(book){const edition=book.frenchPaperback||cachedFrenchPaperback(book);if(edition)applyFrenchPaperback(book,edition);const url=book.coverUrl;return '<div class="external-paperback-cover" data-external-cover="'+escapeHtml(coverBookKey(book))+'"><span aria-hidden="true">▤</span>'+(url?'<img src="'+escapeHtml(url)+'" width="100" height="150" loading="lazy" decoding="async" alt="Couverture de '+escapeHtml(book.title)+'" onerror="this.remove()">':'')+'</div>';}
+    function externalPaperbackCoverMarkup(book){const edition=book.frenchPaperback||cachedFrenchPaperback(book);if(edition)applyFrenchPaperback(book,edition);const url=book.coverUrl;return '<div class="external-paperback-cover" data-external-cover="'+escapeHtml(coverBookKey(book))+'"><span aria-hidden="true">▤</span>'+(url?'<img src="'+escapeHtml(url)+'" width="100" height="150" loading="lazy" decoding="async" alt="Couverture de '+escapeHtml(book.title)+'" onerror="handleExternalBookImageError(this)">':'')+'</div>';}
     function selectedPaperbackBookFields(book){const edition=book.frenchPaperback;if(!edition)return {};return {isbn:edition.isbn,editionTitle:edition.title,editionYear:edition.editionYear,editionDate:edition.editionDate,publisher:edition.publisher,editionCollection:edition.collection,editionFormat:'Poche',editionLanguage:'fr',coverUrl:edition.coverUrl,editionSourceUrl:edition.sourceUrl};}
 
     const UI_EN={
+  "Non précisée": "Not specified",
+  "Langue : Non précisée": "Language: not specified",
+  "Langue : Français": "Language: French",
+  "Langue : Anglais": "Language: English",
   "Ma Bibliothèque": "My Library",
   "Ma Bibliothèque, accueil": "My Library, home",
   "Votre bibliothèque": "Your library",
@@ -11518,6 +11486,28 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
 
+    const AMAZON_ISBN_COVER_CACHE_KEY='ma_bibliotheque_amazon_isbn_covers_v1';
+    const amazonISBNImageRequests=new Map();
+    function amazonCoverISBN10(value){const isbn=paperbackISBN(value);if(!isbn.startsWith('978'))return '';const body=isbn.slice(3,12);const sum=[...body].reduce((total,c,i)=>total+Number(c)*(10-i),0),digit=(11-sum%11)%11;return body+(digit===10?'X':String(digit));}
+    function amazonISBNImageURLs(value){const isbn10=amazonCoverISBN10(value);return isbn10?['https://images-eu.ssl-images-amazon.com/images/P/'+isbn10+'.08.LZZZZZZZ.jpg','https://images-na.ssl-images-amazon.com/images/P/'+isbn10+'.01.LZZZZZZZ.jpg']:[];}
+    function readAmazonCoverCache(){try{const data=JSON.parse(localStorage.getItem(AMAZON_ISBN_COVER_CACHE_KEY)||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}catch{return {};}}
+    function cacheAmazonCover(isbn,url){try{const cache=readAmazonCoverCache();cache[isbn]={url,at:Date.now()};localStorage.setItem(AMAZON_ISBN_COVER_CACHE_KEY,JSON.stringify(Object.fromEntries(Object.entries(cache).sort((a,b)=>b[1].at-a[1].at).slice(0,250))));}catch{}}
+    function probeAmazonCoverImage(url){return new Promise(resolve=>{const image=new Image();let finished=false;const finish=valid=>{if(finished)return;finished=true;clearTimeout(timer);image.onload=null;image.onerror=null;if(!valid)image.removeAttribute('src');resolve(valid);};const timer=setTimeout(()=>finish(false),4500);image.referrerPolicy='no-referrer';image.onload=()=>{const width=image.naturalWidth,height=image.naturalHeight,ratio=width/height;finish(width>=100&&height>=150&&ratio>=.35&&ratio<=.9);};image.onerror=()=>finish(false);image.src=url;});}
+    async function amazonCoverForISBN(value,{force=false}={}){
+      const isbn=paperbackISBN(value),urls=amazonISBNImageURLs(isbn);if(!urls.length)return '';const cached=readAmazonCoverCache()[isbn];if(!force&&cached&&Date.now()-cached.at<(cached.url?7*86400000:6*3600000)&&(!cached.url||!failedRecommendationImages.has(cached.url)))return cached.url;
+      if(amazonISBNImageRequests.has(isbn))return amazonISBNImageRequests.get(isbn);
+      const request=(async()=>{for(const url of urls){if(failedRecommendationImages.has(url))continue;if(await probeAmazonCoverImage(url)){cacheAmazonCover(isbn,url);return url;}}cacheAmazonCover(isbn,'');return '';})();amazonISBNImageRequests.set(isbn,request);try{return await request;}finally{amazonISBNImageRequests.delete(isbn);}
+    }
+    async function preferAmazonISBNImage(edition,{force=false}={}){
+      if(!edition?.isbn)return edition;const isbn=paperbackISBN(edition.isbn);if(!isbn)return edition;
+      const publisherCoverUrl=edition.publisherCoverUrl||(!/images-(?:eu|na)\.ssl-images-amazon\.com\//.test(edition.coverUrl||'')?edition.coverUrl:'');const coverUrl=await amazonCoverForISBN(isbn,{force});
+      return coverUrl?{...edition,isbn,coverUrl,publisherCoverUrl,coverProvider:'Amazon',amazonCoverISBN:isbn}:{...edition,coverUrl:publisherCoverUrl||edition.coverUrl,publisherCoverUrl,coverProvider:publisherCoverUrl?'publisher':edition.coverProvider||'catalogue',amazonCoverISBN:''};
+    }
+    function handleExternalBookImageError(image){
+      const url=image.getAttribute('src');if(url)failedRecommendationImages.add(url);const node=image.closest('[data-external-cover]'),book=node?openWorldWorkResults.find(work=>coverBookKey(work)===node.dataset.externalCover):currentExternalSearchWork;
+      const edition=book?.frenchPaperback;if(edition?.publisherCoverUrl&&edition.publisherCoverUrl!==url){book.coverUrl=edition.publisherCoverUrl;book.frenchPaperback={...edition,coverUrl:edition.publisherCoverUrl,coverProvider:'publisher'};image.src=book.coverUrl;}else image.remove();
+    }
+
     // --- MOBILE SWIPE NAVIGATION ON #bookDetailModal (max-width: 767px) ---
     let activeDetailSourceTab = 'catalog';
     function getActiveDetailNavigationItems() {
@@ -11616,36 +11606,92 @@ Retourne UNIQUEMENT un JSON valide :
         autoEnrichSweepScheduled = false;
         const hasKey = Boolean((localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim()) || Boolean(normalizeWorkerUrl(localStorage.getItem(WORKER_KEY)));
         if (!hasKey || typeof enqueueAiTask !== 'function') return;
+        try{const savedQueue=JSON.parse(localStorage.getItem(ENRICHMENT_QUEUE_KEY)||'null');if(savedQueue?.paused&&savedQueue.tasks?.length)return;}catch{}
         const incompleteBooks = books.filter(b => missingBookEnrichmentFields(b).length > 0).slice(0, 8);
         for (const book of incompleteBooks) {
           enqueueAiTask({ kind: 'book', bookId: book.id, fields: missingBookEnrichmentFields(book) });
         }
         const atlasList = typeof buildAuthorAtlasCatalog === 'function' ? buildAuthorAtlasCatalog() : [];
-        const incompleteAuthors = atlasList.filter(a => a && a.name && missingAuthorProfileFields(AUTHOR_ATLAS_KNOWLEDGE[a.name] || {}).length > 0).slice(0, 4);
+        const incompleteAuthors = !(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()?[]:atlasList.filter(a => a && a.name && missingAuthorProfileFields(AUTHOR_ATLAS_KNOWLEDGE[a.name] || {}).length > 0).slice(0, 4);
         for (const auth of incompleteAuthors) {
-          enqueueAiTask({ kind: 'author', authorName: auth.name });
+          enqueueAiTask({ kind: 'author', key:'author:'+unifiedAuthorKey(auth.name), authorName: auth.name });
         }
-        if ((incompleteBooks.length || incompleteAuthors.length) && typeof pumpAiTaskQueue === 'function' && !isProcessingAiQueue) {
-          void pumpAiTaskQueue();
+        if (aiTaskQueue.length && !isProcessingAiQueue) {
+          void processAiTaskQueue();
         }
       }, 1200);
     }
 
-    // Wrap saveLocalBooks to sync online and clear redundant local book cache once synced online
-    const _origSaveLocalBooks = saveLocalBooks;
-    saveLocalBooks = function(options = {}) {
-      const res = _origSaveLocalBooks(options);
-      if (isOnlineCloudReady() && options.origin !== 'cloud') {
-        void syncLocalToFirestore().catch(() => {});
-        try {
-          localStorage.removeItem(STORAGE_KEY);
-          localStorage.removeItem(AUTHOR_AI_STORAGE_KEY);
-        } catch (e) {}
-      }
-      scheduleAutomaticEnrichment();
-      return res;
-    };
+    // Durable per-book sync. Local books and author profiles remain the recovery copy.
+    const BOOK_SYNC_OUTBOX_KEY='ma_bibliotheque_book_sync_v2';
+    const bookCloudAcknowledged=new Map();
+    let bookSyncTimer=null;
+    function stableBookJSON(value){return JSON.stringify(value,(_,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.keys(item).sort().map(key=>[key,item[key]])):item);}
+    function readBookSyncOutbox(){try{const value=JSON.parse(localStorage.getItem(BOOK_SYNC_OUTBOX_KEY)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{return {};}}
+    function writeBookSyncOutbox(outbox){try{localStorage.setItem(BOOK_SYNC_OUTBOX_KEY,JSON.stringify(outbox));return true;}catch{showToast('Vos livres sont enregistrés localement, mais la file de synchronisation ne peut pas être sauvegardée.','info');return false;}}
+    function stageBookSync(book,{uid=currentUser?.uid,removeId='',force=false}={}){
+      const id=removeId||book?.id;if(!uid||!id)return false;const key=uid+'|'+id,outbox=readBookSyncOutbox(),op=removeId?'delete':'put',record=removeId?null:JSON.parse(JSON.stringify(book)),signature=removeId?'delete':stableBookJSON(record);
+      if(!force&&!outbox[key]&&bookCloudAcknowledged.get(key)===signature)return false;
+      if(outbox[key]?.op===op&&outbox[key]?.signature===signature)return true;
+      outbox[key]={uid,bookId:id,op,book:record,signature,at:Date.now()};return writeBookSyncOutbox(outbox);
+    }
+    function scheduleBookSync(){clearTimeout(bookSyncTimer);bookSyncTimer=setTimeout(()=>{bookSyncTimer=null;void flushPendingBookSync();},180);}
+    function queueChangedBooksForSync(beforeJSON){
+      if(!currentUser)return;let before=[];try{before=JSON.parse(beforeJSON||'[]');}catch{}const old=new Map(before.map(book=>[book.id,stableBookJSON(book)])),present=new Set();let changed=false;
+      for(const book of books){present.add(book.id);if(old.get(book.id)!==stableBookJSON(book)){stageBookSync(book);changed=true;}}
+      for(const id of old.keys())if(!present.has(id)){stageBookSync(null,{removeId:id});changed=true;}
+      if(changed)scheduleBookSync();
+    }
+    async function writePendingBookRecord(uid,id){
+      const key=uid+'|'+id;if(contextWritePipelines.has(key))return contextWritePipelines.get(key);if(!fbDb||currentUser?.uid!==uid)return false;
+      const task=Promise.resolve().then(async()=>{
+        try{while(currentUser?.uid===uid&&fbDb){
+          const pending=readBookSyncOutbox()[key];if(!pending)return true;
+          const ref=fbDb.collection('users').doc(uid).collection('books').doc(id);
+          if(pending.op==='delete')await ref.delete();else await ref.set(pending.book,{merge:true});
+          if(currentUser?.uid!==uid)return false;
+          bookCloudAcknowledged.set(key,pending.signature);
+          if(pending.op!=='delete'){const revision=contextRevision(pending.book);contextSyncAcknowledged.set(key,revision);const contexts=readContextOutbox();if(contexts[key]&&contexts[key].revision<=revision){delete contexts[key];persistContextOutbox();}}
+          const latest=readBookSyncOutbox();if(latest[key]?.signature===pending.signature&&latest[key]?.op===pending.op){delete latest[key];writeBookSyncOutbox(latest);return true;}
+        }return false;}catch{return false;}
+      }).finally(()=>{if(contextWritePipelines.get(key)===task)contextWritePipelines.delete(key);if(currentDetailBookId===id)renderSavedHistoricalContext(books.find(book=>book.id===id));});
+      contextWritePipelines.set(key,task);return task;
+    }
+    async function upsertBookCloud(book){
+      if(!book?.id||!currentUser||!fbDb)return false;const uid=currentUser.uid,live=books.find(row=>row.id===book.id);if(!live)return false;
+      const safe=mergeHistoricalContext(JSON.parse(JSON.stringify(live)),{origin:'cloudWrite'});flushContextVault();const key=uid+'|'+safe.id,signature=stableBookJSON(safe);
+      if(!readBookSyncOutbox()[key]&&bookCloudAcknowledged.get(key)===signature)return true;
+      stageContextSync(safe);if(!stageBookSync(safe,{uid}))return false;return writePendingBookRecord(uid,safe.id);
+    }
+    async function deleteBookCloud(bookId){if(!currentUser||!fbDb)return false;const uid=currentUser.uid;if(!stageBookSync(null,{uid,removeId:bookId}))return false;return writePendingBookRecord(uid,bookId);}
+    async function flushPendingBookSync(){
+      if(!currentUser||!fbDb)return;const uid=currentUser.uid,entries=Object.values(readBookSyncOutbox()).filter(entry=>entry.uid===uid);let index=0;
+      const worker=async()=>{while(index<entries.length&&currentUser?.uid===uid){const entry=entries[index++],key=uid+'|'+entry.bookId,active=contextWritePipelines.get(key);if(active)await active;if(currentUser?.uid===uid&&readBookSyncOutbox()[key])await writePendingBookRecord(uid,entry.bookId);}};await Promise.all([worker(),worker()]);
+    }
+    function cloudBookWithPendingEdits(raw,uid,snapshot){
+      const key=uid+'|'+raw.id,pending=readBookSyncOutbox()[key],signature=stableBookJSON(raw),confirmed=!snapshot.metadata?.hasPendingWrites&&!snapshot.metadata?.fromCache;
+      if(pending?.op==='delete')return null;
+      if(pending){if(confirmed&&signature===pending.signature){const outbox=readBookSyncOutbox();delete outbox[key];writeBookSyncOutbox(outbox);bookCloudAcknowledged.set(key,signature);}
+        else return JSON.parse(JSON.stringify(pending.book));}
+      if(confirmed)bookCloudAcknowledged.set(key,signature);return raw;
+    }
+    async function syncLocalToFirestore(){
+      if(!fbDb||!currentUser)return false;const uid=currentUser.uid;if(!saveLocalBooks({origin:'cloud'}))return false;
+      for(const book of books)stageBookSync(mergeHistoricalContext(JSON.parse(JSON.stringify(book)),{origin:'cloudWrite'}),{uid,force:true});
+      await flushPendingBookSync();if(currentUser?.uid!==uid)return false;
+      const pending=Object.values(readBookSyncOutbox()).filter(entry=>entry.uid===uid);if(pending.length){showToast('Vos livres sont conservés sur cet appareil. Synchronisation en attente.','info');return false;}
+      await pushUserPreferencesToFirestore();showToast(books.length+' livres synchronisés avec le Cloud.','success');return true;
+    }
+    function displayedEditionLanguage(book){
+      const edition=book?.frenchPaperback,raw=String((edition?.isbn&&edition.language)||book?.editionLanguage||book?.language||'').toLowerCase();
+      const aliases={fre:'fr',fra:'fr',eng:'en',spa:'es',deu:'de',ger:'de',ita:'it',por:'pt',jpn:'ja',rus:'ru',zho:'zh',chi:'zh'};
+      return {fr:'Français',en:'Anglais',es:'Espagnol',de:'Allemand',it:'Italien',pt:'Portugais',ja:'Japonais',ru:'Russe',zh:'Chinois'}[aliases[raw]||raw]||'Non précisée';
+    }
 
+    const _origSaveLocalBooks=saveLocalBooks;
+    saveLocalBooks=function(options={}){const before=lastSavedLibrary,result=_origSaveLocalBooks(options);if(result){if(options.origin!=='cloud')queueChangedBooksForSync(before);scheduleAutomaticEnrichment();}return result;};
+
+    window.addEventListener('online',()=>{void flushPendingBookSync();});
     initApp();
     scheduleAutomaticEnrichment();
     restorePersistentEnrichment();
