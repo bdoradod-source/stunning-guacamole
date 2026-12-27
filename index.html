@@ -502,8 +502,8 @@
 
   <header class="app-header"><div class="header-shell">
       <button type="button" class="app-brand" onclick="showLibraryHome()" aria-label="Ma Bibliothèque, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 4.8 6.4 4.5 3.5 5.2v12.6c2.9-.7 6.3-.4 8.5 1.3 2.2-1.7 5.6-2 8.5-1.3V5.2c-2.9-.7-6.3-.4-8.5 1.3Z"/><path d="M12 6.5v12.6"/><path d="M16 5.2v6.2l1.8-1.1 1.7 1.1V5.2" stroke="var(--accent, #bb5030)" stroke-width="1.6"/></svg></span><span><span class="brand-title">Ma Bibliothèque</span><span id="syncBadge" class="block">Mode local</span></span></button>
-      <div class="search-composer relative"><div class="search-mode-toggle" role="group" aria-label="Type de recherche"><button type="button" id="searchMode-book" class="search-mode-btn" data-mode="BOOK" aria-pressed="true" onclick="setUnifiedSearchMode('BOOK')">Livre</button><button type="button" id="searchMode-author" class="search-mode-btn" data-mode="AUTHOR" aria-pressed="false" onclick="setUnifiedSearchMode('AUTHOR')">Auteur</button></div><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher dans votre bibliothèque et en ligne" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
-      <div class="header-actions"><button type="button" id="mobileGoBackBtn" onclick="goBack()" aria-label="Retour" title="Retour" class="md:hidden">←</button><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
+      <div class="search-composer relative"><div class="search-mode-toggle" role="group" aria-label="Type de recherche"><button type="button" id="searchMode-book" class="search-mode-btn" data-mode="BOOK" aria-pressed="true" onclick="setUnifiedSearchMode('BOOK')">Livre</button><button type="button" id="searchMode-author" class="search-mode-btn" data-mode="AUTHOR" aria-pressed="false" onclick="setUnifiedSearchMode('AUTHOR')">Auteur</button></div><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher un livre ou un auteur" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
+      <div class="header-actions"><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
     </div></header>
 
   <!-- MAIN CONTAINER -->
@@ -512,7 +512,6 @@
     <!-- DESKTOP TABS -->
     <div class="hidden md:flex items-center justify-between gap-4 mb-4 border-b border-ink/10 dark:border-white/10 pb-2">
       <div class="flex items-center gap-1.5">
-        <button type="button" id="desktopGoBackBtn" onclick="goBack()" aria-label="Retour" title="Retour" class="quiet-button px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1 shrink-0">← Retour</button>
         <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Mes livres</button>
         <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
         <button onclick="switchTab('authors')" id="tab-authors" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Auteurs</button>
@@ -810,8 +809,8 @@
         id="recoLoadingBanner"
         class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[65] max-w-md w-[calc(100%-2rem)] bg-indigo-700 text-white border border-indigo-400/50 rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold flex items-center gap-2.5 shadow-2xl pointer-events-none"
       >
-        <span class="animate-spin inline-block">⏳</span>
-        <span id="recoLoadingText">Actualisation en cours...</span><span id="recoSearchElapsed" aria-hidden="true" hidden></span><button type="button" id="recoSearchCancel" onclick="cancelRecommendationSearch()" hidden>Annuler</button>
+        <span class="inline-flex items-center justify-center w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" aria-hidden="true"></span>
+        <span id="recoLoadingText">Les dés sont jetés</span><span id="recoSearchElapsed" aria-hidden="true" hidden></span><button type="button" id="recoSearchCancel" onclick="cancelRecommendationSearch()" hidden>Annuler</button>
       </div>
 
 <div id="recoSearchOutcome" class="reco-search-outcome" role="status" hidden><span id="recoSearchOutcomeText"></span><button type="button" id="recoSearchRetry" onclick="searchRecommendationsByAI()" hidden>Réessayer</button></div>
@@ -885,6 +884,18 @@
 
       <!-- 1ER ENCART DESSOUS : ENCART BIOGRAPHIQUE AVEC PHOTO -->
       <div id="authorDidacticDetailCard" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-5"></div>
+
+      <!-- ENCART DÉDIÉ : PRINCIPALES ŒUVRES DE L'AUTEUR (AU-DESSUS DE LA CARTE VISUELLE) -->
+      <section id="authorKeyWorksSection" aria-labelledby="authorKeyWorksHeading" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-ink/10 dark:border-white/10 pb-3">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Bibliographie sélective</p>
+            <h3 id="authorKeyWorksHeading" class="font-serif text-xl sm:text-2xl font-bold text-ink dark:text-paper">Principales œuvres de l’auteur</h3>
+          </div>
+          <span id="authorKeyWorksCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-cream dark:bg-white/10 text-ink/75 dark:text-paper/75 self-start sm:self-auto">0 œuvre(s)</span>
+        </div>
+        <div id="authorKeyWorksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
 
       <!-- 2ÈME ENCART DESSOUS : CARTE VISUELLE ENRICHIE DES INFLUENCES & FILIATIONS -->
       <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
@@ -1020,7 +1031,7 @@
           <div class="shopping-panel-header border-b border-ink/10 dark:border-white/10 pb-3">
             <div class="shopping-panel-top">
               <div class="shopping-panel-meta">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-ink/80 dark:text-paper/80">Livres à acheter</h3>
+                
                 <p id="orderTotalPriceSummary" class="text-xs text-ink/65 dark:text-paper/65 mt-1"></p>
               </div>
               <p class="shopping-help">« Préparer l’envoi » passe les livres inclus en « Acheté ».</p>
@@ -4999,10 +5010,10 @@ Retourne UNIQUEMENT un JSON valide :
       if (!b) return;
       currentDetailBookId = isObj ? null : id;
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
+      const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       const readingControls=document.querySelector('.detail-reading-controls');if(readingControls)readingControls.hidden=!currentDetailBookId;
       const addBarEl=document.getElementById('detailAddToLibraryBar');
       if(addBarEl){const alreadyInCatalog=Boolean(currentDetailBookId)||books.some(row=>normalizeBookLookupKey(row.title,row.author)===normalizeBookLookupKey(bookItem.title,bookItem.author));addBarEl.classList.toggle('hidden',alreadyInCatalog);}
-      const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       document.getElementById('detailTitle').textContent = bookItem.title;
       const toolbarTitleEl = document.getElementById('detailToolbarTitle');
       if (toolbarTitleEl) toolbarTitleEl.textContent = bookItem.title || '';
@@ -5086,8 +5097,12 @@ Retourne UNIQUEMENT un JSON valide :
         document.getElementById('detailNotes').textContent = bookItem.notes;
         notesSec.classList.remove('hidden');
       } else { notesSec.classList.add('hidden'); }
-      document.getElementById('bookDetailModal').classList.remove('hidden');
-      document.getElementById('bookDetailModal').classList.add('flex');
+      const detailModalEl = document.getElementById('bookDetailModal');
+      if (detailModalEl) {
+        detailModalEl.hidden = false;
+        detailModalEl.classList.remove('hidden');
+        detailModalEl.classList.add('flex');
+      }
     }
 
     function getStatusBadgeClasses(statusVal) {
@@ -5681,7 +5696,7 @@ Retourne UNIQUEMENT un JSON valide :
       return Number.isFinite(parsed) && parsed > 0 ? Math.min(20, Math.max(1, parsed)) : 10;
     }
 
-    function setRecoLoading(loading, text = 'Actualisation en cours...') {
+    function setRecoLoading(loading, text = 'Les dés sont jetés') {
       isRecoUpdating = Boolean(loading);
       const banner = document.getElementById('recoLoadingBanner');
       const label = document.getElementById('recoLoadingText');
@@ -6047,7 +6062,7 @@ ${lines.join('\n')}`;
 
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
       if (apiKey && !isRecoUpdating) {
-        setRecoLoading(true, 'Actualisation en cours : recherche d’une nouvelle suggestion...');
+        setRecoLoading(true, 'Les dés sont jetés');
         try {
           const dossier = buildBooksellerDossierText();
           const externalCtx = await buildExternalEnrichmentContext('');
@@ -6121,7 +6136,7 @@ Retourne UNIQUEMENT un JSON valide :
       const desiredCount = getDesiredRecoCount();
       const apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
 
-      setRecoLoading(true, 'Actualisation en cours : tirage de découverte en cours...');
+      setRecoLoading(true, 'Les dés sont jetés');
       try {
         if (apiKey) {
           const dossier = buildBooksellerDossierText();
@@ -7150,6 +7165,56 @@ Retourne UNIQUEMENT un JSON valide :
           </div>
         </div>
       `;
+      const keyWorksGridEl = document.getElementById('authorKeyWorksGrid');
+      const keyWorksBadgeEl = document.getElementById('authorKeyWorksCountBadge');
+      if (keyWorksGridEl) {
+        const rawKeyWorks = Array.isArray(currentAuthor.keyWorks) ? currentAuthor.keyWorks : [];
+        const uniqueKeyWorks = [];
+        const seenWorkKeys = new Set();
+        for (const rawW of rawKeyWorks) {
+          const cleanW = decodeHtmlEntities(String(rawW || '')).trim();
+          if (!cleanW) continue;
+          const locTitle = localizeWorkTitleToFrench(cleanW, currentAuthor.name);
+          const k = normalizeBookLookupKey(locTitle, currentAuthor.name);
+          if (seenWorkKeys.has(k)) continue;
+          seenWorkKeys.add(k);
+          uniqueKeyWorks.push({ rawTitle: cleanW, title: locTitle });
+        }
+
+        if (keyWorksBadgeEl) {
+          keyWorksBadgeEl.textContent = uniqueKeyWorks.length + ' œuvre(s)';
+        }
+
+        if (uniqueKeyWorks.length === 0) {
+          keyWorksGridEl.innerHTML = `<p class="col-span-full text-xs text-ink/65 dark:text-paper/65 bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4">Aucune œuvre principale répertoriée pour ${escapeHtml(currentAuthor.name)}. Cliquez sur « Compléter la fiche » pour enrichir sa bibliographie.</p>`;
+        } else {
+          keyWorksGridEl.innerHTML = uniqueKeyWorks.map((item, idx) => {
+            const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.title, currentAuthor.name) || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, currentAuthor.name));
+            const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === normalizeBookLookupKey(item.title, currentAuthor.name));
+            const yr = catMatch?.year || curatedMatch?.year || '';
+            const genre = catMatch?.genre || curatedMatch?.genre || '';
+            const statusBadge = catMatch
+              ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${catMatch.status === 'Lu' ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${escapeHtml(catMatch.status || 'Au catalogue')}</span>`
+              : `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 bg-cream dark:bg-white/10 text-ink/65 dark:text-paper/65">Œuvre repère</span>`;
+            const safeWorkArg = escapeHtml(item.rawTitle.replace(/'/g, "&#39;"));
+            const safeBookIdArg = escapeHtml(String(catMatch?.id || '').replace(/'/g, "&#39;"));
+            return `
+              <button type="button" onclick="openAuthorWorkDetailModal('${safeWorkArg}', '${safeAuthJs}', '${safeOrigJs}', '${safeBookIdArg}')" class="group text-left bg-paper/80 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 hover:border-terracotta/40 rounded-xl p-3.5 transition flex flex-col justify-between gap-2.5 cursor-pointer">
+                <div class="space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-mono text-ink/50 dark:text-paper/50">#${idx + 1}</span>
+                    ${statusBadge}
+                  </div>
+                  <h4 class="font-serif text-lg font-bold text-ink dark:text-paper group-hover:text-terracotta leading-snug transition">${escapeHtml(item.title)}</h4>
+                  ${(yr || genre) ? `<p class="text-[11px] text-ink/65 dark:text-paper/65">${[yr, genre].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}
+                </div>
+                <span class="text-[11px] font-semibold text-terracotta">Voir la fiche →</span>
+              </button>
+            `;
+          }).join('');
+        }
+      }
+
       updateAuthorProfileUI(currentAuthor);
       if(missingAuthorProfileFields(AUTHOR_ATLAS_KNOWLEDGE[currentAuthor.name]||currentAuthor).length&&(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()&&!authorProfileFailures.has(unifiedAuthorKey(currentAuthor.name)))queueMicrotask(()=>{void executeSingleAuthorAiEnrichment(currentAuthor.name);});
     }
@@ -9208,13 +9273,13 @@ Retourne UNIQUEMENT un JSON valide :
         if(!raw||typeof raw.title!=='string'||!raw.title.trim())return;
         const author=String(raw.author||'Auteur inconnu').trim(),title=raw.title.trim();
         const key=unifiedWorkKey({title,author});const owned=ownedMap.get(key);const previous=workMap.get(key);
-        const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(raw.editionYear||owned?.editionYear||''),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':' · En ligne')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
+        const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(raw.editionYear||owned?.editionYear||''),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':'')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
         if(!previous||(!previous.inCatalog&&unifiedIsFrench(work)&&!unifiedIsFrench(previous)))workMap.set(key,work);else if(!previous.language||!work.language||previous.language===work.language){for(const field of ['description','year','pages','coverUrl','editionYear','language'])if(!previous[field]&&work[field])previous[field]=work[field];}
       };
       const registerAuthor=raw=>{
         const name=String(raw?.name||'').trim();if(!name)return;const key=unifiedAuthorKey(name);if(authorMap.has(key))return;
         const owned=unifiedOwnedByAuthor(name),known=AUTHOR_ATLAS_KNOWLEDGE[name]||Object.entries(AUTHOR_ATLAS_KNOWLEDGE).find(([n])=>unifiedAuthorKey(n)===key)?.[1]||{};
-        authorMap.set(key,{...raw,kind:'author',name,origin:normalizeOrigin(known.origin||raw.origin||owned[0]?.origin||'',name,''),era:known.era||raw.era||'Époque à préciser',summary:known.summary||raw.summary||'',keyWorks:known.keyWorks||raw.keyWorks||[],inCatalog:owned.length>0,catalogCount:owned.length,subtitle:owned.length?'Auteur · Dans votre bibliothèque':'Auteur · En ligne'});
+        authorMap.set(key,{...raw,kind:'author',name,origin:normalizeOrigin(known.origin||raw.origin||owned[0]?.origin||'',name,''),era:known.era||raw.era||'Époque à préciser',summary:known.summary||raw.summary||'',keyWorks:known.keyWorks||raw.keyWorks||[],inCatalog:owned.length>0,catalogCount:owned.length,subtitle:owned.length?'Auteur · Dans votre bibliothèque':'Auteur'});
       };
       for(const item of [...computeInstantDropdownSuggestions(query),...extra])item.kind==='author'?registerAuthor(item):registerWork(item);
       for(const name of UNIFIED_SEARCH_PROVIDERS){const data=parts[name]?.data||parts[name];for(const work of data?.works||[])registerWork(work);for(const author of data?.authors||[])registerAuthor(author);}
@@ -9323,7 +9388,7 @@ Retourne UNIQUEMENT un JSON valide :
       unifiedSearchDebounce=setTimeout(()=>{if(key===unifiedQueryKey(document.getElementById('openWorldSearchInput').value))startUnifiedSearch(query);},UNIFIED_SEARCH_DEBOUNCE_MS);
     }
     function syncUnifiedSearchUI(){
-      const input=document.getElementById('openWorldSearchInput');input.placeholder='Rechercher un livre ou un auteur…';input.setAttribute('aria-label','Rechercher dans votre bibliothèque et en ligne');input.setAttribute('aria-controls','openWorldDropdown');input.setAttribute('aria-expanded','false');
+      const input=document.getElementById('openWorldSearchInput');input.placeholder='Rechercher un livre ou un auteur…';input.setAttribute('aria-label','Rechercher un livre ou un auteur');input.setAttribute('aria-controls','openWorldDropdown');input.setAttribute('aria-expanded','false');
       document.getElementById('openWorldSearchBtn').setAttribute('aria-label','Afficher tous les résultats');
     }
     let unifiedSearchMode = 'BOOK';
@@ -11102,7 +11167,6 @@ Retourne UNIQUEMENT un JSON valide :
   "Ajouté à la liste d’achats.": "Added to shopping list.",
   "Achats": "Shopping",
   "Liste d’achats": "Shopping list",
-  "Livres à acheter": "Books to buy",
   "Plus tard": "For later",
   "Retirer de la liste": "Remove from list",
   "Mettre de côté, hors de l’envoi": "Save for later; exclude from email",
@@ -11899,7 +11963,7 @@ Retourne UNIQUEMENT un JSON valide :
       try{localStorage.setItem(FAVORITE_BOOKSELLERS_KEY,JSON.stringify(favoriteBooksellers));localStorage.setItem(ACTIVE_BOOKSELLER_KEY,JSON.stringify(activeBookseller));}catch{}
     }
 
-    const RECOMMENDATION_DEADLINE_MS=35000;
+    const RECOMMENDATION_DEADLINE_MS=60000;
     let recommendationSearchJob=null,recommendationSearchGeneration=0;
     const recommendationResultCache=new Map();
     function recommendationAbortable(promise,signal){return new Promise((resolve,reject)=>{const abort=()=>{signal.removeEventListener('abort',abort);reject(new DOMException('Cancelled','AbortError'));};if(signal.aborted){abort();return;}signal.addEventListener('abort',abort,{once:true});Promise.resolve(promise).then(value=>{signal.removeEventListener('abort',abort);if(signal.aborted)abort();else resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(error);});});}
@@ -11924,7 +11988,7 @@ Retourne UNIQUEMENT un JSON valide :
       if(cached&&Date.now()-cached.at<30*60000){const items=normalizedFastRecommendations(cached.rows,count,extraExcludedKeys);if(items.length){showFastRecommendations(items,generation);recommendationOutcome('Sélection IA récente réutilisée.');return;}}
       const controller=new AbortController(),job={controller,generation,cancelled:false,timedOut:false,startedAt:Date.now(),done:null};let finish;job.done=new Promise(resolve=>finish=resolve);recommendationSearchJob=job;
       const deadline=setTimeout(()=>{job.timedOut=true;controller.abort();},RECOMMENDATION_DEADLINE_MS),elapsed=document.getElementById('recoSearchElapsed');
-      setRecoLoading(true,'Recherche de recommandations IA…');document.getElementById('recoSearchCancel').hidden=false;elapsed.hidden=false;elapsed.textContent='0 s';recommendationOutcome('');
+      setRecoLoading(true,'Votre libraire prépare sa selection');document.getElementById('recoSearchCancel').hidden=false;elapsed.hidden=false;elapsed.textContent='0 s';recommendationOutcome('');
       const ticker=setInterval(()=>{elapsed.textContent=Math.floor((Date.now()-job.startedAt)/1000)+' s';},1000);
       try{
         const response=await recommendationAbortable(callGeminiAPI(prompt,null,{signal:controller.signal,maxModels:2,maxAttempts:1,maxOutputTokens:Math.min(6500,Math.max(1200,count*300)),preferredModels:['gemini-2.5-flash','gemini-2.5-flash-lite'],disableThinking:true}),controller.signal);
