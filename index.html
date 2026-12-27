@@ -1542,6 +1542,7 @@
   <!-- FIREBASE SDKs (Compat v10 for zero-build static hosting) -->
 
 <script>
+    let activeAppTab = 'catalog';
     // --- 1. PRE-LOADED 95 BOOKS FROM YOUR SHELVES ---
     const INITIAL_BOOKS_DATA = [
   {
@@ -3046,8 +3047,6 @@
     let modalUsedAI = false;
     let googleBooksRateLimitedUntil = 0;
     let cachedGeminiModelName = null;
-      availableGeminiModelsCache = null;
-      unsupportedGeminiModels.clear();
 
     // --- ORIGIN / COUNTRY HELPERS (FLAG + ISO CODE) ---
     const ORIGIN_META = {
@@ -9040,7 +9039,6 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     // Local-first rendering: only the active view may perform work or start lookups.
-    let activeAppTab = 'catalog';
     const dirtyViews = {catalog:true,reco:true,authors:true,stats:true,order:true,search:false};
     let catalogDomSignature = '';
     let filterOptionsSignature = '';
