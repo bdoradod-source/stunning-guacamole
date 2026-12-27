@@ -7203,7 +7203,7 @@ Retourne UNIQUEMENT un JSON valide :
 
       wrapCard.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-ink/10 dark:border-white/10 pb-4">
-          <div class="flex items-start gap-4 min-w-0 flex-1">
+          <div class="flex items-start gap-4 min-w-0">
             ${photoHtml}
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
@@ -7219,7 +7219,7 @@ Retourne UNIQUEMENT un JSON valide :
             </div>
           </div>
 
-          <div class="author-action-bar flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0">Compléter la fiche</button>
+          <div class="author-action-bar flex flex-wrap sm:flex-nowrap items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0"><button type="button" id="authorAiEnrichBtn" onclick="enrichSelectedAuthorWithAI()" class="quiet-button flex-1 sm:flex-initial justify-center whitespace-nowrap">Compléter la fiche</button>
             ${catBooks.length > 0 ? `<button type="button" onclick="openCatalogForAuthor('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Catalogue (${catBooks.length})</button>` : ''}
             <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(currentAuthor.name.replace(/'/g, "&#39;"))}')" class="bg-terracotta hover:bg-terracotta/90 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex-1 sm:flex-initial inline-flex items-center justify-center whitespace-nowrap">Recommandations</button>
           </div>
@@ -11019,7 +11019,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function updateAuthorProfileUI(profile=null){
       const name=profile?.name||selectedAuthorName;if(!name)return;const entry=AUTHOR_ATLAS_KNOWLEDGE[name]||profile||{},missing=missingAuthorProfileFields(entry),busy=authorProfileRequests.has(unifiedAuthorKey(name));
-      const button=document.getElementById('authorAiEnrichBtn');if(button){button.disabled=busy||!missing.length;button.textContent=busy?'Complétion…':missing.length?'Compléter la fiche':'Fiche complète';button.setAttribute('aria-busy',String(busy));button.classList.toggle('opacity-60',button.disabled);}
+      const button=document.getElementById('authorAiEnrichBtn');if(button){button.disabled=busy||!missing.length;button.textContent=busy?'Complétion en cours…':missing.length?'Compléter la fiche':'Fiche complète';button.setAttribute('aria-busy',String(busy));}
       const status=document.getElementById('authorProfileSaveStatus');if(status){const pending=currentUser&&readAuthorProfileOutbox()[currentUser.uid+'|'+name];status.textContent=authorProfilesLocalSaveFailed?'Sauvegarde locale impossible : exportez les fiches.':busy?'Complétion des champs manquants…':missing.length?(authorProfileFailures.get(unifiedAuthorKey(name))||'Fiche à compléter · les informations déjà enregistrées sont conservées.'):'Fiche enregistrée'+(pending?' · synchronisation en attente':' sur cet appareil');}
     }
     async function executeSingleAuthorAiEnrichment(authorName){
