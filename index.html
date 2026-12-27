@@ -473,6 +473,26 @@
  #accountModal .settings-sheet{max-height:calc(100dvh - 16px);border-radius:16px;}.settings-header{padding:16px;}.settings-body{padding:12px 12px max(18px,env(safe-area-inset-bottom));}.settings-section>summary{font-size:13px;padding:12px;gap:6px;}.settings-section-body{padding:4px 12px 14px;}#accountModal .settings-section-body input,#accountModal .settings-section-body textarea{font-size:16px;}.settings-section>summary #fbStatusPill,.settings-section>summary #geminiStatusPill{font-size:10px;padding:3px 7px;}
  .suggestion-origin{display:none;}}
 
+
+/* Clean layout for shopping panel header, price summary, and status tabs */
+.shopping-panel-header{display:flex;flex-direction:column;gap:12px;width:100%;}
+.shopping-panel-top{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px 16px;}
+.shopping-panel-meta{min-width:0;flex:1 1 220px;}
+#view-order #orderTotalPriceSummary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin-top:6px;}
+#view-order .shopping-total-label{color:var(--muted);font-size:12px;white-space:nowrap;}
+#view-order .shopping-total-price{font-size:20px;line-height:1.15;font-weight:700;color:var(--ink);letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+#view-order .shopping-total-scope{color:var(--muted);font-size:12px;white-space:nowrap;}
+#view-order .shopping-help{color:var(--muted);font-size:12px;line-height:1.45;margin:0;max-width:42ch;}
+#view-order #orderFilterPills{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:2px;}
+#view-order #orderFilterPills .order-filter-pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:9999px;font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;}
+#view-order #orderFilterPills .order-filter-pill[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+#view-order #orderFilterPills [data-order-count]{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums;}
+
+/* Toggle to distinguish Livre vs Auteur vs Tout in unified search */
+.search-mode-toggle{display:inline-flex;align-items:center;gap:2px;padding:3px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--soft);width:fit-content;}
+.search-mode-btn{min-height:34px;min-width:0;padding:4px 11px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;line-height:1.2;cursor:pointer;transition:background-color .15s ease,color .15s ease;}
+.search-mode-btn[aria-pressed="true"]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+@media(min-width:1024px){.search-composer{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;}.search-mode-toggle{margin-bottom:0;flex:0 0 auto;}.unified-search-form{flex:1 1 240px;min-width:0;}}
 </style>
 </head>
 <body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
@@ -482,8 +502,8 @@
 
   <header class="app-header"><div class="header-shell">
       <button type="button" class="app-brand" onclick="showLibraryHome()" aria-label="Ma Bibliothèque, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 4.8 6.4 4.5 3.5 5.2v12.6c2.9-.7 6.3-.4 8.5 1.3 2.2-1.7 5.6-2 8.5-1.3V5.2c-2.9-.7-6.3-.4-8.5 1.3Z"/><path d="M12 6.5v12.6"/><path d="M16 5.2v6.2l1.8-1.1 1.7 1.1V5.2" stroke="var(--accent, #bb5030)" stroke-width="1.6"/></svg></span><span><span class="brand-title">Ma Bibliothèque</span><span id="syncBadge" class="block">Mode local</span></span></button>
-      <div class="search-composer relative"><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher dans votre bibliothèque et en ligne" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
-      <div class="header-actions"><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
+      <div class="search-composer relative"><div class="search-mode-toggle" role="group" aria-label="Type de recherche"><button type="button" id="searchMode-book" class="search-mode-btn" data-mode="BOOK" aria-pressed="true" onclick="setUnifiedSearchMode('BOOK')">Livre</button><button type="button" id="searchMode-author" class="search-mode-btn" data-mode="AUTHOR" aria-pressed="false" onclick="setUnifiedSearchMode('AUTHOR')">Auteur</button></div><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher dans votre bibliothèque et en ligne" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
+      <div class="header-actions"><button type="button" id="mobileGoBackBtn" onclick="goBack()" aria-label="Retour" title="Retour" class="md:hidden">←</button><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
     </div></header>
 
   <!-- MAIN CONTAINER -->
@@ -492,6 +512,7 @@
     <!-- DESKTOP TABS -->
     <div class="hidden md:flex items-center justify-between gap-4 mb-4 border-b border-ink/10 dark:border-white/10 pb-2">
       <div class="flex items-center gap-1.5">
+        <button type="button" id="desktopGoBackBtn" onclick="goBack()" aria-label="Retour" title="Retour" class="quiet-button px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1 shrink-0">← Retour</button>
         <button onclick="switchTab('catalog')" id="tab-catalog" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold bg-ink text-paper dark:bg-paper dark:text-ink">Mes livres</button>
         <button onclick="switchTab('reco')" id="tab-reco" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Recommandations</button>
         <button onclick="switchTab('authors')" id="tab-authors" class="tab-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold text-ink/70 dark:text-paper/70 hover:bg-cream dark:hover:bg-white/10">Auteurs</button>
@@ -996,13 +1017,19 @@
 
         <!-- LISTE DE COMMANDE (GARDER, METTRE EN ATTENTE, SUPPRIMER + PRIX FIXES) -->
         <div class="shopping-list-panel">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-ink/10 dark:border-white/10 pb-3">
-            <div>
-              <h3 class="text-xs font-bold uppercase tracking-wider text-ink/80 dark:text-paper/80">Livres à acheter</h3>
-              <p id="orderTotalPriceSummary" class="text-xs text-ink/65 dark:text-paper/65 mt-0.5"></p>
+          <div class="shopping-panel-header border-b border-ink/10 dark:border-white/10 pb-3">
+            <div class="shopping-panel-top">
+              <div class="shopping-panel-meta">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-ink/80 dark:text-paper/80">Livres à acheter</h3>
+                <p id="orderTotalPriceSummary" class="text-xs text-ink/65 dark:text-paper/65 mt-1"></p>
+              </div>
+              <p class="shopping-help">« Préparer l’envoi » passe les livres inclus en « Acheté ».</p>
             </div>
-            <p class="shopping-help">« Préparer l’envoi » passe les livres inclus en « Acheté ».</p><div class="shopping-tabs" id="orderFilterPills">
-<button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill"><span>À commander</span><span data-order-count>0</span></button><button type="button" data-order-filter="ON_HOLD" onclick="setOrderListFilter('ON_HOLD')" class="order-filter-pill"><span>Plus tard</span><span data-order-count>0</span></button><button type="button" data-order-filter="PURCHASED" onclick="setOrderListFilter('PURCHASED')" class="order-filter-pill"><span>Acheté</span><span data-order-count>0</span></button><button type="button" data-order-filter="ALL" onclick="setOrderListFilter('ALL')" class="order-filter-pill"><span>Tous</span><span data-order-count>0</span></button>
+            <div class="shopping-tabs" id="orderFilterPills">
+              <button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill"><span>À commander</span><span data-order-count>0</span></button>
+              <button type="button" data-order-filter="ON_HOLD" onclick="setOrderListFilter('ON_HOLD')" class="order-filter-pill"><span>Plus tard</span><span data-order-count>0</span></button>
+              <button type="button" data-order-filter="PURCHASED" onclick="setOrderListFilter('PURCHASED')" class="order-filter-pill"><span>Acheté</span><span data-order-count>0</span></button>
+              <button type="button" data-order-filter="ALL" onclick="setOrderListFilter('ALL')" class="order-filter-pill"><span>Tous</span><span data-order-count>0</span></button>
             </div>
           </div>
           <div id="orderQueueList" class="space-y-2.5"></div>
@@ -1378,6 +1405,17 @@
                 <button type="button" id="detailClearRatingBtn" onclick="updateDetailBookRating(0)" title="Effacer la note" class="hidden ml-1 text-[10px] font-semibold text-ink/50 dark:text-paper/50 hover:text-terracotta underline cursor-pointer" aria-label="Effacer la note">×</button>
               </div></div></div>
             </div>
+      <div id="detailAddToLibraryBar" class="hidden flex flex-wrap items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-cream/80 dark:bg-white/5 border border-ink/10 dark:border-white/10">
+        <span class="text-xs font-semibold text-ink/75 dark:text-paper/75">Ajouter à Mes livres :</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="addAuthorWorkToLibrary('À lire')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ink text-paper dark:bg-paper dark:text-ink hover:opacity-90 transition cursor-pointer">
+            + À lire
+          </button>
+          <button type="button" onclick="addAuthorWorkToLibrary('Lu')" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sage/15 text-sage dark:bg-sage/25 dark:text-emerald-200 border border-sage/30 hover:bg-sage/25 transition cursor-pointer">
+            ✓ Lu
+          </button>
+        </div>
+      </div>
       <div class="detail-sections space-y-4 text-sm">
         <div id="detailTasteFitSection" class="hidden bg-indigo-50/75 dark:bg-indigo-950/35 border border-indigo-200/80 dark:border-indigo-700/60 rounded-xl p-4 shadow-sm space-y-1.5">
           <div class="flex items-center justify-between gap-2">
@@ -3676,7 +3714,12 @@
       let res = books.filter(b => {
         const bOrigin = normalizeOrigin(b.origin, b.author, b.title);
         const bCentury = getBookCenturyCode(b.year);
-        const matchQ = !q || unifiedMatchScore(q,catalogSearchText(b))>0;
+        const searchTargetText = unifiedSearchMode === 'AUTHOR'
+          ? coverText(b.author)
+          : unifiedSearchMode === 'BOOK'
+            ? coverText([b.title, b.category].filter(Boolean).join(' '))
+            : catalogSearchText(b);
+        const matchQ = !q || unifiedMatchScore(q, searchTargetText) > 0;
         const matchG = genre === 'ALL' || b.genre === genre;
         const matchC = centuryVal === 'ALL' || bCentury === centuryVal;
         const matchO = originVal === 'ALL' || bOrigin === originVal;
@@ -4957,6 +5000,8 @@ Retourne UNIQUEMENT un JSON valide :
       currentDetailBookId = isObj ? null : id;
       currentExternalSearchWork = (isObj || showTasteFit) ? { ...b } : null;
       const readingControls=document.querySelector('.detail-reading-controls');if(readingControls)readingControls.hidden=!currentDetailBookId;
+      const addBarEl=document.getElementById('detailAddToLibraryBar');
+      if(addBarEl){const alreadyInCatalog=Boolean(currentDetailBookId)||books.some(row=>normalizeBookLookupKey(row.title,row.author)===normalizeBookLookupKey(bookItem.title,bookItem.author));addBarEl.classList.toggle('hidden',alreadyInCatalog);}
       const bookItem = { ...b, title: decodeHtmlEntities(b.title), author: decodeHtmlEntities(b.author) };
       document.getElementById('detailTitle').textContent = bookItem.title;
       const toolbarTitleEl = document.getElementById('detailToolbarTitle');
@@ -5120,6 +5165,76 @@ Retourne UNIQUEMENT un JSON valide :
       document.getElementById('bookDetailModal').classList.add('hidden');
       document.getElementById('bookDetailModal').classList.remove('flex');
       currentDetailBookId = null;
+      const addBarEl = document.getElementById('detailAddToLibraryBar');
+      if (addBarEl) addBarEl.classList.add('hidden');
+    }
+
+    async function addAuthorWorkToLibrary(targetStatus = 'À lire') {
+      const status = targetStatus === 'Lu' ? 'Lu' : 'À lire';
+      const work = currentExternalSearchWork;
+      if (!work || !work.title) return;
+
+      const cleanTitle = String(work.title).trim();
+      const cleanAuthor = String(work.author || 'Auteur inconnu').trim();
+      const existing = books.find(row => normalizeBookLookupKey(row.title, row.author) === normalizeBookLookupKey(cleanTitle, cleanAuthor));
+
+      if (existing) {
+        existing.status = status;
+        existing.updatedAt = Date.now();
+        saveLocalBooks();
+        await upsertBookCloud(existing);
+        currentDetailBookId = existing.id;
+        currentExternalSearchWork = null;
+        const addBarEl = document.getElementById('detailAddToLibraryBar');
+        if (addBarEl) addBarEl.classList.add('hidden');
+        const readingControls = document.querySelector('.detail-reading-controls');
+        if (readingControls) readingControls.hidden = false;
+        syncDetailStatusAndRatingUI(existing);
+        showToast(`« ${cleanTitle} » passé en « ${status} » dans Mes livres.`, 'success');
+        return;
+      }
+
+      const newBook = {
+        id: 'author_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: cleanTitle,
+        author: cleanAuthor,
+        genre: normalizeGenre(work.genre || '', work.category || '', cleanTitle),
+        status,
+        rating: 0,
+        notes: '',
+        year: work.year || '',
+        originalPublicationYear: work.year || '',
+        editionYear: '',
+        editionDate: '',
+        isbn: '',
+        pages: work.pages || '',
+        category: work.category || '',
+        origin: normalizeOrigin(work.origin || '', cleanAuthor, cleanTitle),
+        coverUrl: work.coverUrl || '',
+        description: work.description || '',
+        historicalContext: work.historicalContext || '',
+        critics: work.critics || '',
+        aiEnriched: Boolean(work.description || work.historicalContext || work.critics),
+        metadataVersion: 3,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+
+      books = [newBook, ...books];
+      if (!saveLocalBooks()) {
+        books = books.filter(row => row.id !== newBook.id);
+        showToast('Impossible d’ajouter le livre à Mes livres.', 'error');
+        return;
+      }
+      await upsertBookCloud(newBook);
+      currentDetailBookId = newBook.id;
+      currentExternalSearchWork = null;
+      const addBarEl = document.getElementById('detailAddToLibraryBar');
+      if (addBarEl) addBarEl.classList.add('hidden');
+      const readingControls = document.querySelector('.detail-reading-controls');
+      if (readingControls) readingControls.hidden = false;
+      syncDetailStatusAndRatingUI(newBook);
+      showToast(`« ${cleanTitle} » ajouté à Mes livres (${status}).`, 'success');
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -8582,7 +8697,7 @@ Retourne UNIQUEMENT un JSON valide :
                     Ouvrir fiche Auteur
                   </button>
                   <button type="button" onclick="exploreAuthorInRecommendations('${escapeHtml(a.name.replace(/'/g, "&#39;"))}')" class="bg-cream dark:bg-white/10 hover:bg-ink/10 text-ink dark:text-paper text-xs font-semibold py-2 px-3 rounded-xl transition">
-                    Idées similaires
+                    Oeuvres suggérées
                   </button>
                 </div>
               </article>
@@ -8868,9 +8983,60 @@ Retourne UNIQUEMENT un JSON valide :
       const remaining=books.filter(b=>!isBookEnriched(b)).length;const hover=document.getElementById('batchEnrichHoverLabel');if(hover)hover.textContent='Enrichir 5 fiches ('+remaining+' restantes)';
     }
     function toggleMobileCatalogSearch(forceState=null){mobileCatalogSearchCollapsed=typeof forceState==='boolean'?forceState:!mobileCatalogSearchCollapsed;document.getElementById('catalogSearchCollapsibleBody').hidden=mobileCatalogSearchCollapsed;document.getElementById('mobileCatalogSearchToggle').setAttribute('aria-expanded',String(!mobileCatalogSearchCollapsed));updateMobileCatalogSearchSummary();}
+    let tabHistoryStack = [];
+    let isNavigatingBack = false;
+
+    function goBack() {
+      if (typeof currentDetailBookId !== 'undefined' && currentDetailBookId) {
+        const detailModal = document.getElementById('bookDetailModal');
+        if (detailModal && !detailModal.classList.contains('hidden')) {
+          closeDetailModal();
+          return;
+        }
+      }
+      const bookModal = document.getElementById('bookModal');
+      if (bookModal && !bookModal.classList.contains('hidden')) {
+        closeBookModal();
+        return;
+      }
+      const accountModal = document.getElementById('accountModal');
+      if (accountModal && !accountModal.classList.contains('hidden')) {
+        closeAccountModal();
+        return;
+      }
+      while (tabHistoryStack.length > 0) {
+        const prev = tabHistoryStack.pop();
+        if (prev && prev !== activeAppTab) {
+          isNavigatingBack = true;
+          try {
+            switchTab(prev);
+          } finally {
+            isNavigatingBack = false;
+          }
+          return;
+        }
+      }
+      if (activeAppTab !== 'catalog') {
+        isNavigatingBack = true;
+        try {
+          switchTab('catalog');
+        } finally {
+          isNavigatingBack = false;
+        }
+      }
+    }
+
     function switchTab(tab,persist=true){
+      const previousTab = activeAppTab;
       if (['catalog', 'reco', 'search'].includes(tab)) activeDetailSourceTab = tab;
-      if(!['catalog','reco','authors','stats','order','search'].includes(tab))tab='catalog';activeAppTab=tab;
+      if(!['catalog','reco','authors','stats','order','search'].includes(tab))tab='catalog';
+      if(!isNavigatingBack && previousTab && previousTab !== tab){
+        if(tabHistoryStack[tabHistoryStack.length - 1] !== previousTab){
+          tabHistoryStack.push(previousTab);
+          if(tabHistoryStack.length > 30)tabHistoryStack.shift();
+        }
+      }
+      activeAppTab=tab;
       for(const key of ['catalog','reco','authors','stats','order','search']){document.getElementById('view-'+key).classList.toggle('hidden',key!==tab);for(const prefix of ['tab-','mob-']){const btn=document.getElementById(prefix+key);if(!btn)continue;btn.className=(prefix==='tab-'?'tab-btn app-tab':'mob-btn app-nav-item')+(key===tab?' is-active':'');if(key===tab)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');}}
       if(dirtyViews[tab]){if(tab==='catalog')renderBooks();else if(tab==='reco')generateRecommendations();else if(tab==='authors')renderAuthorsAtlas();else if(tab==='stats')renderStats();else if(tab==='order')renderOrderView();}
       if(persist)saveUiState({tab,scrollY:0});
@@ -9072,7 +9238,14 @@ Retourne UNIQUEMENT un JSON valide :
       const key=unifiedQueryKey(query);if(key!==unifiedQueryKey(document.getElementById('openWorldSearchInput').value))return;
       const result=mergeUnifiedResults(query,parts,options.extra||[]),pending=Boolean(options.pending);
       const input=document.getElementById('openWorldSearchInput');
-      if(unifiedDropdownWanted&&document.activeElement===input){const list=[...result.works.filter(w=>w.inCatalog),...result.works.filter(w=>!w.inCatalog),...result.authors];renderOpenWorldDropdownList(list,query,pending);}
+      if(unifiedDropdownWanted&&document.activeElement===input){const filteredWorks = unifiedSearchMode === 'AUTHOR'
+          ? []
+          : result.works.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
+        const filteredAuthors = unifiedSearchMode === 'BOOK' ? [] : result.authors;
+        const list = unifiedSearchMode === 'AUTHOR'
+          ? [...filteredAuthors, ...result.works.filter(w => unifiedMatchScore(query, w.author) > 0)]
+          : [...filteredWorks.filter(w => w.inCatalog), ...filteredWorks.filter(w => !w.inCatalog), ...filteredAuthors];
+        renderOpenWorldDropdownList(list, query, pending);}
       if(activeAppTab==='search'&&unifiedSearchPageKey===key){
         openWorldWorkResults=result.works;openWorldAuthorResults=result.authors;renderOpenWorldSearchResults();
         if(pending&&!result.works.length)document.getElementById('openWorldWorksPanel').innerHTML='<div class="unified-search-waiting" role="status">Recherche de livres en ligne…</div>';
@@ -9152,6 +9325,33 @@ Retourne UNIQUEMENT un JSON valide :
     function syncUnifiedSearchUI(){
       const input=document.getElementById('openWorldSearchInput');input.placeholder='Rechercher un livre ou un auteur…';input.setAttribute('aria-label','Rechercher dans votre bibliothèque et en ligne');input.setAttribute('aria-controls','openWorldDropdown');input.setAttribute('aria-expanded','false');
       document.getElementById('openWorldSearchBtn').setAttribute('aria-label','Afficher tous les résultats');
+    }
+    let unifiedSearchMode = 'BOOK';
+    function syncUnifiedSearchModeUI() {
+      const input = document.getElementById('openWorldSearchInput');
+      document.querySelectorAll('.search-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === unifiedSearchMode;
+        btn.setAttribute('aria-pressed', String(active));
+      });
+      if (input) {
+        input.placeholder = unifiedSearchMode === 'AUTHOR'
+          ? 'Rechercher un auteur…'
+          : 'Rechercher un livre…';
+      }
+    }
+    function setUnifiedSearchMode(mode) {
+      if (!['BOOK', 'AUTHOR'].includes(mode)) mode = 'BOOK';
+      unifiedSearchMode = mode;
+      syncUnifiedSearchModeUI();
+      if (mode === 'AUTHOR' && activeAppTab === 'search') switchOpenWorldSubtab('authors');
+      else if (mode === 'BOOK' && activeAppTab === 'search') switchOpenWorldSubtab('works');
+      const input = document.getElementById('openWorldSearchInput');
+      if (input && input.value.trim()) {
+        handleUnifiedSearchInput(input.value);
+        if (activeAppTab === 'search') runOpenWorldSearch();
+      } else {
+        queueCatalogRender();
+      }
     }
     function handleUnifiedSearchInput(value){
       syncSearchClearControl();const query=String(value||'').trim(),key=unifiedQueryKey(query);clearTimeout(unifiedSearchDebounce);
@@ -11073,7 +11273,7 @@ Retourne UNIQUEMENT un JSON valide :
   "Déjà au catalogue": "In your catalogue",
   "Fiche catalogue": "Catalogue details",
   "Ouvrir fiche Auteur": "Open author profile",
-  "Idées similaires": "Similar ideas",
+  "Oeuvres suggérées": "Suggested works",
   "Réessayer": "Retry",
   "Réinitialiser": "Reset",
   "Recherche de livres en ligne…": "Searching for books online…",
@@ -11727,7 +11927,7 @@ Retourne UNIQUEMENT un JSON valide :
       setRecoLoading(true,'Recherche de recommandations IA…');document.getElementById('recoSearchCancel').hidden=false;elapsed.hidden=false;elapsed.textContent='0 s';recommendationOutcome('');
       const ticker=setInterval(()=>{elapsed.textContent=Math.floor((Date.now()-job.startedAt)/1000)+' s';},1000);
       try{
-        const response=await recommendationAbortable(callGeminiAPI(prompt,null,{signal:controller.signal,maxModels:2,maxAttempts:1,maxOutputTokens:Math.min(6500,Math.max(1200,count*300)),preferredModels:['gemini-2.5-flash-lite','gemini-2.5-flash'],disableThinking:true}),controller.signal);
+        const response=await recommendationAbortable(callGeminiAPI(prompt,null,{signal:controller.signal,maxModels:2,maxAttempts:1,maxOutputTokens:Math.min(6500,Math.max(1200,count*300)),preferredModels:['gemini-2.5-flash','gemini-2.5-flash-lite'],disableThinking:true}),controller.signal);
         if(controller.signal.aborted||recommendationSearchJob!==job)return;const rows=Array.isArray(response?.recommendations)?response.recommendations:[],items=normalizedFastRecommendations(rows,count,extraExcludedKeys);
         if(items.length){recommendationResultCache.set(cacheKey,{at:Date.now(),rows});while(recommendationResultCache.size>12)recommendationResultCache.delete(recommendationResultCache.keys().next().value);showFastRecommendations(items,generation);recommendationOutcome(items.length<count?'La recherche IA a trouvé moins de nouveaux livres que demandé.':'');}
         else fallback('Aucune nouvelle suggestion IA. Une sélection locale est affichée.');
@@ -11769,7 +11969,7 @@ Retourne UNIQUEMENT un JSON valide :
         const direct=new AbortController(),abort=()=>direct.abort();signal.addEventListener('abort',abort,{once:true});
         const remaining=PHOTO_SCAN_TIMEOUT_MS-(Date.now()-job.startedAt),budget=Math.min(workerUrl?18000:30000,Math.max(1000,remaining-(workerUrl?10000:2000))),timer=setTimeout(()=>direct.abort(),budget);
         try{
-          const result=await recommendationAbortable(callGeminiAPI(PHOTO_SCAN_PROMPT,image,{signal:direct.signal,maxModels:workerUrl?1:2,maxAttempts:1,maxOutputTokens:1400,preferredModels:['gemini-2.5-flash-lite','gemini-2.5-flash'],disableThinking:true}),direct.signal);
+          const result=await recommendationAbortable(callGeminiAPI(PHOTO_SCAN_PROMPT,image,{signal:direct.signal,maxModels:workerUrl?1:2,maxAttempts:1,maxOutputTokens:1400,preferredModels:['gemini-2.5-flash','gemini-2.5-flash-lite'],disableThinking:true}),direct.signal);
           if(signal.aborted)throw new DOMException('Cancelled','AbortError');
           if(result&&(Array.isArray(result.books)||typeof result.title==='string')){cachePhotoRecognition(key,result);return result;}
           directError=new Error('Réponse vide du service de reconnaissance.');
