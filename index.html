@@ -11865,7 +11865,7 @@ Retourne UNIQUEMENT un JSON valide :
     function cachedFrenchPaperback(book){const entry=readPaperbackCache()[coverBookKey(book)];if(!entry||Date.now()-entry.at>(entry.edition?30*86400000:15*60000))return undefined;return entry.edition;}
     function saveFrenchPaperback(book,edition){try{const cache=readPaperbackCache();cache[coverBookKey(book)]={at:Date.now(),edition};localStorage.setItem(PAPERBACK_CACHE_KEY,JSON.stringify(Object.fromEntries(Object.entries(cache).sort((a,b)=>b[1].at-a[1].at).slice(0,250))));}catch{}}
     function amazonEditionURL(book){const isbn=paperbackISBN(book.frenchPaperback?.isbn);return 'https://www.amazon.fr/s?i=stripbooks&k='+encodeURIComponent(isbn||[book.title,book.author,'poche français'].filter(Boolean).join(' '));}
-    function ''{
+    function paperbackEditionMarkup(book){ return ''; //
       if(book.inCatalog||books.some(b=>coverBookKey(b)===coverBookKey(book)))return '';
       const edition=book.frenchPaperback||cachedFrenchPaperback(book),isbn=paperbackISBN(edition?.isbn);if(edition&&!book.frenchPaperback)book.frenchPaperback=edition;
       return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(isbn?'<span class="paperback-label">Poche français · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span><span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'<a class="paperback-amazon" href="'+escapeHtml(amazonEditionURL(book))+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">'+(isbn?'Cet ISBN sur Amazon.fr ↗':'Rechercher sur Amazon.fr ↗')+'</a></div>';
