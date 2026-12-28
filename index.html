@@ -4661,7 +4661,7 @@
               break;
             }
             const detail=typeof data?.error==='string'&&data.error.trim()?data.error.trim():('Erreur du service IA (HTTP '+resp.status+').');
-            if((resp.status===404||resp.status===400||/model|not found|unsupported/i.test(detail))&&i+1<modelsToTry.length){
+            if((resp.status===404||resp.status===400||resp.status===500||/model|not found|unsupported/i.test(detail))&&i+1<modelsToTry.length){
               continue;
             }
             const err=new Error(detail);
