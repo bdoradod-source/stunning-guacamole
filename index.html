@@ -9334,7 +9334,7 @@ Retourne UNIQUEMENT un JSON valide :
           const reg = await navigator.serviceWorker.register('./sw.js');
           if (!reg) throw new Error('Enregistrement du Service Worker indisponible.');
         } catch (e) {
-          console.warn('Service Worker indisponible :', e);
+          // Optional service worker absent on static host; no console error needed
         }
       })();
     }
@@ -10062,10 +10062,33 @@ Retourne UNIQUEMENT un JSON valide :
     function enqueueAllCatalogBooksForAI(){return enqueueMissingBookFields();}
     function enrichBatchBooks(count=5){return enqueueMissingBookFields(count);}
     function finalizeHistoricalContexts(){return enqueueMissingBookFields(Infinity,['historicalContext']);}
-    function enrichCurrentDetailBookAI(){
-      const book=books.find(b=>b.id===currentDetailBookId);if(!book)return;
-      if(!missingBookEnrichmentFields(book).length){renderSavedHistoricalContext(book);return;}
-      if(enqueueAiTask({kind:'book',bookId:book.id,fields:BOOK_ENRICHMENT_FIELDS}))renderSavedHistoricalContext(book);
+    async function enrichCurrentDetailBookAI(){
+      const book=books.find(b=>b.id===currentDetailBookId);
+      if(book){
+        if(!missingBookEnrichmentFields(book).length){renderSavedHistoricalContext(book);return;}
+        if(enqueueAiTask({kind:'book',bookId:book.id,fields:BOOK_ENRICHMENT_FIELDS}))renderSavedHistoricalContext(book);
+        return;
+      }
+      if(currentExternalSearchWork){
+        const btn=document.getElementById('detailEnrichAIBtn');
+        if(btn)btn.disabled=true;
+        try{
+          const info=await enrichWithAIAndSources(currentExternalSearchWork.title,currentExternalSearchWork.author||'',{fields:BOOK_ENRICHMENT_FIELDS});
+          if(!info||document.getElementById('bookDetailModal').classList.contains('hidden'))return;
+          const desc=document.getElementById('detailDescription');
+          if(desc&&info.description){desc.textContent=info.description;document.getElementById('detailDescSection')?.classList.remove('hidden');}
+          const hist=document.getElementById('detailHistoricalContext');
+          if(hist&&info.historicalContext){hist.textContent=info.historicalContext;document.getElementById('detailHistoricalContextSection')?.classList.remove('hidden');}
+          const crit=document.getElementById('detailCritics');
+          if(crit&&info.critics){crit.textContent=info.critics;document.getElementById('detailCriticsSection')?.classList.remove('hidden');}
+          currentExternalSearchWork={...currentExternalSearchWork,description:info.description||currentExternalSearchWork.description,historicalContext:info.historicalContext||currentExternalSearchWork.historicalContext,critics:info.critics||currentExternalSearchWork.critics};
+          showToast('Fiche complétée.','success');
+        }catch(err){
+          showToast(err?.message||'Impossible de compléter la fiche pour le moment.','error');
+        }finally{
+          if(btn)btn.disabled=false;
+        }
+      }
     }
     async function importHistoricalContexts(event){
       const file=event.target.files?.[0];if(!file)return;
