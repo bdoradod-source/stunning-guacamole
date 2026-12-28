@@ -8944,7 +8944,7 @@ Retourne UNIQUEMENT un JSON valide :
                     <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cream dark:bg-white/10 text-ink/80 dark:text-paper/80 truncate">${safeGenre}</span>
                     <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${w.inCatalog ? 'bg-sage/15 text-sage dark:text-emerald-200' : 'bg-ochre/20 text-ochre dark:text-amber-200'}">${w.inCatalog ? `✓ Catalogue (${escapeHtml(w.catalogStatus || 'Lu')})` : '✦ Hors catalogue'}</span>
                   </div>
-                  ${!w.inCatalog?externalPaperbackCoverMarkup(w):''}<h3 data-no-translate class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug">${safeTitle}</h3>${!w.inCatalog?paperbackEditionMarkup(w):''}
+                  ${externalPaperbackCoverMarkup(w)}<h3 data-no-translate class="font-serif text-xl font-bold text-ink dark:text-paper leading-snug">${safeTitle}</h3>${!w.inCatalog?paperbackEditionMarkup(w):''}
                   <button type="button" onclick="event.stopPropagation(); jumpToAuthorTabFromSearch('${escapeHtml(w.author.replace(/'/g, "&#39;"))}')" class="text-xs font-semibold text-terracotta hover:underline text-left">
                     ${safeAuthor} →
                   </button>
@@ -9559,15 +9559,46 @@ Retourne UNIQUEMENT un JSON valide :
       for(const book of books)if(unifiedAuthorKey(book.author)!=='collectif')addAuthor(book.author,AUTHOR_ATLAS_KNOWLEDGE[book.author]);for(const [name,known]of Object.entries(AUTHOR_ATLAS_KNOWLEDGE||{}))addAuthor(name,known);
       works.sort((a,b)=>b.matchScore-a.matchScore);authors.sort((a,b)=>b.matchScore-a.matchScore);return [...works.slice(0,24),...authors.slice(0,8)];
     }
+    function canonicalWorkDedupKey(work) {
+      const rawTitle = String(work?.title || '');
+      const mainTitle = rawTitle
+        .split(/[:(–—|]/)[0]
+        .replace(/\s*\(mil neuf cent quatre-vingt-quatre\)/i, '')
+        .trim();
+      const normTitle = coverText(mainTitle || rawTitle)
+        .replace(/\b(le|la|les|l|un|une|des|du|de|the|a|an)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      let author = unifiedAuthorKey(work?.author || '');
+      if (author === 'emile ajar') author = 'romain gary';
+      const normAuthor = coverText(author);
+      return (normTitle || coverText(rawTitle)) + '||' + normAuthor;
+    }
+
+    function isStrictlyNonFrenchWork(work) {
+      const lang = String(work?.language || '').toLowerCase().trim();
+      if (!lang) return false;
+      return !['fr', 'fra', 'fre'].includes(lang);
+    }
+
     function mergeUnifiedResults(query,parts={},extra=[]){
-      const workMap=new Map(),authorMap=new Map();const ownedMap=new Map(books.map(book=>[unifiedWorkKey(book),book]));
+      const workMap=new Map(),authorMap=new Map();const ownedMap=new Map(books.map(book=>[canonicalWorkDedupKey(book),book]));
       const registerWork=raw=>{
         if(!raw||typeof raw.title!=='string'||!raw.title.trim())return;
         const author=String(raw.author||'Auteur inconnu').trim(),title=raw.title.trim();
-        const key=unifiedWorkKey({title,author});const owned=ownedMap.get(key);const previous=workMap.get(key);
-        const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(raw.editionYear||owned?.editionYear||''),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':'')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
-        if(!previous||(!previous.inCatalog&&unifiedIsFrench(work)&&!unifiedIsFrench(previous)))workMap.set(key,work);else if(!previous.language||!work.language||previous.language===work.language){for(const field of ['description','year','pages','coverUrl','editionYear','language'])if(!previous[field]&&work[field])previous[field]=work[field];}
+        const key=canonicalWorkDedupKey({title,author});
+        const owned=ownedMap.get(key) || books.find(b=>unifiedWorkKey(b)===unifiedWorkKey({title,author}));
+        const rawLang=String(raw.language||'').toLowerCase().trim();
+        const isNonFr=Boolean(rawLang && !['fr','fra','fre'].includes(rawLang) && !owned);
+        if(isNonFr)return;
+        const previous=workMap.get(key);
+        const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(editionYearOr(owned,raw)),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':'')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
+        if(!previous){workMap.set(key,work);return;}
+        if(!previous.inCatalog&&work.inCatalog){workMap.set(key,{...work,description:work.description||previous.description||'',coverUrl:work.coverUrl||previous.coverUrl||''});return;}
+        if(!previous.inCatalog&&unifiedIsFrench(work)&&!unifiedIsFrench(previous)){workMap.set(key,{...work,description:work.description||previous.description||'',coverUrl:work.coverUrl||previous.coverUrl||''});return;}
+        for(const field of ['description','year','pages','coverUrl','editionYear','language','category'])if(!previous[field]&&work[field])previous[field]=work[field];
       };
+      function editionYearOr(owned,raw){return raw?.editionYear||owned?.editionYear||'';}
       const registerAuthor=raw=>{
         const name=String(raw?.name||'').trim();if(!name)return;const key=unifiedAuthorKey(name);if(authorMap.has(key))return;
         const owned=unifiedOwnedByAuthor(name),known=AUTHOR_ATLAS_KNOWLEDGE[name]||Object.entries(AUTHOR_ATLAS_KNOWLEDGE).find(([n])=>unifiedAuthorKey(n)===key)?.[1]||{};
@@ -11319,14 +11350,14 @@ Retourne UNIQUEMENT un JSON valide :
       const av=volume(a),ev=volume(e);if(av!==ev)return false;return a.startsWith(e+' ')&&/^(suivi de|edition|texte integral)\b/.test(a.slice(e.length+1));
     }
     function frenchPaperbackCandidate(volume,book){
-      const languages=(volume.languages||[]).map(l=>typeof l==='string'?l.replace('/languages/',''):String(l.key||'').replace('/languages/',''));if(!['fr','fre','fra'].includes(volume.language)&&!languages.some(l=>['fr','fre','fra'].includes(l)))return null;
+      const languages=(volume.languages||[]).map(l=>typeof l==='string'?l.replace('/languages/',''):String(l.key||'').replace('/languages/',''));const hasLangTag=Boolean(volume.language)||languages.length>0;const isFr=!hasLangTag||['fr','fre','fra'].includes(volume.language)||languages.some(l=>['fr','fre','fra'].includes(l));if(!isFr)return null;
       const editionTitle=String(volume.title||'');const localized=localizeWorkTitleToFrench(book.title,book.author);if(!paperbackTitlesMatch(editionTitle,book.title)&&!(localized!==book.title&&paperbackTitlesMatch(editionTitle,localized)))return null;
-      const author=coverText(book.author).replace(/\s+emile ajar$/,''),authors=coverText((volume.authors||[]).map(v=>typeof v==='string'?v:v.name||'').join(' '));const tokens=author.split(' ').filter(t=>t.length>2);if(!tokens.length||!tokens.every(t=>authors.includes(t)))return null;
+      const author=coverText(book.author).replace(/\s+emile ajar$/,''),authors=coverText((volume.authors||[]).map(v=>typeof v==='string'?v:v.name||'').join(' '));const tokens=author.split(' ').filter(t=>t.length>2);if(authors&&tokens.length&&!tokens.every(t=>authors.includes(t)))return null;
       const publisher=String(volume.publisher||(volume.publishers||[]).join(', ')),format=coverText([volume.physical_format,volume.format,volume.binding].filter(Boolean).join(' '));
-      const blob=coverText([editionTitle,volume.subtitle,format,(volume.categories||[]).join(' ')].join(' '));if(/\b(ebook|e book|epub|kindle|audiobook|audio|relie|hardcover|hardback|manga|abrege|analyse|resume)\b/.test(blob))return null;
-      const collection=paperbackCollection([publisher,volume.subtitle,(volume.series||[]).join(' '),(volume.categories||[]).join(' ')].join(' '));if(!collection&&!/\b(poche|mass market)\b/.test(format))return null;
-      const identifiers=[...(volume.industryIdentifiers||[]).map(i=>i.identifier),...(volume.isbn_13||[]),...(volume.isbn_10||[]),volume.isbn].filter(Boolean);const isbn=identifiers.map(paperbackISBN).find(Boolean);if(!isbn)return null;
-      const images=volume.imageLinks||{},coverUrl=paperbackHttpURL(volume.coverUrl||images.thumbnail||images.smallThumbnail)||amazonISBNImageURLs(isbn)[0]||'';if(!coverUrl)return null;
+      const blob=coverText([editionTitle,volume.subtitle,format,(volume.categories||[]).join(' ')].join(' '));if(/\b(ebook|e book|epub|kindle|audiobook|audio|manga|abrege|analyse|resume)\b/.test(blob))return null;
+      const collection=paperbackCollection([publisher,volume.subtitle,(volume.series||[]).join(' '),(volume.categories||[]).join(' ')].join(' '));
+      const identifiers=[...(volume.industryIdentifiers||[]).map(i=>i.identifier),...(volume.isbn_13||[]),...(volume.isbn_10||[]),volume.isbn].filter(Boolean);const isbn=identifiers.map(paperbackISBN).find(Boolean)||'';
+      const images=volume.imageLinks||{},coverUrl=paperbackHttpURL(volume.coverUrl||images.large||images.medium||images.thumbnail||images.smallThumbnail)||(isbn?amazonISBNImageURLs(isbn)[0]||'':'');if(!coverUrl)return null;
       const date=String(volume.publishedDate||volume.publish_date||''),year=date.match(/\b(?:19|20)\d{2}\b/)?.[0]||'';if(year&&Number(year)>new Date().getFullYear())return null;
       return {version:1,title:editionTitle,author:book.author,language:'fr',format:'Poche',collection:collection||'Poche',publisher,isbn,coverUrl,editionDate:date,editionYear:year,sourceUrl:paperbackHttpURL(volume.infoLink||volume.sourceUrl||''),pages:String(volume.pageCount||volume.number_of_pages||''),score:100+(collection==='Folio'?10:collection==='Le Livre de Poche'?9:0)+Math.max(0,Math.min(25,Number(year)-2000))};
     }
@@ -11340,21 +11371,27 @@ Retourne UNIQUEMENT un JSON valide :
       return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(edition?.collection?'<span class="paperback-label">Poche français · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span>':'')+(isbn?'<span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'</div>';
     }
     async function lookupFrenchPaperback(book,{force=false}={}){
-      if(!force){const cached=cachedFrenchPaperback(book);if(cached!==undefined){if(!cached)return null;const preferred=await preferAmazonISBNImage(cached);saveFrenchPaperback(book,preferred);return preferred;}}
+      if(!force){const cached=cachedFrenchPaperback(book);if(cached!==undefined){if(cached){const preferred=await preferAmazonISBNImage(cached);saveFrenchPaperback(book,preferred);return preferred;}}}
       const candidates=[];const add=volume=>{const candidate=frenchPaperbackCandidate(volume,book);if(candidate)candidates.push(candidate);};
       const known=VERIFIED_EDITION_COVERS.find(row=>paperbackTitlesMatch(row.title,book.title)&&coverText(row.author)===coverText(book.author));if(known)add({...known,language:'fr',authors:[known.author],publishedDate:known.editionDate});if(book.paperbackHint)add(book.paperbackHint);
-      const choose=async()=>{candidates.sort((a,b)=>b.score-a.score||b.editionYear.localeCompare(a.editionYear));for(const candidate of candidates.splice(0,6)){const preferred=await preferAmazonISBNImage(candidate,{force});if(preferred.coverUrl&&!failedRecommendationImages.has(preferred.coverUrl)&&(preferred.coverProvider==='Amazon'||await verifyImageUrlLoads(preferred.coverUrl)))return preferred;}return null;};
+      const choose=async()=>{candidates.sort((a,b)=>b.score-a.score||b.editionYear.localeCompare(a.editionYear));for(const candidate of candidates.splice(0,8)){const preferred=await preferAmazonISBNImage(candidate,{force});if(preferred.coverUrl&&!failedRecommendationImages.has(preferred.coverUrl)&&(preferred.coverProvider==='Amazon'||await verifyImageUrlLoads(preferred.coverUrl)))return preferred;}return null;};
       let selected=await choose();if(selected){saveFrenchPaperback(book,selected);return selected;}
       const title=localizeWorkTitleToFrench(book.title,book.author)||book.title;
-      const data=await coverFetchJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+JSON.stringify(title)+' inauthor:'+JSON.stringify(book.author)+' poche')+'&langRestrict=fr&printType=books&maxResults=16');for(const item of data?.items||[])if(item.volumeInfo)add(item.volumeInfo);
+      const data=await coverFetchJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+JSON.stringify(title)+' inauthor:'+JSON.stringify(book.author))+'&printType=books&maxResults=16');for(const item of data?.items||[])if(item.volumeInfo)add(item.volumeInfo);
       selected=await choose();if(selected){saveFrenchPaperback(book,selected);return selected;}
-      const works=await coverFetchJson('https://openlibrary.org/search.json?title='+encodeURIComponent(title)+'&author='+encodeURIComponent(book.author||'')+'&lang=fr&limit=2&fields=key,title,author_name');
-      for(const work of (works?.docs||[]).slice(0,2)){
+      const works=await coverFetchJson('https://openlibrary.org/search.json?title='+encodeURIComponent(title)+'&author='+encodeURIComponent(book.author||'')+'&limit=4&fields=key,title,author_name,cover_i');
+      for(const work of (works?.docs||[]).slice(0,4)){
         if(!/^\/works\/OL\d+W$/.test(work.key||'')||!paperbackTitlesMatch(work.title,title))continue;
-        const names=(work.author_name||[]).join(' ');if(!unifiedMatchScore(book.author,names,{fuzzy:false}))continue;
-        const editions=await coverFetchJson('https://openlibrary.org'+work.key+'/editions.json?limit=30');for(const edition of editions?.entries||[]){const id=(edition.covers||[]).find(id=>Number.isInteger(id)&&id>0);if(id)add({...edition,authors:[book.author],coverUrl:'https://covers.openlibrary.org/b/id/'+id+'-L.jpg?default=false',sourceUrl:'https://openlibrary.org'+edition.key});}
+        const names=(work.author_name||[]).join(' ');if(book.author&&!unifiedMatchScore(book.author,names,{fuzzy:false})&&!unifiedMatchScore(book.author,names,{fuzzy:true}))continue;
+        const editions=await coverFetchJson('https://openlibrary.org'+work.key+'/editions.json?limit=40');for(const edition of editions?.entries||[]){const id=(edition.covers||[]).find(id=>Number.isInteger(id)&&id>0);if(id)add({...edition,authors:[book.author],coverUrl:'https://covers.openlibrary.org/b/id/'+id+'-L.jpg?default=false',sourceUrl:'https://openlibrary.org'+edition.key});}
+        if(Number.isInteger(work.cover_i)&&work.cover_i>0)add({title:work.title,authors:[book.author],language:'fr',coverUrl:'https://covers.openlibrary.org/b/id/'+work.cover_i+'-L.jpg?default=false',sourceUrl:'https://openlibrary.org'+work.key});
       }
-      selected=await choose();if(selected||!googleBooksCoolingDown())saveFrenchPaperback(book,selected);return selected;
+      selected=await choose();
+      if(!selected){
+        const fbUrl=await fallbackRecommendationCover({title,author:book.author}).catch(()=>'');
+        if(fbUrl)selected={version:1,title,author:book.author,language:'fr',format:'Édition',collection:'Open Library',publisher:'Open Library',isbn:'',coverUrl:fbUrl,editionDate:'',editionYear:'',sourceUrl:'',pages:String(book.pages||''),score:50};
+      }
+      if(selected||!googleBooksCoolingDown())saveFrenchPaperback(book,selected);return selected;
     }
     function applyFrenchPaperback(book,edition){if(!edition)return;book.frenchPaperback={...edition};book.coverUrl=edition.coverUrl;}
     function updatePaperbackNodes(book){
@@ -11365,7 +11402,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function pumpFrenchPaperbackQueue(){while(paperbackActive<2&&paperbackQueue.length){const job=paperbackQueue.shift();paperbackActive++;(async()=>{try{if(!job.force&&books.some(b=>coverBookKey(b)===job.key))return null;const edition=await lookupFrenchPaperback(job.book,{force:job.force});if(edition&&!books.some(b=>coverBookKey(b)===job.key)){applyFrenchPaperback(job.book,edition);updatePaperbackNodes(job.book);}return edition;}catch{return null;}finally{paperbackActive--;paperbackJobs.delete(job.key);pumpFrenchPaperbackQueue();}})().then(job.resolve);}}
     function ensureFrenchPaperback(book,{force=false}={}){if(!book?.title||!book.author||book.inCatalog)return Promise.resolve(null);const key=coverBookKey(book);let job=paperbackJobs.get(key);if(!job){let resolve;const promise=new Promise(r=>resolve=r);job={key,book,force,resolve,promise};paperbackJobs.set(key,job);paperbackQueue.push(job);}pumpFrenchPaperbackQueue();return job.promise.then(edition=>{if(edition&&!books.some(b=>coverBookKey(b)===key)){applyFrenchPaperback(book,edition);updatePaperbackNodes(book);}return edition;});}
-    function observeExternalPaperbackCovers(){if(!paperbackObserver&&'IntersectionObserver'in window)paperbackObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){paperbackObserver.unobserve(entry.target);const book=openWorldWorkResults.find(w=>!w.inCatalog&&coverBookKey(w)===entry.target.dataset.externalCover);if(book)void ensureFrenchPaperback(book);}},{rootMargin:'160px'});for(const node of document.querySelectorAll('[data-external-cover]'))if(paperbackObserver)paperbackObserver.observe(node);}
+    function observeExternalPaperbackCovers(){if(!paperbackObserver&&'IntersectionObserver'in window)paperbackObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){paperbackObserver.unobserve(entry.target);const book=openWorldWorkResults.find(w=>coverBookKey(w)===entry.target.dataset.externalCover);if(book)void ensureFrenchPaperback(book);}},{rootMargin:'160px'});for(const node of document.querySelectorAll('[data-external-cover]'))if(paperbackObserver)paperbackObserver.observe(node);}
     function externalPaperbackCoverMarkup(book){const edition=book.frenchPaperback||cachedFrenchPaperback(book);if(edition)applyFrenchPaperback(book,edition);const url=book.coverUrl;return '<div class="external-paperback-cover" data-external-cover="'+escapeHtml(coverBookKey(book))+'"><span aria-hidden="true">▤</span>'+(url?'<img src="'+escapeHtml(url)+'" width="100" height="150" loading="lazy" decoding="async" alt="Couverture de '+escapeHtml(book.title)+'" onerror="handleExternalBookImageError(this)">':'')+'</div>';}
     function selectedPaperbackBookFields(book){const edition=book.frenchPaperback;if(!edition)return {};return {isbn:edition.isbn,editionTitle:edition.title,editionYear:edition.editionYear,editionDate:edition.editionDate,publisher:edition.publisher,editionCollection:edition.collection,editionFormat:'Poche',editionLanguage:'fr',coverUrl:edition.coverUrl,editionSourceUrl:edition.sourceUrl};}
 
