@@ -4669,15 +4669,6 @@
             err.status=resp.status;
             throw err;
           }
-          let data=null;
-          try{data=await recommendationAbortable(resp.json(),controller.signal);}catch(err){if(controller.signal.aborted)throw err;throw geminiClientError('GEMINI_INVALID_RESPONSE');}
-          if(!resp.ok){
-            const detail=typeof data?.error==='string'&&data.error.trim()?data.error.trim():('Erreur du service IA (HTTP '+resp.status+').');
-            const err=new Error(detail);
-            err.code=resp.status===429?'GEMINI_QUOTA':resp.status>=500?'GEMINI_BUSY':'GEMINI_HTTP_ERROR';
-            err.status=resp.status;
-            throw err;
-          }
           if(!data||typeof data!=='object'||!data.result||typeof data.result!=='object')throw geminiClientError('GEMINI_INVALID_RESPONSE');
           geminiLastFailure=null;geminiBackgroundPauseUntil=0;
           return data.result;
