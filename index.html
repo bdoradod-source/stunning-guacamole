@@ -9411,10 +9411,8 @@ Retourne UNIQUEMENT un JSON valide :
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
       (async () => {
         try {
-          const probe = await fetch('./sw.js', { cache: 'no-store' });
-          if (!probe.ok) return;
-          const reg = await navigator.serviceWorker.register('./sw.js');
-          if (!reg) throw new Error('Enregistrement du Service Worker indisponible.');
+          const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
+          if (!reg) return;
         } catch (e) {
           // Optional service worker absent on static host; no console error needed
         }
