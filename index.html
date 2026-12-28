@@ -9408,16 +9408,7 @@ Retourne UNIQUEMENT un JSON valide :
       }
     });
 
-    if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-      (async () => {
-        try {
-          const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
-          if (!reg) return;
-        } catch (e) {
-          // Optional service worker absent on static host; no console error needed
-        }
-      })();
-    }
+    // No ./sw.js file is hosted on static deployments; avoid triggering a 404 script fetch.
 
     // Local-first rendering: only the active view may perform work or start lookups.
     const dirtyViews = {catalog:true,reco:true,authors:true,stats:true,order:true,search:false};
