@@ -3051,6 +3051,10 @@
     const DEFAULT_FIREBASE_CONFIG = null;
     const GEMINI_KEY_STORAGE = 'ma_bibliotheque_gemini_key';
     const WORKER_KEY = 'ma_bibliotheque_worker_url';
+    const DEFAULT_WORKER_URL = 'https://bibliotheque-enrich.bdoradod.workers.dev';
+    function getEffectiveWorkerUrl() {
+      return normalizeWorkerUrl(localStorage.getItem(WORKER_KEY)) || normalizeWorkerUrl(DEFAULT_WORKER_URL);
+    }
     const THEME_KEY = 'ma_bibliotheque_theme';
     const UI_STATE_KEY = 'ma_bibliotheque_ui_state_v1';
     const AUTHOR_AI_STORAGE_KEY = 'ma_bibliotheque_author_ai_v1';
@@ -4629,7 +4633,40 @@
     function isTransientDemandError(status,message){return [429,500,502,503,504].includes(status)||/overloaded|unavailable|quota|resource_exhausted|high demand|try again|GEMINI_BUSY|GEMINI_TIMEOUT/i.test(String(message||''));}
     function orderedAvailableGeminiModels(models,options={}){pruneGeminiModelFailures();const usable=models.filter(name=>!unsupportedGeminiModels.has(name)&&!geminiModelCooldowns.has(name)),preferred=(options.preferredModels||[]).map(normalizeGeminiModelId).filter(name=>usable.includes(name)),working=cachedGeminiModelName&&usable.includes(cachedGeminiModelName)?[cachedGeminiModelName]:[];return [...new Set([...working,...preferred,...usable])];}
     async function callGeminiAPI(prompt,base64Image=null,options={}){
-      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim();if(!apiKey)return null;ensureGeminiCredentialContext(apiKey);const epoch=geminiClientEpoch;
+      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim();
+      const effectiveWorker=getEffectiveWorkerUrl();
+      if(!apiKey){
+        if(!effectiveWorker)return null;
+        if(options.priority==='background'&&Date.now()<geminiBackgroundPauseUntil)throw geminiLastFailure||geminiClientError('GEMINI_BUSY',503,geminiBackgroundPauseUntil);
+        const controller=new AbortController(),abort=()=>controller.abort();
+        let timedOut=false;
+        if(options.signal?.aborted)throw new DOMException('Cancelled','AbortError');
+        options.signal?.addEventListener('abort',abort,{once:true});
+        const timer=setTimeout(()=>{timedOut=true;controller.abort();},options.requestTimeoutMs||20000);
+        try{
+          const resp=await recommendationAbortable(fetch(effectiveWorker+'/generate',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({prompt,imageBase64:base64Image||'',model:cachedGeminiModelName||'gemini-2.5-flash'}),
+            signal:controller.signal
+          }),controller.signal);
+          let data=null;
+          try{data=await recommendationAbortable(resp.json(),controller.signal);}catch(err){if(controller.signal.aborted)throw err;throw geminiClientError('GEMINI_INVALID_RESPONSE');}
+          if(!resp.ok){
+            const err=geminiClientError(resp.status===429?'GEMINI_QUOTA':resp.status>=500?'GEMINI_BUSY':'GEMINI_HTTP_ERROR',resp.status);
+            err.message=data?.error||err.message;
+            throw err;
+          }
+          if(!data||typeof data!=='object'||!data.result||typeof data.result!=='object')throw geminiClientError('GEMINI_INVALID_RESPONSE');
+          geminiLastFailure=null;geminiBackgroundPauseUntil=0;
+          return data.result;
+        }catch(err){
+          if(options.signal?.aborted||err.name==='AbortError')throw err;
+          if(timedOut)throw geminiClientError('GEMINI_TIMEOUT');
+          throw err;
+        }finally{clearTimeout(timer);options.signal?.removeEventListener('abort',abort);}
+      }
+      ensureGeminiCredentialContext(apiKey);const epoch=geminiClientEpoch;
       if(options.priority==='background'&&Date.now()<geminiBackgroundPauseUntil)throw geminiLastFailure||geminiClientError('GEMINI_BUSY',503,geminiBackgroundPauseUntil);
       const parts=[{text:prompt}];if(base64Image){const match=base64Image.match(/^data:(image\/[a-zA-Z0-9.+_-]+);base64,(.+)$/);if(!match)throw geminiClientError('GEMINI_INVALID_IMAGE');parts.push({inline_data:{mime_type:match[1],data:match[2]}});}
       let models;try{models=await getGeminiCandidateModels(apiKey,{signal:options.signal,forceRefresh:options.refreshModels});}catch(error){if(options.signal?.aborted)throw error;if(epoch!==geminiClientEpoch)throw geminiClientError('GEMINI_KEY_CHANGED');if(options.priority!=='background'&&!['GEMINI_KEY_REJECTED','GEMINI_KEY_CHANGED'].includes(error.code)){models=FALLBACK_GEMINI_MODELS.filter(name=>!unsupportedGeminiModels.has(name));}else{geminiLastFailure=error;geminiBackgroundPauseUntil=Date.now()+30000;throw error;}}
@@ -4665,8 +4702,9 @@
     }
     function geminiFriendlyError(error){switch(error?.code){case 'GEMINI_KEY_REJECTED':return 'Gemini refuse la clé API ou ses autorisations. Vérifiez les paramètres Gemini.';case 'GEMINI_QUOTA':return 'Le quota Gemini est atteint. Vérifiez votre quota dans Google AI Studio.';case 'GEMINI_MODEL_UNAVAILABLE':case 'GEMINI_NO_MODELS':return 'Aucun modèle Gemini compatible n’est accessible pour cette clé. Utilisez « Tester Gemini » dans les paramètres.';case 'GEMINI_BUSY':case 'GEMINI_MODELS_COOLING':return 'Gemini est temporairement saturé. Patientez quelques instants avant de réessayer.';case 'GEMINI_TIMEOUT':return 'Gemini n’a pas répondu à temps. Vous pouvez réessayer.';case 'GEMINI_REQUEST_REJECTED':return 'Gemini a refusé la requête. Utilisez « Tester Gemini » dans les paramètres.';case 'GEMINI_TRUNCATED':return 'La réponse Gemini est incomplète. Essayez avec moins de suggestions.';case 'GEMINI_INVALID_RESPONSE':case 'GEMINI_EMPTY_RESPONSE':return 'Gemini a renvoyé une réponse illisible ou vide. Réessayez.';case 'GEMINI_BLOCKED':return 'Gemini n’a pas pu répondre à cette demande. Reformulez votre recherche.';case 'GEMINI_KEY_CHANGED':return 'La clé Gemini a changé. Relancez votre recherche.';default:return 'Connexion à Gemini impossible. Vérifiez votre connexion et les paramètres Gemini.';}}
     async function testGeminiConnection(){
-      const button=document.getElementById('testGeminiConnectionBtn'),status=document.getElementById('aiSettingsSaveStatus'),key=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim();
-      if(!key||key!==document.getElementById('geminiKeyInput').value.trim()){status.textContent='Enregistrez votre clé Gemini avant de tester la connexion.';status.dataset.state='pending';return;}
+      const button=document.getElementById('testGeminiConnectionBtn'),status=document.getElementById('aiSettingsSaveStatus'),key=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim(),worker=getEffectiveWorkerUrl();
+      if(!key&&!worker){status.textContent='Configurez votre clé Gemini ou le service IA avant de tester.';status.dataset.state='pending';return;}
+      if(key&&key!==document.getElementById('geminiKeyInput').value.trim()){status.textContent='Enregistrez votre clé Gemini avant de tester la connexion.';status.dataset.state='pending';return;}
       button.disabled=true;status.textContent='Test de connexion à Gemini…';status.dataset.state='pending';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
       try{resetGeminiClient();const data=await callGeminiAPI('Réponds uniquement en JSON : {"ok":true}.',null,{signal:controller.signal,maxModels:2,maxAttempts:1,maxOutputTokens:1024,disableThinking:true,priority:'foreground'});if(data?.ok!==true)throw geminiClientError('GEMINI_INVALID_RESPONSE');status.textContent='Gemini répond correctement. La recherche IA est disponible.';status.dataset.state='saved';}
       catch(error){status.textContent=controller.signal.aborted?'Gemini n’a pas répondu à temps. Vous pouvez réessayer.':geminiFriendlyError(error);status.dataset.state='error';}
@@ -4677,7 +4715,7 @@
       const requested=(options.fields||BOOK_ENRICHMENT_FIELDS).filter(field=>BOOK_ENRICHMENT_FIELDS.includes(field));
       const existing=books.find(book=>coverBookKey(book)===coverBookKey({title,author}));
       if(existing&&requested.every(field=>!missingBookEnrichmentFields(existing,[field]).length))return {...existing,fromGemini:false};
-      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim(),workerUrl=normalizeWorkerUrl(localStorage.getItem(WORKER_KEY));
+      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim(),workerUrl=getEffectiveWorkerUrl();
       if(options.fields&&!apiKey&&!workerUrl)throw new Error('Configurez Gemini ou le service d’enrichissement, ou importez les contextes sauvegardés.');
       const basePromise=options.fields?Promise.resolve(existing||{}):queryPublicSources(title,author).catch(()=>({}));
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);let generated=null,lastError=null;
@@ -10072,7 +10110,7 @@ Retourne UNIQUEMENT un JSON valide :
           }
           updateAiQueueBadgeUI();
           if(aiTaskQueue.length){
-            const configured=Boolean((localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()||normalizeWorkerUrl(localStorage.getItem(WORKER_KEY)));
+            const configured=Boolean((localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()||getEffectiveWorkerUrl());
             if(!stored.paused&&configured)void processAiTaskQueue();
             else persistEnrichmentQueue({paused:true});
           }else{
@@ -12244,7 +12282,7 @@ Retourne UNIQUEMENT un JSON valide :
       autoEnrichSweepScheduled = true;
       setTimeout(() => {
         autoEnrichSweepScheduled = false;
-        const hasKey = Boolean((localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim()) || Boolean(normalizeWorkerUrl(localStorage.getItem(WORKER_KEY)));
+        const hasKey = Boolean((localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim()) || Boolean(getEffectiveWorkerUrl());
         if (!hasKey || typeof enqueueAiTask !== 'function') return;
         try{const savedQueue=JSON.parse(localStorage.getItem(ENRICHMENT_QUEUE_KEY)||'null');if(savedQueue?.paused&&savedQueue.tasks?.length)return;}catch{}
         const incompleteBooks = books.filter(b => missingBookEnrichmentFields(b).length > 0).slice(0, 8);
@@ -12590,7 +12628,7 @@ Retourne UNIQUEMENT un JSON valide :
     async function identifyPhotoBooks(image,job){
       const signal=job.controller.signal,key=await photoRecognitionKey(image);if(signal.aborted)throw new DOMException('Cancelled','AbortError');
       const cached=key&&!job.force&&photoRecognitionCache.get(key);if(cached&&Date.now()-cached.at<5*60000)return structuredClone(cached.result);
-      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim(),workerUrl=normalizeWorkerUrl(localStorage.getItem(WORKER_KEY));if(!apiKey&&!workerUrl)throw new Error('Configurez Gemini ou le service photo dans les réglages.');
+      const apiKey=(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim(),workerUrl=getEffectiveWorkerUrl();if(!apiKey&&!workerUrl)throw new Error('Configurez Gemini ou le service photo dans les réglages.');
       let directError=null;
       if(apiKey){
         const direct=new AbortController(),abort=()=>direct.abort();signal.addEventListener('abort',abort,{once:true});
