@@ -3358,28 +3358,7 @@
     }
 
     function buildInitialBooks() {
-      return INITIAL_BOOKS_DATA.map((b, idx) => ({
-        id: 'init_' + (idx + 1) + '_' + b.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12),
-        title: b.title,
-        author: b.author,
-        genre: normalizeGenre(b.genre, b.category, b.title),
-        status: b.status || 'Lu',
-        rating: 0,
-        notes: '',
-        year: b.year || '',
-        originalPublicationYear:b.originalPublicationYear || b.year || '',
-        editionYear:b.editionYear || '', editionDate:b.editionDate || '', isbn:b.isbn || '',
-        createdAt:Date.now()-idx*1000,
-        pages: b.pages || '',
-        category: b.category || '',
-        origin: normalizeOrigin(b.origin, b.author, b.title),
-        coverUrl: b.coverUrl || '',
-        description: b.description || '',
-        historicalContext: b.historicalContext || '',
-        critics: b.critics || '',
-        aiEnriched: Boolean(b.aiEnriched),
-        updatedAt: Date.now() - idx * 1000
-      }));
+      return [];
     }
 
     // --- 3. FIREBASE AUTH & FIRESTORE ---
@@ -7375,7 +7354,7 @@ Retourne UNIQUEMENT un JSON valide :
             const openFn = `openAuthorWorkDetailModal('${safeWorkArg}', '${safeAuthJs}', '${safeOrigJs}', '${safeBookIdArg}')`;
             const statusLabel = catMatch ? (catMatch.status || 'Au catalogue') : ('Œuvre majeure #' + (idx + 1));
 
-            return `<article data-reco-uid="${escapeHtml(cardItem._uid)}" class="recommendation-card"><div class="recommendation-heading"><button type="button" class="recommendation-cover-button" onclick="${openFn}" aria-label="Voir la fiche de ${safeTitleHtml}">${renderRecoCoverBlock(cardItem, 'professional-reco-cover')}</button><div class="recommendation-title-wrap"><span class="recommendation-source">${escapeHtml(statusLabel)}</span><h3><button type="button" data-no-translate onclick="${openFn}">${safeTitleHtml}</button></h3><p class="recommendation-author" data-no-translate>${safeAuthorHtml}</p><p class="recommendation-genre">${safeGenreHtml}</p></div></div><div class="recommendation-reason"><span>Pourquoi cette œuvre</span><p>${escapeHtml(reasonText)}</p></div><details class="recommendation-more"><summary>Résumé et détails<span aria-hidden="true">⌄</span></summary><div><p>${escapeHtml(synopsis)}</p>${criticsText ? `<h4>Réception littéraire</h4><p>${escapeHtml(criticsText)}</p>` : ''}${metaParts ? `<p class="recommendation-edition">${metaParts}</p>` : ''}<p class="recommendation-edition">Origine : ${escapeHtml(originNorm)}</p></div></details><div class="recommendation-actions"><button type="button" class="recommendation-add" onclick="${openFn}">Voir la fiche</button><button type="button" class="recommendation-icon" onclick="event.stopPropagation(); addToOrderQueue('${safeTitleHtml.replace(/'/g, "&#39;")}', '${safeAuthorHtml.replace(/'/g, "&#39;")}', '${safeGenreHtml.replace(/'/g, "&#39;")}', '${escapeHtml(originNorm).replace(/'/g, "&#39;")}', '${escapeHtml(coverUrl).replace(/'/g, "&#39;")}')" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats">${MOBILE_UI_ICONS.bag}</button><button type="button" class="recommendation-read" onclick="event.stopPropagation(); currentExternalSearchWork=${escapeHtml(JSON.stringify({title:item.title,author:currentAuthor.name,genre,year:yr,pages,origin:originNorm,coverUrl,description:synopsis,historicalContext:currentAuthor.historicalContext||'',critics:criticsText}))}; addAuthorWorkToLibrary('Lu');" aria-label="Marquer comme lu" title="Marquer comme lu">${MOBILE_UI_ICONS.check}<span>Lu</span></button></div></article>`;
+            return `<article data-reco-uid="${escapeHtml(cardItem._uid)}" class="recommendation-card"><div class="recommendation-heading"><button type="button" class="recommendation-cover-button" onclick="${openFn}" aria-label="Voir la fiche de ${safeTitleHtml}">${renderRecoCoverBlock(cardItem, 'professional-reco-cover')}</button><div class="recommendation-title-wrap"><span class="recommendation-source">${escapeHtml(statusLabel)}</span><h3><button type="button" data-no-translate onclick="${openFn}">${safeTitleHtml}</button></h3><p class="recommendation-author" data-no-translate>${safeAuthorHtml}</p><p class="recommendation-genre">${safeGenreHtml}</p></div></div><div class="recommendation-reason"><span>Pourquoi cette œuvre</span><p>${escapeHtml(reasonText)}</p></div><details class="recommendation-more"><summary>Résumé et détails<span aria-hidden="true">⌄</span></summary><div><p>${escapeHtml(synopsis)}</p>${criticsText ? `<h4>Réception littéraire</h4><p>${escapeHtml(criticsText)}</p>` : ''}${metaParts ? `<p class="recommendation-edition">${metaParts}</p>` : ''}<p class="recommendation-edition">Origine : ${escapeHtml(originNorm)}</p></div></details><div class="recommendation-actions"><button type="button" class="recommendation-add" onclick="${openFn}">Voir la fiche</button><button type="button" class="recommendation-icon" onclick="event.stopPropagation(); addKeyWorkToOrderQueue('${safeWorkArg}', '${safeAuthJs}', '${safeGenreHtml.replace(/'/g, "&#39;")}', '${escapeHtml(String(yr || '')).replace(/'/g, "&#39;")}')" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats">${MOBILE_UI_ICONS.bag}</button><button type="button" class="recommendation-read" onclick="event.stopPropagation(); currentExternalSearchWork=${escapeHtml(JSON.stringify({title:item.title,author:currentAuthor.name,genre,year:yr,pages,origin:originNorm,coverUrl,description:synopsis,historicalContext:currentAuthor.historicalContext||'',critics:criticsText}))}; addAuthorWorkToLibrary('Lu');" aria-label="Marquer comme lu" title="Marquer comme lu">${MOBILE_UI_ICONS.check}<span>Lu</span></button></div></article>`;
           };
 
           const extraCoverMap = new Map();
@@ -8205,6 +8184,23 @@ Retourne UNIQUEMENT un JSON valide :
       renderOrderView();
     }
 
+    function addKeyWorkToOrderQueue(title, author, genre = '', year = '') {
+      const cleanTitle = decodeHtmlEntities(String(title || '')).trim();
+      const cleanAuthor = decodeHtmlEntities(String(author || '')).trim();
+      if (!cleanTitle) return false;
+      const added = addBookToOrderQueue({
+        title: cleanTitle,
+        author: cleanAuthor,
+        genre: decodeHtmlEntities(String(genre || '')).trim(),
+        year: String(year || '').trim(),
+        source: 'Auteurs'
+      });
+      if (added) {
+        showToast('Ajouté à la liste d’achats.', 'success');
+      }
+      return added;
+    }
+
     function addBookToOrderQueue({ title, author, genre = '', year = '', source = 'Catalogue' }) {
       const cleanTitle = String(title || '').trim();
       const cleanAuthor = String(author || 'Auteur inconnu').trim();
@@ -8830,19 +8826,9 @@ Retourne UNIQUEMENT un JSON valide :
     let openWorldDropdownSeq = 0;
     let openWorldSearchSeq = 0;
 
-    const KNOWN_FRENCH_WORK_TITLES = {
-      'the island': "L'Île des oubliés",
-      'the return': 'Le Retour',
-      'the thread': 'Le Fil des souvenirs',
-      'the thread by victoria hislop': 'Le Fil des souvenirs',
-      'the sunrise': "L'Aube sur la mer",
-      'cartes postales from greece': 'Cartes postales de Grèce',
-      'postcards from greece': 'Cartes postales de Grèce',
-      'one august night': "Une nuit d'août",
-      'those who are loved': 'Ceux que l’on aime',
-      'the figure in the shadow': "L'Ombre d'un secret"
-    };
-
+    const KNfunction restoreInitial95Books(){
+      showToast('Aucune œuvre par défaut n’est préchargée : importez votre fichier JSON ou ajoutez vos livres.','info');
+    }
     function localizeWorkTitleToFrench(rawTitle, author = '') {
       const t = String(rawTitle || '').trim();
       const cleaned = t.replace(/\s+by\s+[^,]+$/i, '').trim();
