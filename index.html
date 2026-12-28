@@ -1013,9 +1013,14 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-ink/10 dark:border-white/10 pb-4">
           <div>
             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink dark:text-paper">Liste d’achats</h2>
-            <p class="text-xs sm:text-sm text-ink/65 dark:text-paper/65 mt-0.5">
-              Librairie : <strong id="activeBooksellerNameDisplay" data-no-translate>Les Nouveautés</strong> · <span id="activeBooksellerEmailDisplay" class="font-mono text-xs text-terracotta" data-no-translate>librairielesnouveautes@gmail.com</span>
-            </p><p id="activeBooksellerAddressDisplay" class="shopping-address" data-no-translate>45bis Rue du Faubourg du Temple, 75010 Paris</p>
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-0.5">
+              <p class="text-xs sm:text-sm text-ink/65 dark:text-paper/65">
+                Librairie : <strong id="activeBooksellerNameDisplay" data-no-translate>Les Nouveautés</strong> · <span id="activeBooksellerEmailDisplay" class="font-mono text-xs text-terracotta" data-no-translate>librairielesnouveautes@gmail.com</span>
+              </p>
+              <button type="button" id="changeBooksellerBtn" onclick="scrollToBooksellerSearch()" class="quiet-button" style="min-height:34px;padding:4px 10px;font-size:12px;border-radius:8px;">
+                Changer de librairie
+              </button>
+            </div><p id="activeBooksellerAddressDisplay" class="shopping-address" data-no-translate>45bis Rue du Faubourg du Temple, 75010 Paris</p>
           </div>
           <div class="shopping-header-actions flex flex-wrap items-center gap-2">
             <button type="button" id="btnRefreshPocketPrices" title="Actualiser les prix" aria-label="Actualiser les prix" onclick="refreshAllOrderPocketPrices()" class="bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-700/60 text-xs font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1">
@@ -1099,7 +1104,7 @@
       </div>
 
       <!-- RECHERCHE IA DE LIBRAIRIES (NOM OU ADRESSE / PROXIMITÉ) + CARTE GOOGLE -->
-      <div class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+      <div id="booksellerSearchSection" class="bg-white dark:bg-[#24201c] border border-ink/10 dark:border-white/10 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-ink/10 dark:border-white/10 pb-3">
           <div>
             <h3 class="font-serif text-2xl font-bold text-ink dark:text-paper">✨ Rechercher une librairie &amp; son email (IA)</h3>
@@ -8232,6 +8237,16 @@ Retourne UNIQUEMENT un JSON valide :
       return true;
     }
 
+    function scrollToBooksellerSearch() {
+      const section = document.getElementById('booksellerSearchSection');
+      if (!section) return;
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        const input = document.getElementById('booksellerSearchInput');
+        if (input) input.focus({ preventScroll: true });
+      }, 350);
+    }
+
     async function queueCurrentDetailBookForOrder(){const book=books.find(row=>row.id===currentDetailBookId)||currentExternalSearchWork;if(!book)return;const added=addBookToOrderQueue({title:book.title,author:book.author,genre:book.genre,year:book.year,source:currentDetailBookId?'Catalogue':'Découverte'});if(added)showToast('Ajouté à la liste d’achats.','success');}
 
     async function orderRecommendationCandidateById(uid) {
@@ -8826,6 +8841,8 @@ Retourne UNIQUEMENT un JSON valide :
     let openWorldDropdownSeq = 0;
     let openWorldSearchSeq = 0;
 
+    const KNOWN_FRENCH_WORK_TITLES = {};
+    window.KNOWN_FRENCH_WORK_TITLES = KNOWN_FRENCH_WORK_TITLES;
     function localizeWorkTitleToFrench(rawTitle, author = '') {
       const t = String(rawTitle || '').trim();
       const cleaned = t.replace(/\s+by\s+[^,]+$/i, '').trim();
