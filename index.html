@@ -4150,6 +4150,21 @@
       };
 
       preserveConcurrentFormEnrichment(bookObj,existingBook);
+      if(!bookObj.coverUrl&&typeof resolveBookCover==='function'){
+        try{
+          const resolvedCover=await resolveBookCover(bookObj);
+          if(resolvedCover?.coverUrl){
+            bookObj.coverUrl=resolvedCover.coverUrl;
+            if(resolvedCover.editionDate&&!bookObj.editionYear){
+              bookObj.editionYear=String(resolvedCover.editionDate).slice(0,4);
+              bookObj.editionDate=resolvedCover.editionDate;
+            }
+            if(resolvedCover.isbn&&!bookObj.isbn){
+              bookObj.isbn=resolvedCover.isbn;
+            }
+          }
+        }catch{}
+      }
       const previousBooks=books;
       books=existingId?books.map(b=>b.id===existingId?bookObj:b):[bookObj,...books];
       if(!saveLocalBooks()){books=previousBooks;showToast('Enregistrement impossible. Votre saisie reste ouverte.','error');return;}
@@ -9953,6 +9968,11 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function missingBookEnrichmentFields(book,fields=BOOK_ENRICHMENT_FIELDS){return fields.filter(field=>field==='historicalContext'?!meaningfulHistoricalContext(book?.[field]):!String(book?.[field]||'').trim());}
     function isBookEnriched(book){return Boolean(book)&&missingBookEnrichmentFields(book).length===0;}
+    function hasAnyMissingDetailField(book){
+      if(!book)return false;
+      if(missingBookEnrichmentFields(book).length>0)return true;
+      return !String(book.coverUrl||'').trim()||!String(book.year||'').trim()||!String(book.pages||'').trim()||!String(book.category||'').trim();
+    }
     function readContextVault(){
       if(historicalContextVault)return historicalContextVault;
       try{const v=JSON.parse(localStorage.getItem(CONTEXT_VAULT_KEY)||'{}');historicalContextVault=v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{historicalContextVault={};}
@@ -10002,7 +10022,7 @@ Retourne UNIQUEMENT un JSON valide :
       if(!book)return;const real=meaningfulHistoricalContext(book.historicalContext),text=document.getElementById('detailHistoricalContext'),status=document.getElementById('detailContextSaveStatus');
       if(text)text.textContent=real?book.historicalContext:'Ce contexte historique n’est pas encore renseigné.';
       if(status){status.dataset.complete=String(real);const revision=contextRevision(book),pending=currentUser&&readContextOutbox()[currentUser.uid+'|'+book.id];status.textContent=!real?'À compléter':localContextSaveFailures.has(book.id)?'Non enregistré : exportez une sauvegarde.':currentUser?(pending?'Enregistré sur cet appareil · synchronisation en attente':(contextSyncAcknowledged.get(currentUser.uid+'|'+book.id)||0)>=revision?'Enregistré et synchronisé':'Enregistré sur cet appareil'):'Enregistré sur cet appareil';}
-      const button=document.getElementById('detailEnrichAIBtn');if(button){const missing=missingBookEnrichmentFields(book),queued=aiQueuedKeys.has('book:'+book.id);button.disabled=!missing.length||queued;const label=queued?'Enrichissement en cours…':!missing.length?'Fiche à jour':missing.length===1&&missing[0]==='critics'?'Compléter les critiques':'Compléter la fiche';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-busy',String(queued));}
+      const button=document.getElementById('detailEnrichAIBtn');if(button){const missing=missingBookEnrichmentFields(book),canRefresh=hasAnyMissingDetailField(book),queued=aiQueuedKeys.has('book:'+book.id);button.disabled=!canRefresh||queued;const label=queued?'Enrichissement en cours…':!canRefresh?'Fiche à jour':!missing.length?'Rechercher couverture et infos':'Compléter la fiche';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-busy',String(queued));}
       const badge=document.getElementById('detailAiStatus');if(badge)badge.textContent=isBookEnriched(book)?'Fiche complète':'Fiche à compléter';
     }
     function updateContextCompletionSummary(){const summary=document.getElementById('contextCompletionSummary');if(summary)summary.textContent=books.filter(b=>meaningfulHistoricalContext(b.historicalContext)).length+' / '+books.length+' contextes enregistrés';}
@@ -10075,8 +10095,34 @@ Retourne UNIQUEMENT un JSON valide :
     async function enrichCurrentDetailBookAI(){
       const book=books.find(b=>b.id===currentDetailBookId);
       if(book){
-        if(!missingBookEnrichmentFields(book).length){renderSavedHistoricalContext(book);return;}
-        if(enqueueAiTask({kind:'book',bookId:book.id,fields:BOOK_ENRICHMENT_FIELDS}))renderSavedHistoricalContext(book);
+        const missing=missingBookEnrichmentFields(book);
+        if(missing.length){
+          if(enqueueAiTask({kind:'book',bookId:book.id,fields:BOOK_ENRICHMENT_FIELDS}))renderSavedHistoricalContext(book);
+          return;
+        }
+        const btn=document.getElementById('detailEnrichAIBtn');
+        if(btn)btn.disabled=true;
+        try{
+          const info=await enrichWithAIAndSources(book.title,book.author||'',{force:true});
+          let changed=false;
+          if(info?.coverUrl&&!book.coverManuallyChosen){book.coverUrl=info.coverUrl;changed=true;}
+          if(info?.year&&!book.year){book.year=info.year;changed=true;}
+          if(info?.pages&&!book.pages){book.pages=info.pages;changed=true;}
+          if(info?.category&&!book.category){book.category=info.category;changed=true;}
+          if(changed){book.updatedAt=Date.now();saveLocalBooks();void upsertBookCloud(book);}
+          if(!currentDetailBookId||document.getElementById('bookDetailModal').classList.contains('hidden'))return;
+          const coverContainer=document.getElementById('detailCoverContainer');
+          if(coverContainer&&book.coverUrl){
+            const fallback=coverContainer.innerHTML;
+            updateCatalogueDetailCover(book,coverContainer,fallback);
+          }
+          renderSavedHistoricalContext(book);
+          showToast(changed?'Couverture et métadonnées mises à jour.':'Aucune nouvelle couverture trouvée.',changed?'success':'info');
+        }catch(err){
+          showToast(err?.message||'Impossible de rechercher la couverture pour le moment.','error');
+        }finally{
+          if(currentDetailBookId)renderSavedHistoricalContext(books.find(b=>b.id===currentDetailBookId)||book);
+        }
         return;
       }
       if(currentExternalSearchWork){
