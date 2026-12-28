@@ -4909,6 +4909,35 @@ Retourne UNIQUEMENT un JSON valide :
       } catch (e) {}
     }
 
+    const AUTHOR_WORK_CACHE_STORAGE_KEY = 'ma_bibliotheque_author_work_cache_v1';
+    const authorWorkEnrichedCache = new Map();
+
+    function loadPersistedAuthorWorkCache() {
+      try {
+        const raw = localStorage.getItem(AUTHOR_WORK_CACHE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          for (const [k, v] of Object.entries(parsed)) {
+            if (v && typeof v === 'object' && v.title) {
+              authorWorkEnrichedCache.set(k, v);
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function persistAuthorWorkCacheEntry(key, workObj) {
+      if (!key || !workObj) return;
+      authorWorkEnrichedCache.set(key, workObj);
+      try {
+        const obj = Object.fromEntries(authorWorkEnrichedCache.entries());
+        localStorage.setItem(AUTHOR_WORK_CACHE_STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    loadPersistedAuthorWorkCache();
+
     async function openAuthorWorkDetailModal(workTitle, authorName, origin = '', bookId = '') {
       workTitle = decodeHtmlEntities(workTitle);
       authorName = decodeHtmlEntities(authorName);
@@ -4919,18 +4948,18 @@ Retourne UNIQUEMENT un JSON valide :
 
       if (catMatch) {
         openDetailModal(catMatch.id, { showTasteFit: true });
-        const sequence=authorWorkOpenSequence;
-        if (typeof missingBookEnrichmentFields === 'function' && missingBookEnrichmentFields(catMatch).length > 0 && typeof enrichWithAIAndSources === 'function') {
-          try {
-            const extra = await enrichWithAIAndSources(catMatch.title, catMatch.author, { fields: missingBookEnrichmentFields(catMatch) });
-            if(extra&&authorWorkRequestIsCurrent(sequence,catMatch)){applyEnrichmentResult(catMatch.id,extra,{key:coverBookKey(catMatch),fields:missingBookEnrichmentFields(catMatch)});}
-          } catch (e) {}
-        }
+        return;
+      }
+
+      const cacheKey = normalizeBookLookupKey(cleanTitle, cleanAuthor);
+      const cachedWork = authorWorkEnrichedCache.get(cacheKey);
+      if (cachedWork) {
+        openDetailModal(cachedWork, { showTasteFit: true });
         return;
       }
 
       const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(
-        item => normalizeBookLookupKey(item.title, item.author) === normalizeBookLookupKey(cleanTitle, cleanAuthor)
+        item => normalizeBookLookupKey(item.title, item.author) === cacheKey
       );
       const authorInfo = (typeof AUTHOR_ATLAS_KNOWLEDGE !== 'undefined' && AUTHOR_ATLAS_KNOWLEDGE[cleanAuthor]) || null;
 
@@ -4948,19 +4977,22 @@ Retourne UNIQUEMENT un JSON valide :
         critics: curatedMatch?.critics || authorInfo?.movementNote || ''
       };
       openDetailModal(workObj, { showTasteFit: true });
-      const sequence=authorWorkOpenSequence;
+      const sequence = authorWorkOpenSequence;
 
       if (typeof enrichWithAIAndSources === 'function') {
         try {
           const enriched = await enrichWithAIAndSources(workObj.title, workObj.author);
-          if (enriched && authorWorkRequestIsCurrent(sequence,workObj)) {
+          if (enriched) {
             if (enriched.description) workObj.description = enriched.description;
             if (enriched.historicalContext) workObj.historicalContext = enriched.historicalContext;
             if (enriched.critics) workObj.critics = enriched.critics;
             if (enriched.year) workObj.year = enriched.year;
             if (enriched.pages) workObj.pages = enriched.pages;
             if (enriched.coverUrl) workObj.coverUrl = enriched.coverUrl;
-            refreshAuthorWorkDetails(workObj,sequence);
+            persistAuthorWorkCacheEntry(cacheKey, workObj);
+            if (authorWorkRequestIsCurrent(sequence, workObj)) {
+              refreshAuthorWorkDetails(workObj, sequence);
+            }
           }
         } catch (e) {}
       }
@@ -7355,22 +7387,38 @@ Retourne UNIQUEMENT un JSON valide :
           const missingCoverItems = uniqueKeyWorks.filter(item => {
             const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.title, currentAuthor.name) || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, currentAuthor.name));
             const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === normalizeBookLookupKey(item.title, currentAuthor.name));
-            return !(catMatch?.coverUrl || curatedMatch?.coverUrl);
+            const cachedWork = (typeof authorWorkEnrichedCache !== 'undefined') ? authorWorkEnrichedCache.get(normalizeBookLookupKey(item.title, currentAuthor.name)) : null;
+            const extCached = (typeof readExternalDetailCovers === 'function') ? readExternalDetailCovers()[coverBookKey({ title: item.title, author: currentAuthor.name })]?.edition : null;
+            const knownUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || cachedWork?.coverUrl || extCached?.coverUrl || '';
+            if (knownUrl) {
+              extraCoverMap.set(normalizeBookLookupKey(item.title, currentAuthor.name), knownUrl);
+              return false;
+            }
+            return true;
           });
+
+          if (extraCoverMap.size > 0) {
+            renderKeyWorksList();
+          }
 
           if (missingCoverItems.length > 0 && typeof lookupExternalDetailCover === 'function') {
             const targetAuthorName = currentAuthor.name;
+            const batchController = new AbortController();
             Promise.allSettled(missingCoverItems.map(async item => {
               const workForLookup = { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
-              const edition = await lookupExternalDetailCover(workForLookup);
+              const edition = await lookupExternalDetailCover(workForLookup, batchController.signal);
               if (edition && edition.coverUrl) {
-                extraCoverMap.set(normalizeBookLookupKey(item.title, targetAuthorName), edition.coverUrl);
+                const k = normalizeBookLookupKey(item.title, targetAuthorName);
+                extraCoverMap.set(k, edition.coverUrl);
+                if (typeof authorWorkEnrichedCache !== 'undefined' && typeof persistAuthorWorkCacheEntry === 'function') {
+                  const prev = authorWorkEnrichedCache.get(k) || { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
+                  persistAuthorWorkCacheEntry(k, { ...prev, coverUrl: edition.coverUrl });
+                }
+                if (selectedAuthorName === targetAuthorName && isAppViewVisible('authors')) {
+                  renderKeyWorksList();
+                }
               }
-            })).then(() => {
-              if (selectedAuthorName === targetAuthorName && isAppViewVisible('authors')) {
-                renderKeyWorksList();
-              }
-            }).catch(() => {});
+            })).catch(() => {});
           }
         }
       }
