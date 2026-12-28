@@ -5945,7 +5945,7 @@ Retourne UNIQUEMENT un JSON valide :
       const selected=cachedFrenchPaperback(item);if(selected)applyFrenchPaperback(item,selected);
       const key=coverBookKey(item),known=VERIFIED_EDITION_COVERS.find(book=>coverBookKey(book)===key),cached=readCoverCache()[key]?.result?.coverUrl||readPublicSourceCache()[key]?.info?.coverUrl;
       const url=item.coverUrl||known?.coverUrl||cached||'';if(url)item.coverUrl=url;
-      return '<div data-reco-cover="'+escapeHtml(key)+'" class="reco-cover '+sizeClasses+' rounded-xl overflow-hidden bg-gradient-to-br '+getCoverGradient(item.genre)+' text-paper shrink-0 shadow-md"><div class="reco-cover-placeholder"><span class="text-[9px] uppercase opacity-75 truncate">'+escapeHtml(item.genre||'Livre')+'</span><span class="font-serif text-sm font-bold leading-tight line-clamp-3">'+escapeHtml(item.title)+'</span><span class="text-[9px] opacity-80 truncate">'+escapeHtml(item.author||'')+'</span></div>'+(url?'<img loading="lazy" decoding="async" width="180" height="270" src="'+escapeHtml(url)+'" alt="Couverture de '+escapeHtml(item.title)+'" onerror="handleRecommendationCoverError(this)">':'')+'</div>';
+      return '<div data-reco-cover="'+escapeHtml(key)+'" data-reco-title="'+escapeHtml(item.title||'')+'" data-reco-author="'+escapeHtml(item.author||'')+'" class="reco-cover '+sizeClasses+' rounded-xl overflow-hidden bg-gradient-to-br '+getCoverGradient(item.genre)+' text-paper shrink-0 shadow-md"><div class="reco-cover-placeholder"><span class="text-[9px] uppercase opacity-75 truncate">'+escapeHtml(item.genre||'Livre')+'</span><span class="font-serif text-sm font-bold leading-tight line-clamp-3">'+escapeHtml(item.title)+'</span><span class="text-[9px] opacity-80 truncate">'+escapeHtml(item.author||'')+'</span></div>'+(url?'<img loading="lazy" decoding="async" width="180" height="270" src="'+escapeHtml(url)+'" alt="Couverture de '+escapeHtml(item.title)+'" onerror="handleRecommendationCoverError(this)">':'')+'</div>';
     }
 
     function renderNextReadSpotlight() {
@@ -7344,7 +7344,8 @@ Retourne UNIQUEMENT un JSON valide :
             const genre = normalizeGenre(catMatch?.genre || curatedMatch?.genre || '', catMatch?.category || curatedMatch?.category || '', item.title);
             const originNorm = normalizeOrigin(catMatch?.origin || curatedMatch?.origin || currentAuthor.origin || '', currentAuthor.name, item.title);
             const lookupKey = normalizeBookLookupKey(item.title, currentAuthor.name);
-            const coverUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || extraCoverMap.get(lookupKey) || '';
+            const rawCoverUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || extraCoverMap.get(lookupKey) || '';
+            const coverUrl = (rawCoverUrl && typeof failedRecommendationImages !== 'undefined' && failedRecommendationImages.has(rawCoverUrl)) ? '' : rawCoverUrl;
             const synopsis = catMatch?.description || curatedMatch?.synopsis || `Œuvre majeure de ${currentAuthor.name}, inscrite dans sa bibliographie sélective.`;
             const reasonText = catMatch
               ? `Présente dans votre bibliothèque (statut : ${catMatch.status || 'Au catalogue'}).`
@@ -7384,42 +7385,66 @@ Retourne UNIQUEMENT un JSON valide :
 
           renderKeyWorksList();
 
-          const missingCoverItems = uniqueKeyWorks.filter(item => {
-            const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.title, currentAuthor.name) || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, currentAuthor.name));
-            const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === normalizeBookLookupKey(item.title, currentAuthor.name));
-            const cachedWork = (typeof authorWorkEnrichedCache !== 'undefined') ? authorWorkEnrichedCache.get(normalizeBookLookupKey(item.title, currentAuthor.name)) : null;
-            const extCached = (typeof readExternalDetailCovers === 'function') ? readExternalDetailCovers()[coverBookKey({ title: item.title, author: currentAuthor.name })]?.edition : null;
-            const knownUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || cachedWork?.coverUrl || extCached?.coverUrl || '';
-            if (knownUrl) {
-              extraCoverMap.set(normalizeBookLookupKey(item.title, currentAuthor.name), knownUrl);
-              return false;
-            }
-            return true;
-          });
+          const targetAuthorName = currentAuthor.name;
+          const batchController = new AbortController();
 
-          if (extraCoverMap.size > 0) {
-            renderKeyWorksList();
-          }
+          // Hydrate covers for all keyWorks (both cached and uncached/failing URLs) using resolveBookCover & lookupExternalDetailCover
+          Promise.allSettled(uniqueKeyWorks.map(async item => {
+            const k = normalizeBookLookupKey(item.title, targetAuthorName);
+            const catMatch = books.find(b => normalizeBookLookupKey(b.title, b.author) === k || normalizeBookLookupKey(b.title, b.author) === normalizeBookLookupKey(item.rawTitle, targetAuthorName));
+            const curatedMatch = (typeof CURATED_POOL !== 'undefined' ? CURATED_POOL : []).find(c => normalizeBookLookupKey(c.title, c.author) === k);
+            const cachedWork = (typeof authorWorkEnrichedCache !== 'undefined') ? authorWorkEnrichedCache.get(k) : null;
+            const extCached = (typeof readExternalDetailCovers === 'function') ? readExternalDetailCovers()[coverBookKey({ title: item.title, author: targetAuthorName })]?.edition : null;
 
-          if (missingCoverItems.length > 0 && typeof lookupExternalDetailCover === 'function') {
-            const targetAuthorName = currentAuthor.name;
-            const batchController = new AbortController();
-            Promise.allSettled(missingCoverItems.map(async item => {
-              const workForLookup = { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
-              const edition = await lookupExternalDetailCover(workForLookup, batchController.signal);
-              if (edition && edition.coverUrl) {
-                const k = normalizeBookLookupKey(item.title, targetAuthorName);
-                extraCoverMap.set(k, edition.coverUrl);
-                if (typeof authorWorkEnrichedCache !== 'undefined' && typeof persistAuthorWorkCacheEntry === 'function') {
-                  const prev = authorWorkEnrichedCache.get(k) || { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
-                  persistAuthorWorkCacheEntry(k, { ...prev, coverUrl: edition.coverUrl });
-                }
+            const candidateUrl = catMatch?.coverUrl || curatedMatch?.coverUrl || cachedWork?.coverUrl || extCached?.coverUrl || '';
+            if (candidateUrl && !(typeof failedRecommendationImages !== 'undefined' && failedRecommendationImages.has(candidateUrl))) {
+              if (await verifyImageUrlLoads(candidateUrl)) {
+                extraCoverMap.set(k, candidateUrl);
                 if (selectedAuthorName === targetAuthorName && isAppViewVisible('authors')) {
                   renderKeyWorksList();
                 }
+                return;
               }
-            })).catch(() => {});
-          }
+              if (typeof failedRecommendationImages !== 'undefined') failedRecommendationImages.add(candidateUrl);
+            }
+
+            const workForLookup = { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
+            let resolvedUrl = '';
+            if (typeof resolveBookCover === 'function') {
+              const res = await resolveBookCover(workForLookup, { force: Boolean(candidateUrl) }).catch(() => null);
+              if (res?.coverUrl && !(typeof failedRecommendationImages !== 'undefined' && failedRecommendationImages.has(res.coverUrl))) {
+                resolvedUrl = res.coverUrl;
+              }
+            }
+            if (!resolvedUrl && typeof lookupExternalDetailCover === 'function') {
+              const edition = await lookupExternalDetailCover(workForLookup, batchController.signal).catch(() => null);
+              if (edition?.coverUrl && !(typeof failedRecommendationImages !== 'undefined' && failedRecommendationImages.has(edition.coverUrl))) {
+                resolvedUrl = edition.coverUrl;
+              }
+            }
+            if (!resolvedUrl && typeof fallbackRecommendationCover === 'function') {
+              const fbUrl = await fallbackRecommendationCover(workForLookup).catch(() => '');
+              if (fbUrl && !(typeof failedRecommendationImages !== 'undefined' && failedRecommendationImages.has(fbUrl))) {
+                resolvedUrl = fbUrl;
+              }
+            }
+
+            if (resolvedUrl) {
+              extraCoverMap.set(k, resolvedUrl);
+              if (catMatch && catMatch.coverUrl !== resolvedUrl) {
+                catMatch.coverUrl = resolvedUrl;
+                catMatch.updatedAt = Date.now();
+                if (typeof saveLocalBooks === 'function') saveLocalBooks();
+              }
+              if (typeof authorWorkEnrichedCache !== 'undefined' && typeof persistAuthorWorkCacheEntry === 'function') {
+                const prev = authorWorkEnrichedCache.get(k) || { title: item.title, author: targetAuthorName, origin: currentAuthor.origin || '' };
+                persistAuthorWorkCacheEntry(k, { ...prev, coverUrl: resolvedUrl });
+              }
+              if (selectedAuthorName === targetAuthorName && isAppViewVisible('authors')) {
+                renderKeyWorksList();
+              }
+            }
+          })).catch(() => {});
         }
       }
 
@@ -9438,7 +9463,26 @@ Retourne UNIQUEMENT un JSON valide :
     function updateRecommendationCoverNodes(item){
       for(const node of document.querySelectorAll('[data-reco-cover]'))if(node.dataset.recoCover===coverBookKey(item)&&item.coverUrl){let img=node.querySelector('img');if(!img){img=document.createElement('img');img.loading='lazy';img.decoding='async';img.width=180;img.height=270;img.alt='Couverture de '+item.title;img.onerror=()=>handleRecommendationCoverError(img);node.appendChild(img);}if(img.getAttribute('src')!==item.coverUrl)img.src=item.coverUrl;}
     }
-    function handleRecommendationCoverError(img){const node=img.closest('[data-reco-cover]'),url=img.getAttribute('src');img.remove();if(!node||failedRecommendationImages.has(url))return;failedRecommendationImages.add(url);const item=activeRecommendations.find(book=>coverBookKey(book)===node.dataset.recoCover);if(item){item.coverUrl='';void hydrateRecommendationCovers([item],{force:true});}}
+    function handleRecommendationCoverError(img){
+  const node=img.closest('[data-reco-cover]'),url=img.getAttribute('src');
+  img.remove();
+  if(!node||!url)return;
+  failedRecommendationImages.add(url);
+  const item=activeRecommendations.find(book=>coverBookKey(book)===node.dataset.recoCover);
+  if(item){item.coverUrl='';void hydrateRecommendationCovers([item],{force:true});return;}
+  const title=node.dataset.recoTitle||'',author=node.dataset.recoAuthor||'';
+  if(title){
+    void fallbackRecommendationCover({title,author}).then(fallbackUrl=>{
+      if(!fallbackUrl||failedRecommendationImages.has(fallbackUrl))return;
+      const freshImg=document.createElement('img');
+      freshImg.loading='lazy';freshImg.decoding='async';freshImg.width=180;freshImg.height=270;
+      freshImg.alt='Couverture de '+title;freshImg.referrerPolicy='no-referrer';
+      freshImg.onerror=()=>handleRecommendationCoverError(freshImg);
+      freshImg.src=fallbackUrl;
+      node.appendChild(freshImg);
+    }).catch(()=>{});
+  }
+}
     async function fallbackRecommendationCover(item){
       const data=await coverFetchJson('https://openlibrary.org/search.json?title='+encodeURIComponent(item.title)+'&author='+encodeURIComponent(item.author||'')+'&lang=fr&limit=5&fields=title,author_name,cover_i');
       for(const doc of data?.docs||[]){if(!doc.cover_i||!unifiedMatchScore(item.title,doc.title,{fuzzy:false}))continue;const author=(doc.author_name||[]).join(' ');if(item.author&&!unifiedMatchScore(item.author,author))continue;const url='https://covers.openlibrary.org/b/id/'+doc.cover_i+'-M.jpg?default=false';if(!failedRecommendationImages.has(url)&&await verifyImageUrlLoads(url))return url;}return '';
