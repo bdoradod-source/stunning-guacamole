@@ -8826,9 +8826,6 @@ Retourne UNIQUEMENT un JSON valide :
     let openWorldDropdownSeq = 0;
     let openWorldSearchSeq = 0;
 
-    const KNfunction restoreInitial95Books(){
-      showToast('Aucune œuvre par défaut n’est préchargée : importez votre fichier JSON ou ajoutez vos livres.','info');
-    }
     function localizeWorkTitleToFrench(rawTitle, author = '') {
       const t = String(rawTitle || '').trim();
       const cleaned = t.replace(/\s+by\s+[^,]+$/i, '').trim();
