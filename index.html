@@ -12614,7 +12614,7 @@ Retourne UNIQUEMENT un JSON valide :
       if(isRecoUpdating)return;document.getElementById('recoLastTiming').hidden=true;lastRecommendationMode='ai';clearOtherRecoBoxesHistory('ai');highlightActiveRecoBox('ai');
       const query=(document.getElementById('recoPromptInput')?.value||'').trim(),count=getDesiredRecoCount(),genre=document.getElementById('recoManualGenre')?.value||'ALL',mood=document.getElementById('recoManualMood')?.value||'all',origin=document.getElementById('recoManualOrigin')?.value||'ALL',generation=++recommendationSearchGeneration;
       const fallback=(message,retry=true)=>{showFastRecommendations(getManualFilteredCurated(count,extraExcludedKeys,extraExcludedKeys.size>0),generation);recommendationOutcome(message,{retry});};
-      if(!(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()){fallback('Configurez Gemini pour une recherche IA. Sélection locale affichée ci-dessous.',false);return;}
+      if(!(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()&&!getEffectiveWorkerUrl()){fallback('Configurez Gemini pour une recherche IA. Sélection locale affichée ci-dessous.',false);return;}
       const prompt=fastRecommendationPrompt(query,count,genre,mood,origin,extraExcludedKeys),cacheKey=prompt,cached=recommendationResultCache.get(cacheKey);
       if(cached&&Date.now()-cached.at<30*60000){const items=normalizedFastRecommendations(cached.rows,count,extraExcludedKeys);if(items.length){showFastRecommendations(items,generation);recommendationOutcome('Sélection IA récente réutilisée.');return;}}
       const controller=new AbortController(),job={controller,generation,cancelled:false,timedOut:false,startedAt:Date.now(),done:null};let finish;job.done=new Promise(resolve=>finish=resolve);recommendationSearchJob=job;
