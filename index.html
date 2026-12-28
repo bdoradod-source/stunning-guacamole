@@ -12427,11 +12427,33 @@ Retourne UNIQUEMENT un JSON valide :
       // Covers are supplementary: they must never hold the search spinner open.
       void hydrateRecommendationCovers(items).then(()=>{if(activeRecommendations!==items||generation!==recommendationSearchGeneration)return;renderRecommendationsList();renderNextReadSpotlight();}).catch(()=>{});
     }
+    async function runGeminiRecommendationCall(prompt, count, signal) {
+      const opts = {
+        signal,
+        priority: 'foreground',
+        requestTimeoutMs: 12000,
+        maxModels: 2,
+        maxAttempts: 1,
+        maxOutputTokens: Math.min(6500, Math.max(1200, count * 300)),
+        disableThinking: true
+      };
+      try {
+        return await recommendationAbortable(callGeminiAPI(prompt, null, opts), signal);
+      } catch (err) {
+        if (signal?.aborted || err?.name === 'AbortError') throw err;
+        if (['GEMINI_BUSY', 'GEMINI_MODELS_COOLING', 'GEMINI_TIMEOUT'].includes(err?.code)) {
+          await sleepWithJitter(650, signal);
+          return await recommendationAbortable(callGeminiAPI(prompt, null, { ...opts, requestTimeoutMs: 14000 }), signal);
+        }
+        throw err;
+      }
+    }
+
     async function searchRecommendationsByAI(extraExcludedKeys=new Set()){
       if(isRecoUpdating)return;document.getElementById('recoLastTiming').hidden=true;lastRecommendationMode='ai';clearOtherRecoBoxesHistory('ai');highlightActiveRecoBox('ai');
       const query=(document.getElementById('recoPromptInput')?.value||'').trim(),count=getDesiredRecoCount(),genre=document.getElementById('recoManualGenre')?.value||'ALL',mood=document.getElementById('recoManualMood')?.value||'all',origin=document.getElementById('recoManualOrigin')?.value||'ALL',generation=++recommendationSearchGeneration;
       const fallback=(message,retry=true)=>{showFastRecommendations(getManualFilteredCurated(count,extraExcludedKeys,extraExcludedKeys.size>0),generation);recommendationOutcome(message,{retry});};
-      if(!(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()){fallback('Configurez Gemini pour une recherche IA. La sélection affichée vient des filtres locaux.',false);return;}
+      if(!(localStorage.getItem(GEMINI_KEY_STORAGE)||'').trim()){fallback('Configurez Gemini pour une recherche IA. Sélection locale affichée ci-dessous.',false);return;}
       const prompt=fastRecommendationPrompt(query,count,genre,mood,origin,extraExcludedKeys),cacheKey=prompt,cached=recommendationResultCache.get(cacheKey);
       if(cached&&Date.now()-cached.at<30*60000){const items=normalizedFastRecommendations(cached.rows,count,extraExcludedKeys);if(items.length){showFastRecommendations(items,generation);recommendationOutcome('Sélection IA récente réutilisée.');return;}}
       const controller=new AbortController(),job={controller,generation,cancelled:false,timedOut:false,startedAt:Date.now(),done:null};let finish;job.done=new Promise(resolve=>finish=resolve);recommendationSearchJob=job;
@@ -12439,11 +12461,11 @@ Retourne UNIQUEMENT un JSON valide :
       setRecoLoading(true,'Votre libraire prépare sa selection');document.getElementById('recoSearchCancel').hidden=false;elapsed.hidden=false;elapsed.textContent='0 s';recommendationOutcome('');
       const ticker=setInterval(()=>{elapsed.textContent=Math.floor((Date.now()-job.startedAt)/1000)+' s';},1000);
       try{
-        const response=await recommendationAbortable(callGeminiAPI(prompt,null,{signal:controller.signal,priority:'foreground',requestTimeoutMs:15000,maxModels:2,maxAttempts:1,maxOutputTokens:Math.min(6500,Math.max(1200,count*300)),disableThinking:true}),controller.signal);
+        const response=await runGeminiRecommendationCall(prompt,count,controller.signal);
         if(controller.signal.aborted||recommendationSearchJob!==job)return;const rows=Array.isArray(response?.recommendations)?response.recommendations:[],items=normalizedFastRecommendations(rows,count,extraExcludedKeys);
         if(items.length){recommendationResultCache.set(cacheKey,{at:Date.now(),rows});while(recommendationResultCache.size>12)recommendationResultCache.delete(recommendationResultCache.keys().next().value);showFastRecommendations(items,generation);recommendationOutcome(items.length<count?'La recherche IA a trouvé moins de nouveaux livres que demandé.':'');}
-        else fallback('Aucune nouvelle suggestion IA. Une sélection locale est affichée.');
-      }catch(error){if(recommendationSearchJob!==job)return;if(job.cancelled)recommendationOutcome('Recherche annulée. Les suggestions précédentes sont conservées.');else if(job.timedOut)fallback('Le service IA prend trop de temps. Une sélection locale est affichée ; vous pouvez réessayer.');else fallback(geminiFriendlyError(error)+' La sélection affichée vient des filtres locaux.');}
+        else fallback('Aucune nouvelle suggestion IA. Sélection locale affichée ci-dessous.');
+      }catch(error){if(recommendationSearchJob!==job)return;if(job.cancelled)recommendationOutcome('Recherche annulée. Les suggestions précédentes sont conservées.');else if(job.timedOut)fallback('Recherche IA trop longue. Sélection locale affichée ci-dessous ; vous pouvez réessayer.');else fallback('Service IA momentanément indisponible. Sélection locale affichée ci-dessous.');}
       finally{clearTimeout(deadline);clearInterval(ticker);if(recommendationSearchJob===job){if(!job.cancelled){document.getElementById('recoLastTimingValue').textContent=((Date.now()-job.startedAt)/1000).toFixed(1)+' s';document.getElementById('recoLastTiming').hidden=false;}recommendationSearchJob=null;setRecoLoading(false);document.getElementById('recoSearchCancel').hidden=true;elapsed.hidden=true;}finish();}
     }
     function updateAuthorAutomationStatus(){
