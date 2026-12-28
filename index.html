@@ -1546,12 +1546,13 @@
           </div>
         </div>
       </div></details><details class="settings-section" id="coverSettingsSection"><summary><span>Couvertures</span><span class="settings-chevron" aria-hidden="true">⌄</span></summary><div class="settings-section-body">
+        <label class="text-xs text-ink/70 dark:text-paper/70"><input type="checkbox" id="coverPreferFolio" checked onchange="setFolioCoverPreferred(this.checked)"> Privilégier les éditions Folio</label>
         <label class="settings-field-label" for="coverRefreshMode">Édition à rechercher</label>
         <select id="coverRefreshMode" class="w-full bg-paper dark:bg-[#24201c] border border-ink/20 rounded-xl p-2.5 text-sm">
           <option value="exact">Conserver mes ISBN</option>
-          <option value="latest">Édition française récente</option>
+          <option value="latest">Folio, puis autres éditions</option>
         </select>
-        <p class="text-xs text-ink/70 dark:text-paper/70">Sans ISBN, une édition est recherchée. Le mode « Édition française récente » compare les éditions trouvées et peut changer l’ISBN et les informations d’édition.</p>
+        <p class="text-xs text-ink/70 dark:text-paper/70">Sans ISBN, Folio est recherché en priorité. Le mode « Folio, puis autres éditions » peut changer l’ISBN : il choisit d’abord une édition Folio, la plus récente parmi celles trouvées, puis une autre édition française en repli.</p>
         <label class="text-xs text-ink/70 dark:text-paper/70"><input type="checkbox" id="coverRefreshManual"> Réexaminer aussi les couvertures marquées comme choix manuels</label>
         <p class="text-xs text-ink/70 dark:text-paper/70">Décochez cette option pour conserver vos choix manuels. Elle permet aussi de réexaminer les couvertures qu’une ancienne version aurait verrouillées automatiquement.</p>
         <button type="button" id="refreshFolioCoversBtn" class="quiet-button" onclick="refreshAllCoversWithFolioPriority()">Actualiser les couvertures</button>
@@ -4238,7 +4239,7 @@
       if (!book?.title) return null;
       const match=VERIFIED_COVER_BY_KEY.get(coverBookKey(book));return match&&(!paperbackISBN(book.isbn)||paperbackISBN(match.isbn)===paperbackISBN(book.isbn))?match:null;
     }
-    const COVER_CACHE_KEY = 'ma_bibliotheque_verified_covers_v4';
+    const COVER_CACHE_KEY = 'ma_bibliotheque_verified_covers_v5';
     const coverRequests = new Map();
     let detailCoverRequest = 0;
     function coverText(value) {
@@ -4303,7 +4304,17 @@
       const date = iso ? iso[1] + '-' + (iso[2] || '01') + '-' + (iso[3] || '01') : year + '-01-01';
       return date <= new Date().toISOString().slice(0, 10) ? date : '';
     }
+    function isFolioEdition(candidate) {
+      if (candidate?.folioEdition === true) return true;
+      const metadata = [candidate?.collection, candidate?.editionCollection, candidate?.publisher, candidate?.imprint, ...(Array.isArray(candidate?.series) ? candidate.series : [candidate?.series || ''])].filter(Boolean).join(' ');
+      if (/\bfolio\b/.test(coverText(metadata))) return true;
+      try { return /(^|\.)folio-lesite\.fr$/.test(new URL(candidate?.sourceUrl || '').hostname); } catch { return false; }
+    }
     function compareCoverCandidates(a, b, mode) {
+      if (mode === 'latest' && isFolioCoverPreferred() && a.isbn !== b.isbn) {
+        const preference = Number(isFolioEdition(b)) - Number(isFolioEdition(a));
+        if (preference) return preference;
+      }
       // Publication dates compare editions, never the age of a cover design.
       const recent = coverEditionDate(b.editionDate).localeCompare(coverEditionDate(a.editionDate));
       if (mode === 'latest' && a.isbn !== b.isbn && recent) return recent;
@@ -4432,6 +4443,8 @@
       const editionDates = new Map();
       for (const row of unique.values()) { const date = coverEditionDate(row.editionDate); if (date > (editionDates.get(row.isbn) || '')) editionDates.set(row.isbn, date); }
       for (const row of unique.values()) row.editionDate = editionDates.get(row.isbn) || row.editionDate || '';
+      const folioISBNs = new Set([...unique.values()].filter(isFolioEdition).map(row => row.isbn));
+      for (const row of unique.values()) row.folioEdition = folioISBNs.has(row.isbn);
       const ranked = [...unique.values()].sort((a, b) => compareCoverCandidates(a, b, mode));
       // Load a bounded batch together; one slow image must not hide every alternative.
       for (let i = 0; i < Math.min(ranked.length, 16); i += 4) {
@@ -4485,10 +4498,15 @@
         }
         await Promise.allSettled(requests);
         let selected = await selectCoverCandidates(candidates, book, { mode, isbn, force });
-        if (!selected && mode === 'latest' && book.author) {
-          const translated = await lookupOpenLibraryCoverCandidates(book, { force, authorFallback: true }).catch(() => []);
-          translated.forEach(add);
-          selected = await selectCoverCandidates(candidates, book, { mode, isbn, force });
+        if (mode === 'latest' && book.author && (!selected || (isFolioCoverPreferred() && !isFolioEdition(selected)))) {
+          const extra = [lookupOpenLibraryCoverCandidates(book, { force, authorFallback: true })];
+          if (isFolioCoverPreferred()) {
+            const folioURL = 'https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(query + ' inpublisher:Folio') + '&printType=books&langRestrict=fr&maxResults=20&orderBy=newest';
+            extra.push(coverLookupJSON(folioURL, { force }).then(data => (data?.items || []).map(row => volumeCoverCandidate(row.volumeInfo || {}, { ...book, title: localized }, { mode, isbn })).filter(row => row && isFolioEdition(row))));
+          }
+          const results = await Promise.allSettled(extra);
+          for (const result of results) if (result.status === 'fulfilled') for (const row of result.value || []) add(row);
+          selected = await selectCoverCandidates(candidates, book, { mode, isbn, force }) || selected;
         }
         if (!selected) {
           // ISBN-13 Open Library images also support 979 ISBNs. Amazon is a fallback only.
@@ -4767,7 +4785,7 @@
     }
 
     
-    const PREFER_FOLIO_COVERS_KEY = 'ma_bibliotheque_prefer_folio_covers_v1';
+    const PREFER_FOLIO_COVERS_KEY = 'ma_bibliotheque_prefer_folio_covers_v2';
 
     function isFolioCoverPreferred() {
       const raw = localStorage.getItem(PREFER_FOLIO_COVERS_KEY);
@@ -9061,6 +9079,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     function openAccountModal() {
+      document.getElementById('coverPreferFolio').checked=isFolioCoverPreferred();
       if (typeof renderAiQueueSettingsUI === 'function') renderAiQueueSettingsUI();
       document.getElementById('accountModal').classList.remove('hidden');
       document.getElementById('accountModal').classList.add('flex');
@@ -11793,7 +11812,7 @@ Retourne UNIQUEMENT un JSON valide :
 
     window.addEventListener('online',()=>{void flushAuthorProfileSync();});
     // The selected edition's cover and ISBN travel together; Amazon is a search destination, not a stock claim.
-    const PAPERBACK_CACHE_KEY='ma_bibliotheque_french_paperbacks_v3';
+    const PAPERBACK_CACHE_KEY='ma_bibliotheque_french_paperbacks_v4';
     const paperbackJobs=new Map(),paperbackQueue=[];
     let paperbackActive=0,paperbackObserver=null;
     function paperbackISBN(value){
@@ -12731,7 +12750,7 @@ Retourne UNIQUEMENT un JSON valide :
 
     window.addEventListener('online',()=>{void flushPendingBookSync();});
     // Author bibliographies often contain original-language titles with no French poche match.
-    const EXTERNAL_DETAIL_COVER_KEY='ma_bibliotheque_external_detail_covers_v3';
+    const EXTERNAL_DETAIL_COVER_KEY='ma_bibliotheque_external_detail_covers_v4';
     let externalDetailCoverController=null,authorWorkOpenSequence=0;
     function externalCoverTitleMatches(actual,expected){const a=paperbackTitleKey(actual),e=paperbackTitleKey(expected);return paperbackTitlesMatch(actual,expected)||(a.startsWith(e+' ')&&/^(and other stories|and other tales|stories|short stories|et autres nouvelles|et autres contes)\b/.test(a.slice(e.length+1)));}
     function readExternalDetailCovers(){try{const cache=JSON.parse(localStorage.getItem(EXTERNAL_DETAIL_COVER_KEY)||'{}');return cache&&typeof cache==='object'&&!Array.isArray(cache)?cache:{};}catch{return {};}}
