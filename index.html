@@ -8896,7 +8896,12 @@ Retourne UNIQUEMENT un JSON valide :
       const topBadge = document.getElementById('searchBadgeCount');
       const statusEl = document.getElementById('openWorldStatusNote');
 
+      const seenOwKeys = new Set();
       const filteredWorks = openWorldWorkResults.filter(w => {
+        if (!w.inCatalog && typeof isStrictlyNonFrenchWork === 'function' && isStrictlyNonFrenchWork(w)) return false;
+        const dk = typeof canonicalWorkDedupKey === 'function' ? canonicalWorkDedupKey(w) : coverBookKey(w);
+        if (seenOwKeys.has(dk)) return false;
+        seenOwKeys.add(dk);
         if (openWorldScope === 'EXTERNAL') return !w.inCatalog;
         if (openWorldScope === 'CATALOG') return w.inCatalog;
         return true;
@@ -9626,12 +9631,14 @@ Retourne UNIQUEMENT un JSON valide :
       const key=unifiedQueryKey(query);if(key!==unifiedQueryKey(document.getElementById('openWorldSearchInput').value))return;
       const result=mergeUnifiedResults(query,parts,options.extra||[]),pending=Boolean(options.pending);
       const input=document.getElementById('openWorldSearchInput');
-      if(unifiedDropdownWanted&&document.activeElement===input){const filteredWorks = unifiedSearchMode === 'AUTHOR'
+      if(unifiedDropdownWanted&&document.activeElement===input){
+        const frWorks = result.works.filter(w => w.inCatalog || !isStrictlyNonFrenchWork(w));
+        const filteredWorks = unifiedSearchMode === 'AUTHOR'
           ? []
-          : result.works.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
+          : frWorks.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
         const filteredAuthors = unifiedSearchMode === 'BOOK' ? [] : result.authors;
         const list = unifiedSearchMode === 'AUTHOR'
-          ? [...filteredAuthors, ...result.works.filter(w => unifiedMatchScore(query, w.author) > 0)]
+          ? [...filteredAuthors, ...frWorks.filter(w => unifiedMatchScore(query, w.author) > 0)]
           : [...filteredWorks.filter(w => w.inCatalog), ...filteredWorks.filter(w => !w.inCatalog), ...filteredAuthors];
         renderOpenWorldDropdownList(list, query, pending);}
       if(activeAppTab==='search'&&unifiedSearchPageKey===key){
@@ -11402,8 +11409,50 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function pumpFrenchPaperbackQueue(){while(paperbackActive<2&&paperbackQueue.length){const job=paperbackQueue.shift();paperbackActive++;(async()=>{try{if(!job.force&&books.some(b=>coverBookKey(b)===job.key))return null;const edition=await lookupFrenchPaperback(job.book,{force:job.force});if(edition&&!books.some(b=>coverBookKey(b)===job.key)){applyFrenchPaperback(job.book,edition);updatePaperbackNodes(job.book);}return edition;}catch{return null;}finally{paperbackActive--;paperbackJobs.delete(job.key);pumpFrenchPaperbackQueue();}})().then(job.resolve);}}
     function ensureFrenchPaperback(book,{force=false}={}){if(!book?.title||!book.author||book.inCatalog)return Promise.resolve(null);const key=coverBookKey(book);let job=paperbackJobs.get(key);if(!job){let resolve;const promise=new Promise(r=>resolve=r);job={key,book,force,resolve,promise};paperbackJobs.set(key,job);paperbackQueue.push(job);}pumpFrenchPaperbackQueue();return job.promise.then(edition=>{if(edition&&!books.some(b=>coverBookKey(b)===key)){applyFrenchPaperback(book,edition);updatePaperbackNodes(book);}return edition;});}
-    function observeExternalPaperbackCovers(){if(!paperbackObserver&&'IntersectionObserver'in window)paperbackObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting){paperbackObserver.unobserve(entry.target);const book=openWorldWorkResults.find(w=>coverBookKey(w)===entry.target.dataset.externalCover);if(book)void ensureFrenchPaperback(book);}},{rootMargin:'160px'});for(const node of document.querySelectorAll('[data-external-cover]'))if(paperbackObserver)paperbackObserver.observe(node);}
-    function externalPaperbackCoverMarkup(book){const edition=book.frenchPaperback||cachedFrenchPaperback(book);if(edition)applyFrenchPaperback(book,edition);const url=book.coverUrl;return '<div class="external-paperback-cover" data-external-cover="'+escapeHtml(coverBookKey(book))+'"><span aria-hidden="true">▤</span>'+(url?'<img src="'+escapeHtml(url)+'" width="100" height="150" loading="lazy" decoding="async" alt="Couverture de '+escapeHtml(book.title)+'" onerror="handleExternalBookImageError(this)">':'')+'</div>';}
+    async function hydrateExternalSearchCover(book) {
+      if (!book || !book.title) return null;
+      const edition = await ensureFrenchPaperback(book).catch(() => null);
+      if (edition?.coverUrl) return edition.coverUrl;
+      if (typeof lookupExternalDetailCover === 'function') {
+        const ext = await lookupExternalDetailCover(book).catch(() => null);
+        if (ext?.coverUrl && !failedRecommendationImages.has(ext.coverUrl)) {
+          book.coverUrl = ext.coverUrl;
+          updatePaperbackNodes(book);
+          return ext.coverUrl;
+        }
+      }
+      if (typeof fallbackRecommendationCover === 'function') {
+        const fb = await fallbackRecommendationCover(book).catch(() => '');
+        if (fb && !failedRecommendationImages.has(fb)) {
+          book.coverUrl = fb;
+          updatePaperbackNodes(book);
+          return fb;
+        }
+      }
+      return '';
+    }
+    function observeExternalPaperbackCovers(){
+      if(!paperbackObserver&&'IntersectionObserver'in window)paperbackObserver=new IntersectionObserver(entries=>{
+        for(const entry of entries)if(entry.isIntersecting){
+          paperbackObserver.unobserve(entry.target);
+          const book=openWorldWorkResults.find(w=>coverBookKey(w)===entry.target.dataset.externalCover);
+          if(book)void hydrateExternalSearchCover(book);
+        }
+      },{rootMargin:'240px'});
+      for(const node of document.querySelectorAll('[data-external-cover]')){
+        if(paperbackObserver)paperbackObserver.observe(node);
+        const book=openWorldWorkResults.find(w=>coverBookKey(w)===node.dataset.externalCover);
+        if(book&&!book.coverUrl)void hydrateExternalSearchCover(book);
+      }
+    }
+    function externalPaperbackCoverMarkup(book){
+      const edition=book.frenchPaperback||cachedFrenchPaperback(book);
+      if(edition)applyFrenchPaperback(book,edition);
+      const extCached=(typeof readExternalDetailCovers==='function')?readExternalDetailCovers()[coverBookKey(book)]?.edition:null;
+      const url=(book.coverUrl||extCached?.coverUrl||'');
+      if(url&&!book.coverUrl)book.coverUrl=url;
+      return '<div class="external-paperback-cover" data-external-cover="'+escapeHtml(coverBookKey(book))+'"><span aria-hidden="true">▤</span>'+(url?'<img src="'+escapeHtml(url)+'" width="100" height="150" loading="lazy" decoding="async" alt="Couverture de '+escapeHtml(book.title)+'" onerror="handleExternalBookImageError(this)">':'')+'</div>';
+    }
     function selectedPaperbackBookFields(book){const edition=book.frenchPaperback;if(!edition)return {};return {isbn:edition.isbn,editionTitle:edition.title,editionYear:edition.editionYear,editionDate:edition.editionDate,publisher:edition.publisher,editionCollection:edition.collection,editionFormat:'Poche',editionLanguage:'fr',coverUrl:edition.coverUrl,editionSourceUrl:edition.sourceUrl};}
 
     const UI_EN={
