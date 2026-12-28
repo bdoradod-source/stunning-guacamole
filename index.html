@@ -4647,7 +4647,7 @@
           const resp=await recommendationAbortable(fetch(effectiveWorker+'/generate',{
             method:'POST',
             headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({prompt,imageBase64:base64Image||'',model:cachedGeminiModelName||'gemini-2.5-flash'}),
+            body:JSON.stringify({prompt,imageBase64:base64Image||'',model:cachedGeminiModelName||'gemini-3.5-flash-lite'}),
             signal:controller.signal
           }),controller.signal);
           let data=null;
