@@ -4653,8 +4653,10 @@
           let data=null;
           try{data=await recommendationAbortable(resp.json(),controller.signal);}catch(err){if(controller.signal.aborted)throw err;throw geminiClientError('GEMINI_INVALID_RESPONSE');}
           if(!resp.ok){
-            const err=geminiClientError(resp.status===429?'GEMINI_QUOTA':resp.status>=500?'GEMINI_BUSY':'GEMINI_HTTP_ERROR',resp.status);
-            err.message=data?.error||err.message;
+            const detail=typeof data?.error==='string'&&data.error.trim()?data.error.trim():('Erreur du service IA (HTTP '+resp.status+').');
+            const err=new Error(detail);
+            err.code=resp.status===429?'GEMINI_QUOTA':resp.status>=500?'GEMINI_BUSY':'GEMINI_HTTP_ERROR';
+            err.status=resp.status;
             throw err;
           }
           if(!data||typeof data!=='object'||!data.result||typeof data.result!=='object')throw geminiClientError('GEMINI_INVALID_RESPONSE');
@@ -4707,7 +4709,12 @@
       if(key&&key!==document.getElementById('geminiKeyInput').value.trim()){status.textContent='Enregistrez votre clé Gemini avant de tester la connexion.';status.dataset.state='pending';return;}
       button.disabled=true;status.textContent='Test de connexion à Gemini…';status.dataset.state='pending';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
       try{resetGeminiClient();const data=await callGeminiAPI('Réponds uniquement en JSON : {"ok":true}.',null,{signal:controller.signal,maxModels:2,maxAttempts:1,maxOutputTokens:1024,disableThinking:true,priority:'foreground'});if(data?.ok!==true)throw geminiClientError('GEMINI_INVALID_RESPONSE');status.textContent='Gemini répond correctement. La recherche IA est disponible.';status.dataset.state='saved';}
-      catch(error){status.textContent=controller.signal.aborted?'Gemini n’a pas répondu à temps. Vous pouvez réessayer.':geminiFriendlyError(error);status.dataset.state='error';}
+      catch(error){
+        const fallback=controller.signal.aborted?'Gemini n’a pas répondu à temps. Vous pouvez réessayer.':geminiFriendlyError(error);
+        const msg=error?.message&&error.message!==fallback&&!/^GEMINI_/.test(error.message)?error.message:fallback;
+        status.textContent=msg;
+        status.dataset.state='error';
+      }
       finally{clearTimeout(timer);button.disabled=false;}
     }
 
