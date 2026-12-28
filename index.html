@@ -4644,12 +4644,31 @@
         options.signal?.addEventListener('abort',abort,{once:true});
         const timer=setTimeout(()=>{timedOut=true;controller.abort();},options.requestTimeoutMs||20000);
         try{
-          const resp=await recommendationAbortable(fetch(effectiveWorker+'/generate',{
-            method:'POST',
-            headers:{'Content-Type':'application/json'},
-            body:JSON.stringify({prompt,imageBase64:base64Image||'',model:cachedGeminiModelName||'gemini-3.5-flash-lite'}),
-            signal:controller.signal
-          }),controller.signal);
+          const preferredModels=Array.isArray(options.preferredModels)&&options.preferredModels.length?options.preferredModels:[];
+          const modelsToTry=[...new Set([...(cachedGeminiModelName?[cachedGeminiModelName]:[]),...preferredModels,...FALLBACK_GEMINI_MODELS])];
+          let resp=null,data=null;
+          for(let i=0;i<modelsToTry.length;i++){
+            const modelId=modelsToTry[i];
+            resp=await recommendationAbortable(fetch(effectiveWorker+'/generate',{
+              method:'POST',
+              headers:{'Content-Type':'application/json'},
+              body:JSON.stringify({prompt,imageBase64:base64Image||'',model:modelId}),
+              signal:controller.signal
+            }),controller.signal);
+            try{data=await recommendationAbortable(resp.json(),controller.signal);}catch(err){if(controller.signal.aborted)throw err;throw geminiClientError('GEMINI_INVALID_RESPONSE');}
+            if(resp.ok){
+              if(data&&typeof data==='object'&&data.result&&typeof data.result==='object')cachedGeminiModelName=modelId;
+              break;
+            }
+            const detail=typeof data?.error==='string'&&data.error.trim()?data.error.trim():('Erreur du service IA (HTTP '+resp.status+').');
+            if((resp.status===404||resp.status===400||/model|not found|unsupported/i.test(detail))&&i+1<modelsToTry.length){
+              continue;
+            }
+            const err=new Error(detail);
+            err.code=resp.status===429?'GEMINI_QUOTA':resp.status>=500?'GEMINI_BUSY':'GEMINI_HTTP_ERROR';
+            err.status=resp.status;
+            throw err;
+          }
           let data=null;
           try{data=await recommendationAbortable(resp.json(),controller.signal);}catch(err){if(controller.signal.aborted)throw err;throw geminiClientError('GEMINI_INVALID_RESPONSE');}
           if(!resp.ok){
