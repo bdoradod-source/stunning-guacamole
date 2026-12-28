@@ -3408,9 +3408,18 @@
         document.getElementById('fbStatusPill').className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold';
 
         fbAuth.onAuthStateChanged(async (user) => {
+          const previousUid = currentUser?.uid || '';
+          if (previousUid && previousUid !== (user?.uid || '')) {
+            saveAccountBooksCache(previousUid, books);
+          }
           currentUser = user;
           updateAuthUI(user);
           if (user) {
+            const cachedForAccount = loadAccountBooksCache(user.uid);
+            if (Array.isArray(cachedForAccount)) {
+              books = cachedForAccount.map((b, i) => mergeHistoricalContext(migrateLibraryBook(b, i), { origin: 'restore' }));
+              saveLocalBooks({ origin: 'cloud' });
+            }
             hydrateAuthorAiFromStorageAndCloud();
             subscribeToUserBooks(user.uid);
           } else {
@@ -3450,8 +3459,54 @@
       }
     }
 
+    const ACCOUNT_BOOKS_PREFIX = 'ma_bibliotheque_books_account_v1_';
+    const ACCOUNT_EMPTY_FLAG_PREFIX = 'ma_bibliotheque_empty_cloud_v1_';
+
+    function getAccountStorageKey(uid) {
+      return `${ACCOUNT_BOOKS_PREFIX}${uid}`;
+    }
+
+    function getAccountEmptyFlagKey(uid) {
+      return `${ACCOUNT_EMPTY_FLAG_PREFIX}${uid}`;
+    }
+
+    function saveAccountBooksCache(uid, list) {
+      if (!uid) return;
+      try {
+        localStorage.setItem(getAccountStorageKey(uid), JSON.stringify(list));
+      } catch {}
+    }
+
+    function loadAccountBooksCache(uid) {
+      if (!uid) return null;
+      try {
+        const raw = localStorage.getItem(getAccountStorageKey(uid));
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+
     async function firebaseSignOut() {
+      const prevUid = currentUser?.uid || '';
+      if (prevUid) {
+        saveAccountBooksCache(prevUid, books);
+      }
       if (fbAuth) await fbAuth.signOut();
+      currentUser = null;
+      books = [];
+      lastSavedLibrary = '';
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      snapshotLibrary();
+      invalidateLibraryViews();
+      populateGenreFilter();
+      updateAuthUI(null);
+      if (activeAppTab === 'catalog') renderBooks();
+      else if (activeAppTab === 'stats') renderStats();
+      else if (activeAppTab === 'authors') renderAuthorsAtlas();
+      else if (activeAppTab === 'order') renderOrderView();
+      else if (activeAppTab === 'reco') generateRecommendations();
       showToast('Déconnecté de Google.', 'info');
     }
 
@@ -3563,14 +3618,46 @@
       const colRef=fbDb.collection('users').doc(uid).collection('books');
       unsubscribeFirestore=colRef.onSnapshot(async snapshot=>{
         if(currentUser?.uid!==uid)return;
-        if(snapshot.empty){if(!snapshot.metadata?.fromCache){if(Object.values(readBookSyncOutbox()).some(entry=>entry.uid===uid))void flushPendingBookSync();else if(books.length)await syncLocalToFirestore();}return;}
+        if(snapshot.empty){
+          if(!snapshot.metadata?.fromCache){
+            const hasPending=Object.values(readBookSyncOutbox()).some(entry=>entry.uid===uid);
+            const wasIntentionallyEmpty=localStorage.getItem(getAccountEmptyFlagKey(uid))==='1';
+            if(hasPending){
+              void flushPendingBookSync();
+            }else if(!wasIntentionallyEmpty&&books.length){
+              await syncLocalToFirestore();
+            }else{
+              localStorage.setItem(getAccountEmptyFlagKey(uid),'1');
+              books=[];
+              saveLocalBooks({origin:'cloud'});
+              saveAccountBooksCache(uid,[]);
+            }
+          }
+          return;
+        }
+        localStorage.removeItem(getAccountEmptyFlagKey(uid));
         const next=[],migrations=[],seen=new Set();let index=0;
         snapshot.forEach(doc=>{const raw={id:doc.id,...doc.data()},effective=cloudBookWithPendingEdits(raw,uid,snapshot);seen.add(raw.id);if(!effective)return;const previous=books.find(book=>book.id===raw.id)||bookSnapshots.get(raw.id),book=mergeHistoricalContext(migrateLibraryBook(effective,index++,previous),{origin:'cloud',previous});next.push(book);
           if(!snapshot.metadata?.hasPendingWrites&&!snapshot.metadata?.fromCache&&raw.historicalContext===book.historicalContext&&contextRevision(raw)>=contextRevision(book))contextSyncAcknowledged.set(uid+'|'+book.id,contextRevision(book));
           if(raw.metadataVersion!==3||raw.year!==book.year||raw.genre!==book.genre||raw.coverUrl!==book.coverUrl||String(raw.historicalContext||'')!==String(book.historicalContext||'')||JSON.stringify(raw.enrichmentState||{})!==JSON.stringify(book.enrichmentState||{}))migrations.push(book);
         });
         for(const pending of Object.values(readBookSyncOutbox()))if(pending.uid===uid&&pending.op==='put'&&!seen.has(pending.bookId)){const previous=books.find(book=>book.id===pending.bookId);next.push(mergeHistoricalContext(migrateLibraryBook(pending.book,index++,previous),{origin:'cloud',previous}));}
-        books=next;saveLocalBooks({origin:'cloud'});if(currentDetailBookId)renderSavedHistoricalContext(books.find(book=>book.id===currentDetailBookId));
+        // Reconcile any local-only books added before sign-in so they are not silently dropped
+        const existingKeys=new Set(next.map(b=>b.id+'|'+coverBookKey(b)));
+        const existingTitleAuthorKeys=new Set(next.map(b=>coverBookKey(b)));
+        for(const localBook of books){
+          const fullKey=localBook.id+'|'+coverBookKey(localBook);
+          const taKey=coverBookKey(localBook);
+          if(!existingKeys.has(fullKey)&&!existingTitleAuthorKeys.has(taKey)){
+            const migratedLocal=mergeHistoricalContext(migrateLibraryBook(localBook,index++,localBook),{origin:'local',previous:localBook});
+            next.push(migratedLocal);
+            stageBookSync(migratedLocal,{uid,force:true});
+          }
+        }
+        books=next;
+        saveAccountBooksCache(uid,books);
+        saveLocalBooks({origin:'cloud'});
+        if(currentDetailBookId)renderSavedHistoricalContext(books.find(book=>book.id===currentDetailBookId));
         for(let i=0;i<migrations.length;i+=2)await Promise.all(migrations.slice(i,i+2).filter(book=>!contextWritePipelines.has(uid+'|'+book.id)).map(book=>upsertBookCloud(book)));
         void flushPendingBookSync();void flushPendingContextSync();
       });
@@ -7725,7 +7812,7 @@ Retourne UNIQUEMENT un JSON valide :
       if (highlightsEl) {
         const items = commentedBooks.length > 0
           ? commentedBooks.slice(0, 6).map(b => `
-              <div onclick="event.stopPropagation(); openDetailModal('${escapeHtml(b.id)}')" class="cursor-pointer bg-paper/85 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5 transition">
+              <div data-highlight-book-id="${escapeHtml(b.id)}" class="cursor-pointer bg-paper/85 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5 transition">
                 <div class="flex items-center justify-between gap-2">
                   <p class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(b.title)}</p>
                   ${b.rating ? `<span class="text-xs font-bold text-amber-500 shrink-0">★${b.rating}/5</span>` : ''}
@@ -7735,7 +7822,7 @@ Retourne UNIQUEMENT un JSON valide :
               </div>
             `).join('')
           : ratedBooks.slice(0, 6).map(b => `
-              <div onclick="event.stopPropagation(); openDetailModal('${escapeHtml(b.id)}')" class="cursor-pointer bg-paper/85 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5 transition">
+              <div data-highlight-book-id="${escapeHtml(b.id)}" class="cursor-pointer bg-paper/85 dark:bg-[#1a1714] hover:bg-cream dark:hover:bg-white/10 border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5 transition">
                 <div class="flex items-center justify-between gap-2">
                   <p class="font-serif text-base font-bold text-ink dark:text-paper truncate">${escapeHtml(b.title)}</p>
                   <span class="text-xs font-bold text-amber-500 shrink-0">${'★'.repeat(b.ratingNum)}</span>
@@ -7746,6 +7833,15 @@ Retourne UNIQUEMENT un JSON valide :
             `).join('');
 
         highlightsEl.innerHTML = items || `<p class="col-span-full text-xs text-ink/65 dark:text-paper/65 bg-paper/80 dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-4">Aucun commentaire ni note enregistré pour le moment. Ouvrez n'importe quel livre depuis le Catalogue pour le noter ou écrire vos impressions.</p>`;
+        if (!highlightsEl.dataset.delegated) {
+          highlightsEl.dataset.delegated = '1';
+          highlightsEl.addEventListener('click', (ev) => {
+            const card = ev.target.closest('[data-highlight-book-id]');
+            if (!card) return;
+            ev.stopPropagation();
+            openDetailModal(card.dataset.highlightBookId);
+          });
+        }
       }
     }
 
@@ -8790,7 +8886,8 @@ Retourne UNIQUEMENT un JSON valide :
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!Array.isArray(parsed)) throw new Error('Format attendu : tableau JSON.');
-          books = parsed.map((b, idx) => ({
+          const previousBooks = books;
+          const importedBooks = parsed.map((b, idx) => ({
             ...b,
             id: b.id || 'imp_' + Date.now() + '_' + idx,
             createdAt:b.createdAt || b.addedAt || Date.now()-idx,
@@ -8811,7 +8908,12 @@ Retourne UNIQUEMENT un JSON valide :
             notes: b.notes || '',
             updatedAt: Date.now() - idx
           }));
-          saveLocalBooks({origin:'import'});
+          books = importedBooks;
+          if (!saveLocalBooks({origin:'import'})) {
+            books = previousBooks;
+            saveLocalBooks({origin:'restore'});
+            return;
+          }
           generateRecommendations();
           renderAuthorsAtlas();
           renderStats();
@@ -9179,38 +9281,16 @@ Retourne UNIQUEMENT un JSON valide :
     });
 
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-      const swCode = `
-        const CACHE_NAME = 'ma-bibliotheque-v1';
-        self.addEventListener('install', (event) => {
-          self.skipWaiting();
-        });
-        self.addEventListener('activate', (event) => {
-          event.waitUntil(
-            caches.keys().then((keys) => Promise.all(
-              keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-            ))
-          );
-          self.clients.claim();
-        });
-        self.addEventListener('fetch', (event) => {
-          if (event.request.method !== 'GET') return;
-          const url = new URL(event.request.url);
-          if (url.origin === self.location.origin) {
-            event.respondWith(
-              fetch(event.request).then((res) => {
-                const clone = res.clone();
-                caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});
-                return res;
-              }).catch(() => caches.match(event.request))
-            );
-          }
-        });
-      `;
-      try {
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(swBlob);
-        navigator.serviceWorker.register(swUrl).catch(() => {});
-      } catch (e) {}
+      (async () => {
+        try {
+          const probe = await fetch('./sw.js', { cache: 'no-store' });
+          if (!probe.ok) return;
+          const reg = await navigator.serviceWorker.register('./sw.js');
+          if (!reg) throw new Error('Enregistrement du Service Worker indisponible.');
+        } catch (e) {
+          console.warn('Service Worker indisponible :', e);
+        }
+      })();
     }
 
     // Local-first rendering: only the active view may perform work or start lookups.
@@ -12248,7 +12328,19 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     const _origSaveLocalBooks=saveLocalBooks;
-    saveLocalBooks=function(options={}){const before=lastSavedLibrary,result=_origSaveLocalBooks(options);if(result){if(options.origin!=='cloud')queueChangedBooksForSync(before);scheduleAutomaticEnrichment();}return result;};
+    saveLocalBooks=function(options={}){
+      const before=lastSavedLibrary,result=_origSaveLocalBooks(options);
+      if(result){
+        if(currentUser?.uid){
+          saveAccountBooksCache(currentUser.uid,books);
+          if(books.length>0)localStorage.removeItem(getAccountEmptyFlagKey(currentUser.uid));
+          else if(options.origin!=='cloud')localStorage.setItem(getAccountEmptyFlagKey(currentUser.uid),'1');
+        }
+        if(options.origin!=='cloud')queueChangedBooksForSync(before);
+        scheduleAutomaticEnrichment();
+      }
+      return result;
+    };
 
     window.addEventListener('online',()=>{void flushPendingBookSync();});
     // Author bibliographies often contain original-language titles with no French poche match.
