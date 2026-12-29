@@ -244,10 +244,10 @@
 .quiet-button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;}
 .header-actions{gap:6px;}.header-actions button{height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;}
 .header-actions #languageToggleBtn,.header-actions #themeToggleBtn,.header-actions #accountBtn{width:44px;min-width:44px;padding:0;border-radius:11px;}
-.search-pref-control{display:inline-flex;align-items:center;gap:6px;height:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);flex-shrink:0;transition:border-color .15s ease,background-color .15s ease;}
+.search-pref-control{display:inline-flex;align-items:center;gap:4px;height:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);flex-shrink:0;transition:border-color .15s ease,background-color .15s ease;}
 .search-pref-control:focus-within{border-color:var(--accent);}
 .search-pref-label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;line-height:1.1;}
-.edition-lang-select{height:42px;min-height:42px;padding:0 4px 0 0;border:0 !important;background:transparent !important;color:var(--ink);font-size:12px !important;font-weight:750;letter-spacing:.02em;cursor:pointer;flex-shrink:0;}
+.edition-lang-select{height:42px;min-height:42px;padding:0 2px 0 0;border:0 !important;background:transparent !important;color:var(--ink);font-size:12px !important;font-weight:750;letter-spacing:.02em;cursor:pointer;flex-shrink:0;max-width:46px;}
 @media(max-width:1023px){.search-pref-label{display:none;}.search-pref-control{padding:0 8px;}}
 @media(max-width:359px){.search-pref-control{padding:0 6px;}.edition-lang-select{font-size:11px !important;}}
 .header-actions #topAddBookBtn{border-radius:11px;box-shadow:none;}.header-actions #topAddBookBtn>span:first-child{font-size:23px;font-weight:400;line-height:1;}
@@ -511,7 +511,7 @@
   <header class="app-header"><div class="header-shell">
       <button type="button" class="app-brand" onclick="showLibraryHome()" aria-label="Ma Bibliothèque, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 4.8 6.4 4.5 3.5 5.2v12.6c2.9-.7 6.3-.4 8.5 1.3 2.2-1.7 5.6-2 8.5-1.3V5.2c-2.9-.7-6.3-.4-8.5 1.3Z"/><path d="M12 6.5v12.6"/><path d="M16 5.2v6.2l1.8-1.1 1.7 1.1V5.2" stroke="var(--accent, #bb5030)" stroke-width="1.6"/></svg></span><span><span class="brand-title">Ma Bibliothèque</span><span id="syncBadge" class="block">Mode local</span></span></button>
       <div class="search-composer relative"><div class="search-mode-toggle" role="group" aria-label="Type de recherche"><button type="button" id="searchMode-book" class="search-mode-btn" data-mode="BOOK" aria-pressed="true" onclick="setUnifiedSearchMode('BOOK')">Livre</button><button type="button" id="searchMode-author" class="search-mode-btn" data-mode="AUTHOR" aria-pressed="false" onclick="setUnifiedSearchMode('AUTHOR')">Auteur</button></div><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher un livre ou un auteur" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
-      <div class="header-actions"><label class="search-pref-control" for="editionLangSelect" title="Préférence de recherche"><span class="search-pref-label">Préférence de recherche</span><select id="editionLangSelect" class="edition-lang-select" data-no-translate onchange="setPreferredEditionMarket(this.value)" aria-label="Préférence de recherche"><option value="FR">FR</option><option value="EN">EN</option><option value="PL">PL</option></select></label><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
+      <div class="header-actions"><label class="search-pref-control" for="editionLangSelect" title="Édition cible de recherche (FR / EN / PL)"><span class="search-pref-label">Édition</span><select id="editionLangSelect" class="edition-lang-select" data-no-translate onchange="setPreferredEditionMarket(this.value)" aria-label="Édition cible de recherche"><option value="FR">FR</option><option value="EN">EN</option><option value="PL">PL</option></select></label><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Langue actuelle : Français (cliquer pour passer en anglais)" aria-pressed="false" title="FR · Passer en anglais (EN)">FR</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
     </div></header>
 
   <!-- MAIN CONTAINER -->
@@ -9448,9 +9448,10 @@ Retourne UNIQUEMENT un JSON valide :
         return true;
       });
 
+      const visibleTotal = filteredWorks.length + filteredAuthors.length;
       if (wBadge) wBadge.textContent = `(${filteredWorks.length})`;
       if (aBadge) aBadge.textContent = `(${filteredAuthors.length})`;
-      if (topBadge) topBadge.textContent = String(filteredWorks.length + filteredAuthors.length);
+      if (topBadge) topBadge.textContent = String(visibleTotal);
       if (statusEl) {
         statusEl.textContent = `${filteredWorks.length} œuvre(s) · ${filteredAuthors.length} auteur(s)`;
       }
@@ -9488,9 +9489,7 @@ Retourne UNIQUEMENT un JSON valide :
                   <button type="button" onclick="event.stopPropagation(); jumpToAuthorTabFromSearch('${escapeHtml(w.author.replace(/'/g, "&#39;"))}')" class="text-xs font-semibold text-terracotta hover:underline text-left">
                     ${safeAuthor} →
                   </button>
-                  <p class="text-[11px] font-semibold text-ink/70 dark:text-paper/70 flex items-center gap-1.5">
-                    ${origMeta.flagHtml}<span>Origine : ${escapeHtml(wOrigNorm)}${origMeta.code && origMeta.code !== '—' ? ` (${escapeHtml(origMeta.code)})` : ''}</span>
-                  </p>
+                  ${wOrigNorm && wOrigNorm !== 'Origine à préciser' ? `<p class="text-[11px] font-semibold text-ink/70 dark:text-paper/70 flex items-center gap-1.5">${origMeta.flagHtml}<span>Origine : ${escapeHtml(wOrigNorm)}${origMeta.code && origMeta.code !== '—' ? ` (${escapeHtml(origMeta.code)})` : ''}</span></p>` : ''}
                   ${wMetaBadges.length ? `<div class="flex flex-wrap items-center gap-1">${wMetaBadges.map(b => `<span class="text-[10px] font-medium px-2 py-0.5 rounded-md bg-cream/70 dark:bg-white/10 border border-ink/10 dark:border-white/10 text-ink/75 dark:text-paper/75">${b}</span>`).join('')}</div>` : ''}
                   <p class="text-xs text-ink/80 dark:text-paper/80 leading-relaxed whitespace-pre-line">${safeDesc}</p>
                 </div>
@@ -9507,21 +9506,29 @@ Retourne UNIQUEMENT un JSON valide :
             `;
           }).join('');
           for (const w of filteredWorks) {
-            if (!w.coverUrl && typeof resolveBookCover === 'function') {
-              void resolveBookCover(w).then(res => {
-                if (!res?.coverUrl) return;
-                w.coverUrl = res.coverUrl;
+            if (!w.coverUrl) {
+              void (async () => {
+                let foundUrl = '';
+                if (typeof resolveBookCover === 'function') {
+                  const res = await resolveBookCover(w, { force: true, maxAttempts: 3 }).catch(() => null);
+                  if (res?.coverUrl) foundUrl = res.coverUrl;
+                }
+                if (!foundUrl && typeof fallbackRecommendationCover === 'function') {
+                  foundUrl = await fallbackRecommendationCover(w).catch(() => '');
+                }
+                if (!foundUrl) return;
+                w.coverUrl = foundUrl;
                 const node = worksEl.querySelector('[data-external-cover="' + CSS.escape(coverBookKey(w)) + '"]');
                 if (node && !node.querySelector('img')) {
                   const img = document.createElement('img');
-                  img.src = res.coverUrl;
+                  img.src = foundUrl;
                   img.alt = w.title || '';
                   img.loading = 'lazy';
                   img.decoding = 'async';
                   img.referrerPolicy = 'no-referrer';
                   node.appendChild(img);
                 }
-              }).catch(() => {});
+              })().catch(() => {});
             }
           }
         }
@@ -12009,7 +12016,9 @@ Retourne UNIQUEMENT un JSON valide :
       if(book.inCatalog||books.some(b=>coverBookKey(b)===coverBookKey(book)))return '';
       const edition=book.frenchPaperback||cachedFrenchPaperback(book),isbn=paperbackISBN(edition?.isbn);if(edition&&!book.frenchPaperback)book.frenchPaperback=edition;
       if(!isbn&&!edition?.collection)return '';
-      return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(edition?.collection?'<span class="paperback-label">Poche français · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span>':'')+(isbn?'<span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'</div>';
+      const rawLang=String(edition?.language||book?.language||'').toLowerCase();
+      const langPrefix=(rawLang==='en'||rawLang==='eng')?'Édition EN':(rawLang==='pl'||rawLang==='pol')?'Édition PL':'Édition FR';
+      return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(edition?.collection?'<span class="paperback-label">'+langPrefix+' · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span>':'')+(isbn?'<span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'</div>';
     }
     async function lookupFrenchPaperback(book,{force=false}={}){
       if(!force){const cached=cachedFrenchPaperback(book);if(cached!==undefined){if(cached){const preferred=await preferAmazonISBNImage(cached);saveFrenchPaperback(book,preferred);return preferred;}}}
