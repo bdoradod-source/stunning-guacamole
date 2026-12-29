@@ -1229,7 +1229,7 @@
   <!-- MODAL: ADD / EDIT BOOK -->
   <div id="bookModal" class="fixed inset-0 bg-ink/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="add-book-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 shadow-xl">
-      <header class="add-book-header"><div><h3 id="modalTitle">Ajouter un livre</h3><p id="addBookSubtitle">Trouvez un titre, scannez une couverture ou saisissez le livre.</p></div><button type="button" class="add-book-close" onclick="closeBookModal()" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <header class="add-book-header"><div class="min-w-0"><div class="inline-flex items-center gap-2"><h3 id="modalTitle">Ajouter un livre</h3><span id="bookModalEnrichSpinIcon" class="hidden inline-flex items-center justify-center w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin shrink-0" title="Enrichissement en cours…" aria-label="Enrichissement en cours" role="status"></span></div><p id="addBookSubtitle">Trouvez un titre, scannez une couverture ou saisissez le livre.</p></div><button type="button" class="add-book-close" onclick="closeBookModal()" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
       <input type="hidden" id="editBookId">
       <div id="addBookMethods" class="add-book-methods" role="tablist" aria-label="Méthode d’ajout"><button type="button" id="addBookTab-search" role="tab" aria-selected="true" aria-controls="addBookSearchPanel" onclick="setAddBookMethod('search',{focus:true})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span>Rechercher</span></button><button type="button" id="addBookTab-photo" role="tab" aria-selected="false" aria-controls="addBookPhotoPanel" onclick="setAddBookMethod('photo',{focus:true})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z"/><circle cx="12" cy="13" r="4"/></svg><span>Photo</span></button><button type="button" id="addBookTab-manual" role="tab" aria-selected="false" aria-controls="manualBookFields" onclick="setAddBookMethod('manual',{focus:true})"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/></svg><span>Saisir</span></button></div>
       <div class="add-book-body"><div id="bookDraftNotice" hidden role="status"><span id="bookDraftMessage"></span><button type="button" onclick="discardCurrentBookDraft()">Effacer le brouillon</button></div>
@@ -1389,7 +1389,7 @@
   <!-- MODAL: FICHE DETAILLEE DU LIVRE -->
   <div id="bookDetailModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="book-detail-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto pb-7 sm:pb-6">
-<div id="detailEnrichLoadingBanner" class="hidden mb-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-terracotta/10 border border-terracotta/30 text-terracotta text-xs font-semibold" role="status" aria-live="polite"><span class="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin shrink-0"></span><span id="detailEnrichLoadingText">Enrichissement de la fiche en cours…</span></div><div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span id="detailToolbarTitle" class="detail-toolbar-label truncate" data-no-translate></span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="detailEnrichLoadingBanner" class="hidden mb-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-terracotta/10 border border-terracotta/30 text-terracotta text-xs font-semibold" role="status" aria-live="polite"><span class="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin shrink-0"></span><span id="detailEnrichLoadingText">Enrichissement de la fiche en cours…</span></div><div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span id="detailToolbarTitle" class="detail-toolbar-label truncate" data-no-translate></span><span id="detailEnrichSpinIcon" class="hidden inline-flex items-center justify-center w-4 h-4 mr-1.5 border-2 border-terracotta border-t-transparent rounded-full animate-spin shrink-0" title="Enrichissement en cours…" aria-label="Enrichissement en cours" role="status"></span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="detail-heading flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
           <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
@@ -5209,12 +5209,14 @@
       badge.textContent = 'Recherche...';
       if (spinEl) spinEl.classList.remove('hidden');
       if (enrichBtn) enrichBtn.disabled = true;
+      syncBookModalEnrichmentIndicators();
       let data = null;
       try {
         data = await enrichWithAIAndSources(title, author);
       } catch (e) {} finally {
         if (spinEl) spinEl.classList.add('hidden');
         if (enrichBtn) enrichBtn.disabled = false;
+        syncBookModalEnrichmentIndicators();
       }
       if (hasEnrichmentPayload(data)) {
         if (data.year && !document.getElementById('bookYearInput').value) document.getElementById('bookYearInput').value = data.year;
@@ -5318,6 +5320,7 @@
         }
         if (saved.critics && critSec && critEl) {
           work.critics = saved.critics;
+          critEl.textContent = saved.critics;
           critSec.classList.remove('hidden');
         }
         return;
@@ -5637,10 +5640,13 @@ Retourne UNIQUEMENT un JSON valide :
       } else { descSec.classList.add('hidden'); }
       renderSavedHistoricalContext(bookItem);
       const critSec = document.getElementById('detailCriticsSection');
-      if (bookItem.critics && bookItem.critics.trim()) {
-        document.getElementById('detailCritics').textContent = bookItem.critics;
+      const critEl = document.getElementById('detailCritics');
+      if (critSec && critEl) {
         critSec.classList.remove('hidden');
-      } else { critSec.classList.add('hidden'); }
+        critEl.textContent = (bookItem.critics && bookItem.critics.trim())
+          ? bookItem.critics.trim()
+          : 'Aucune critique ou réception littéraire renseignée pour le moment.';
+      }
       const notesSec = document.getElementById('detailNotesSection');
       if (bookItem.notes && bookItem.notes.trim()) {
         document.getElementById('detailNotes').textContent = bookItem.notes;
@@ -5957,7 +5963,8 @@ Retourne UNIQUEMENT un JSON valide :
       renderAiQueueSettingsUI();
     }
 
-    function updateAiQueueBadgeUI() {
+    function updateAiQueueBadgeUI(...args){ const r = _origUpdateAiQueueBadgeUI(...args); syncBookModalEnrichmentIndicators(); return r; }
+    function _origUpdateAiQueueBadgeUI() {
       const badge = document.getElementById('aiQueueStatusBadge');
       const allCatBtn = document.getElementById('enrichAllCatalogBtn');
       const remaining = aiTaskQueue.length;
@@ -10594,10 +10601,44 @@ Retourne UNIQUEMENT un JSON valide :
       const pending=Object.values(readContextOutbox()).filter(item=>item.uid===currentUser.uid);
       for(const item of pending){if(contextWritePipelines.has(currentUser.uid+'|'+item.bookId))continue;const book=books.find(b=>b.id===item.bookId&&coverBookKey(b)===item.key);if(!book)continue;await upsertBookCloud(book);}
     }
+
+    function isBookCurrentlyEnriching(book){
+      if(!book)return false;
+      const key=coverBookKey(book);
+      if(!key||key==='|')return false;
+      if(activeEnrichmentTask?.kind==='book'&&activeEnrichmentTask.bookId===book.id)return true;
+      if(book.id&&aiQueuedKeys.has('book:'+book.id))return true;
+      return aiTaskQueue.some(task=>task?.kind==='book'&&task.bookId===book.id);
+    }
+
+    function syncBookModalEnrichmentIndicators(){
+      const detailIcon=document.getElementById('detailEnrichSpinIcon');
+      if(detailIcon){
+        const modalOpen=!document.getElementById('bookDetailModal')?.classList.contains('hidden');
+        const bannerVisible=!document.getElementById('detailEnrichLoadingBanner')?.classList.contains('hidden');
+        const currentBook=currentDetailBookId?books.find(b=>b.id===currentDetailBookId):null;
+        const activeBook=currentBook||currentExternalSearchWork||null;
+        const shouldSpin=modalOpen&&(bannerVisible||isBookCurrentlyEnriching(activeBook));
+        detailIcon.classList.toggle('hidden',!shouldSpin);
+      }
+      const addEditIcon=document.getElementById('bookModalEnrichSpinIcon');
+      if(addEditIcon){
+        const modalOpen=!document.getElementById('bookModal')?.classList.contains('hidden');
+        const spinVisible=!document.getElementById('modalEnrichSpinner')?.classList.contains('hidden');
+        const editId=document.getElementById('editBookId')?.value||'';
+        const formTitle=document.getElementById('bookTitleInput')?.value||'';
+        const formAuthor=document.getElementById('bookAuthorInput')?.value||'';
+        const formBook=editId?books.find(b=>b.id===editId):(formTitle?{title:formTitle,author:formAuthor}:null);
+        const shouldSpin=modalOpen&&(spinVisible||Boolean(addBookMetadataBusy)||isBookCurrentlyEnriching(formBook));
+        addEditIcon.classList.toggle('hidden',!shouldSpin);
+      }
+    }
+
     function renderSavedHistoricalContext(book){
       if(!book)return;const real=meaningfulHistoricalContext(book.historicalContext),text=document.getElementById('detailHistoricalContext'),status=document.getElementById('detailContextSaveStatus');
       if(text)text.textContent=real?book.historicalContext:'Ce contexte historique n’est pas encore renseigné.';
       if(status){status.dataset.complete=String(real);const revision=contextRevision(book),pending=currentUser&&readContextOutbox()[currentUser.uid+'|'+book.id];status.textContent=!real?'À compléter':localContextSaveFailures.has(book.id)?'Non enregistré : exportez une sauvegarde.':currentUser?(pending?'Enregistré sur cet appareil · synchronisation en attente':(contextSyncAcknowledged.get(currentUser.uid+'|'+book.id)||0)>=revision?'Enregistré et synchronisé':'Enregistré sur cet appareil'):'Enregistré sur cet appareil';}
+      syncBookModalEnrichmentIndicators();
       const button=document.getElementById('detailEnrichAIBtn');if(button){const missing=missingBookEnrichmentFields(book),canRefresh=hasAnyMissingDetailField(book),queued=aiQueuedKeys.has('book:'+book.id);button.disabled=!canRefresh||queued;const label=queued?'Enrichissement en cours…':!canRefresh?'Fiche à jour':!missing.length?'Rechercher couverture et infos':'Compléter la fiche';button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-busy',String(queued));}
       const badge=document.getElementById('detailAiStatus');if(badge)badge.textContent=isBookEnriched(book)?'Fiche complète':'Fiche à compléter';
     }
@@ -10675,11 +10716,13 @@ Retourne UNIQUEMENT un JSON valide :
       const showDetailSpin=(msg='Enrichissement de la fiche en cours…')=>{
         if(bannerText)bannerText.textContent=msg;
         if(banner)banner.classList.remove('hidden');
-        if(btn){btn.disabled=true;btn.classList.add('animate-spin');}
+        if(btn)btn.disabled=true;
+        syncBookModalEnrichmentIndicators();
       };
       const hideDetailSpin=()=>{
         if(banner)banner.classList.add('hidden');
-        if(btn){btn.disabled=false;btn.classList.remove('animate-spin');}
+        if(btn)btn.disabled=false;
+        syncBookModalEnrichmentIndicators();
       };
       const book=books.find(b=>b.id===currentDetailBookId);
       if(book){
