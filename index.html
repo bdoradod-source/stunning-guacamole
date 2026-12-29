@@ -10121,21 +10121,32 @@ Retourne UNIQUEMENT un JSON valide :
       if(!unifiedSearchText(query))return [];
       const works=[],authors=[],seenWorks=new Set(),seenAuthors=new Set();
       const addWork=(book,inCatalog)=>{const score=book?.title?unifiedMatchScore(query,book.title+' '+book.author):0;if(!score)return;const key=unifiedWorkKey(book);if(seenWorks.has(key))return;seenWorks.add(key);works.push({...book,kind:'work',inCatalog,matchScore:score,description:book.description||book.synopsis||book.reason||'',subtitle:book.author+(inCatalog?' · Dans votre bibliothèque':' · Autre livre')+(score<80?' · Correspondance proche':'')});};
-      for(const book of books)addWork(book,true);for(const book of CURATED_POOL||[])addWork(book,false);
+      for(const book of books)addWork(book,true);for(const book of CURATED_POOL||[])addWork(book,false);for(const book of VERIFIED_EDITION_COVERS||[])addWork({...book,language:'fr',category:book.publisher||'Folio',genre:normalizeGenre('',book.publisher||'',book.title)},false);
       const addAuthor=(name,known={})=>{const score=unifiedMatchScore(query,name);if(!name||!score)return;const key=unifiedAuthorKey(name);if(seenAuthors.has(key))return;seenAuthors.add(key);const owned=unifiedOwnedByAuthor(name);authors.push({kind:'author',name,origin:known.origin||owned[0]?.origin||'',summary:known.summary||'',era:known.era||'',keyWorks:known.keyWorks||[],inCatalog:owned.length>0,matchScore:score,subtitle:(owned.length?'Auteur · Dans votre bibliothèque':'Auteur')+(score<80?' · Correspondance proche':'')});};
       for(const book of books)if(unifiedAuthorKey(book.author)!=='collectif')addAuthor(book.author,AUTHOR_ATLAS_KNOWLEDGE[book.author]);for(const [name,known]of Object.entries(AUTHOR_ATLAS_KNOWLEDGE||{}))addAuthor(name,known);
       works.sort((a,b)=>b.matchScore-a.matchScore);authors.sort((a,b)=>b.matchScore-a.matchScore);return [...works.slice(0,24),...authors.slice(0,8)];
     }
+    const KNOWN_TRANSLATION_EQUIVALENTS = {
+      'paradis': 'paradise',
+      'paradise': 'paradise',
+      'pres de la mer': 'by the sea',
+      'by the sea': 'by the sea',
+      'apres les vies': 'afterlives',
+      'afterlives': 'afterlives'
+    };
     function canonicalWorkDedupKey(work) {
       const rawTitle = String(work?.title || '');
       const mainTitle = rawTitle
         .split(/[:(–—|]/)[0]
         .replace(/\s*\(mil neuf cent quatre-vingt-quatre\)/i, '')
         .trim();
-      const normTitle = coverText(mainTitle || rawTitle)
+      let normTitle = coverText(mainTitle || rawTitle)
         .replace(/\b(le|la|les|l|un|une|des|du|de|the|a|an)\b/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+      if (KNOWN_TRANSLATION_EQUIVALENTS[normTitle]) {
+        normTitle = KNOWN_TRANSLATION_EQUIVALENTS[normTitle];
+      }
       let author = unifiedAuthorKey(work?.author || '');
       if (author === 'emile ajar') author = 'romain gary';
       const normAuthor = coverText(author);
@@ -10180,7 +10191,12 @@ Retourne UNIQUEMENT un JSON valide :
         const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(editionYearOr(owned,raw)),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':'')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
         if(!previous){workMap.set(key,work);return;}
         if(!previous.inCatalog&&work.inCatalog){workMap.set(key,{...work,description:work.description||previous.description||'',coverUrl:work.coverUrl||previous.coverUrl||''});return;}
-        if(!previous.inCatalog&&unifiedIsFrench(work)&&!unifiedIsFrench(previous)){workMap.set(key,{...work,description:work.description||previous.description||'',coverUrl:work.coverUrl||previous.coverUrl||''});return;}
+        const { primary: prefLang } = getActiveEditionLanguages(query);
+        const prevLangNorm = normalizeEditionLangCode(previous.language);
+        const workLangNorm = normalizeEditionLangCode(work.language);
+        const workMatchesPref = prefLang && workLangNorm === prefLang;
+        const prevMatchesPref = prefLang && prevLangNorm === prefLang;
+        if(!previous.inCatalog&&((workMatchesPref&&!prevMatchesPref)||(unifiedIsFrench(work)&&!unifiedIsFrench(previous)))){workMap.set(key,{...work,description:work.description||previous.description||'',coverUrl:work.coverUrl||previous.coverUrl||''});return;}
         for(const field of ['description','year','pages','coverUrl','editionYear','language','category'])if(!previous[field]&&work[field])previous[field]=work[field];
       };
       function editionYearOr(owned,raw){return raw?.editionYear||owned?.editionYear||'';}
