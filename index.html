@@ -244,8 +244,12 @@
 .quiet-button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;}
 .header-actions{gap:6px;}.header-actions button{height:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;}
 .header-actions #languageToggleBtn,.header-actions #themeToggleBtn,.header-actions #accountBtn{width:44px;min-width:44px;padding:0;border-radius:11px;}
-.edition-lang-select{height:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;}
-@media(max-width:359px){.edition-lang-select{padding:0 5px;font-size:11px;}}
+.search-pref-control{display:inline-flex;align-items:center;gap:6px;height:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);flex-shrink:0;transition:border-color .15s ease,background-color .15s ease;}
+.search-pref-control:focus-within{border-color:var(--accent);}
+.search-pref-label{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;line-height:1.1;}
+.edition-lang-select{height:42px;min-height:42px;padding:0 4px 0 0;border:0 !important;background:transparent !important;color:var(--ink);font-size:12px !important;font-weight:750;letter-spacing:.02em;cursor:pointer;flex-shrink:0;}
+@media(max-width:1023px){.search-pref-label{display:none;}.search-pref-control{padding:0 8px;}}
+@media(max-width:359px){.search-pref-control{padding:0 6px;}.edition-lang-select{font-size:11px !important;}}
 .header-actions #topAddBookBtn{border-radius:11px;box-shadow:none;}.header-actions #topAddBookBtn>span:first-child{font-size:23px;font-weight:400;line-height:1;}
 #accountBtn #accountLabel{display:none!important;}#userAvatar{width:28px;height:28px;object-fit:cover;border-radius:50%;}#userAvatar.hidden{display:none!important;}#accountBtn:has(#userAvatar:not(.hidden)) #accountIcon{display:none;}#accountIcon{display:inline-flex;align-items:center;justify-content:center;}
 #syncBadge{display:flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.3;margin-top:5px;}#syncBadge:before{content:'';width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#92968e;}#syncBadge[data-sync="cloud"]:before{background:#568269;}#syncBadge[data-sync="pending"]:before{background:#c28c3d;}
@@ -507,7 +511,7 @@
   <header class="app-header"><div class="header-shell">
       <button type="button" class="app-brand" onclick="showLibraryHome()" aria-label="Ma Bibliothèque, accueil"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C9.8 4.8 6.4 4.5 3.5 5.2v12.6c2.9-.7 6.3-.4 8.5 1.3 2.2-1.7 5.6-2 8.5-1.3V5.2c-2.9-.7-6.3-.4-8.5 1.3Z"/><path d="M12 6.5v12.6"/><path d="M16 5.2v6.2l1.8-1.1 1.7 1.1V5.2" stroke="var(--accent, #bb5030)" stroke-width="1.6"/></svg></span><span><span class="brand-title">Ma Bibliothèque</span><span id="syncBadge" class="block">Mode local</span></span></button>
       <div class="search-composer relative"><div class="search-mode-toggle" role="group" aria-label="Type de recherche"><button type="button" id="searchMode-book" class="search-mode-btn" data-mode="BOOK" aria-pressed="true" onclick="setUnifiedSearchMode('BOOK')">Livre</button><button type="button" id="searchMode-author" class="search-mode-btn" data-mode="AUTHOR" aria-pressed="false" onclick="setUnifiedSearchMode('AUTHOR')">Auteur</button></div><form class="unified-search-form" onsubmit="submitUnifiedSearch(event)" onsubmit="submitUnifiedSearch(event)"><span id="openWorldSearchIcon" aria-hidden="true">⌕</span><span id="openWorldSpinner" class="hidden w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin" aria-hidden="true"></span><input id="openWorldSearchInput" type="search" autocomplete="off" placeholder="Rechercher un livre ou un auteur…" aria-label="Rechercher un livre ou un auteur" oninput="handleUnifiedSearchInput(this.value)" onfocus="openUnifiedSuggestions()"><button type="button" id="clearUnifiedSearchBtn" onclick="clearUnifiedSearch()" aria-label="Effacer la recherche" title="Effacer la recherche" hidden>×</button><button id="openWorldSearchBtn" type="submit" aria-label="Rechercher">→</button></form><p id="languageStatus" class="language-status" hidden role="status" aria-live="polite"><span id="languageStatusText"></span><button type="button" id="languageRetryBtn" onclick="retrySiteTranslation()" hidden>Retry</button></p><div id="openWorldDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 border rounded-xl shadow-xl max-h-80 overflow-y-auto z-50"></div></div>
-      <div class="header-actions"><select id="editionLangSelect" class="edition-lang-select" data-no-translate onchange="setPreferredEditionMarket(this.value)" aria-label="Preferred book edition language" title="Preferred book edition language (Auto / FR / EN / PL)"><option value="AUTO">Auto</option><option value="FR">🇫🇷 FR</option><option value="EN">🇬🇧 EN</option><option value="PL">🇵🇱 PL</option><option value="ALL">🌐 All</option></select><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
+      <div class="header-actions"><label class="search-pref-control" for="editionLangSelect" title="Préférence de recherche"><span class="search-pref-label">Préférence de recherche</span><select id="editionLangSelect" class="edition-lang-select" data-no-translate onchange="setPreferredEditionMarket(this.value)" aria-label="Préférence de recherche"><option value="FR">FR</option><option value="EN">EN</option><option value="PL">PL</option></select></label><button type="button" id="languageToggleBtn" data-no-translate onclick="toggleAppLanguage()" aria-label="Switch to English" aria-pressed="false" title="Switch to English">EN</button><button type="button" id="topAddBookBtn" onclick="openAddModal()" aria-label="Ajouter un livre"><span aria-hidden="true">＋</span><span class="add-label"> Ajouter un livre</span></button><button type="button" id="themeToggleBtn" onclick="toggleDarkMode()" aria-label="Changer le thème"><span id="themeToggleIcon">☾</span></button><button type="button" id="accountBtn" onclick="openAccountModal()" aria-label="Paramètres"><img id="userAvatar" class="w-5 h-5 rounded-full hidden" alt=""><span id="accountLabel">Paramètres</span><span id="accountIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span></button></div>
     </div></header>
 
   <!-- MAIN CONTAINER -->
@@ -4249,27 +4253,17 @@
     }
     function getEditionMarketSetting() {
       try {
-        const raw = String(localStorage.getItem(EDITION_MARKET_STORAGE_KEY) || 'AUTO').toUpperCase().trim();
-        return ['AUTO', 'FR', 'EN', 'PL', 'ALL'].includes(raw) ? raw : 'AUTO';
-      } catch { return 'AUTO'; }
+        const raw = String(localStorage.getItem(EDITION_MARKET_STORAGE_KEY) || 'FR').toUpperCase().trim();
+        return ['FR', 'EN', 'PL'].includes(raw) ? raw : 'FR';
+      } catch { return 'FR'; }
     }
     function detectQueryEditionLanguage(query) {
-      const raw = String(query || '').trim();
-      if (!raw) return '';
-      if (/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(raw)) return 'pl';
-      const low = raw.toLowerCase();
-      if (/\b(wydanie|powiesc|powieść|opowiadania|tom\s+\d+|ksiazka|książka|zamek|lalka|wiedzmin|wiedźmin)\b/.test(low)) return 'pl';
-      if (/\b(the\s+[a-z]+|of\s+the|a\s+[a-z]+|edition|paperback|novel|chronicles)\b/.test(low)) return 'en';
-      if (/\b(les\s+|des\s+|une\s+|l'|d'|tome\s+\d+|nouvelle\s+edition|poche|folio)\b/.test(low)) return 'fr';
       return '';
     }
     function getActiveEditionLanguages(queryText = '') {
       const setting = getEditionMarketSetting();
-      const detected = setting === 'AUTO' ? detectQueryEditionLanguage(queryText) : '';
-      const primary = setting === 'AUTO' ? (detected || 'fr') : (setting === 'ALL' ? '' : setting.toLowerCase());
-      const ordered = primary && SUPPORTED_EDITION_LANGS.includes(primary)
-        ? [primary, ...SUPPORTED_EDITION_LANGS.filter(c => c !== primary)]
-        : [...SUPPORTED_EDITION_LANGS];
+      const primary = ['fr', 'en', 'pl'].includes(setting.toLowerCase()) ? setting.toLowerCase() : 'fr';
+      const ordered = [primary, ...SUPPORTED_EDITION_LANGS.filter(c => c !== primary)];
       return { setting, primary, ordered };
     }
     function syncEditionMarketUI() {
@@ -4278,9 +4272,9 @@
       if (sel && sel.value !== val) sel.value = val;
     }
     function setPreferredEditionMarket(nextMarket) {
-      const normalized = ['AUTO', 'FR', 'EN', 'PL', 'ALL'].includes(String(nextMarket || '').toUpperCase())
+      const normalized = ['FR', 'EN', 'PL'].includes(String(nextMarket || '').toUpperCase())
         ? String(nextMarket).toUpperCase()
-        : 'AUTO';
+        : 'FR';
       try { localStorage.setItem(EDITION_MARKET_STORAGE_KEY, normalized); } catch {}
       syncEditionMarketUI();
       try { localStorage.removeItem(COVER_CACHE_KEY); } catch {}
@@ -10060,9 +10054,25 @@ Retourne UNIQUEMENT un JSON valide :
       for(let i=1;i<=a.length;i++){const row=[i];for(let j=1;j<=b.length;j++){row[j]=Math.min(row[j-1]+1,previous[j]+1,previous[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],previousPrevious[j-2]+1);}previousPrevious=previous;previous=row;}
       return previous[b.length];
     }
+    function exactMatchTier(query, text) {
+      const q = unifiedSearchText(query);
+      const target = unifiedSearchText(text);
+      if (!q || !target) return 0;
+      if (target === q) return 4;
+      if (target.startsWith(q + ' ') || target.endsWith(' ' + q)) return 3;
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp('(?:^|\s)' + escaped + '(?:\s|$)').test(target)) return 2;
+      if (target.includes(q)) return 1;
+      return 0;
+    }
     function unifiedMatchScore(query,text,{fuzzy=true}={}){
-      const q=unifiedSearchText(query),target=unifiedSearchText(text);if(!q)return 0;if(target.includes(q))return 100;
-      const tokens=q.split(' '),words=target.split(' ');let score=90;
+      const q=unifiedSearchText(query),target=unifiedSearchText(text);if(!q)return 0;
+      const tier=exactMatchTier(query,text);
+      if(tier===4)return 200;
+      if(tier===3)return 160;
+      if(tier===2)return 130;
+      if(tier===1)return 100;
+      const tokens=q.split(' '),words=target.split(' ');let score=80;
       for(const token of tokens){if(words.some(word=>word.includes(token)))continue;if(!fuzzy||token.length<4)return 0;const limit=token.length>=9?2:1;const distance=Math.min(...words.filter(word=>Math.abs(word.length-token.length)<=limit&&word.length>=4).map(word=>unifiedEditDistance(token,word)),3);if(distance>limit)return 0;score-=20*distance;}
       return Math.max(1,score);
     }
@@ -10167,7 +10177,7 @@ Retourne UNIQUEMENT un JSON valide :
       };
       for(const item of [...computeInstantDropdownSuggestions(query),...extra])item.kind==='author'?registerAuthor(item):registerWork(item);
       for(const name of UNIFIED_SEARCH_PROVIDERS){const data=parts[name]?.data||parts[name];for(const work of data?.works||[])registerWork(work);for(const author of data?.authors||[])registerAuthor(author);}
-      return {works:[...workMap.values()].sort((a,b)=>Number(b.inCatalog)-Number(a.inCatalog)||(editionPreferenceRank(a,query)-editionPreferenceRank(b,query))||Number(unifiedIsFrench(b))-Number(unifiedIsFrench(a))).slice(0,40),authors:[...authorMap.values()].sort((a,b)=>Number(b.inCatalog)-Number(a.inCatalog)).slice(0,12)};
+      return {works:[...workMap.values()].sort((a,b)=>(unifiedMatchScore(query,b.title+' '+b.author)-unifiedMatchScore(query,a.title+' '+a.author))||Number(b.inCatalog)-Number(a.inCatalog)||(editionPreferenceRank(a,query)-editionPreferenceRank(b,query))||Number(unifiedIsFrench(b))-Number(unifiedIsFrench(a))).slice(0,40),authors:[...authorMap.values()].sort((a,b)=>Number(b.inCatalog)-Number(a.inCatalog)).slice(0,12)};
     }
     function setOpenWorldLoadingState({dropdown=false,page=false}={}){
       document.getElementById('openWorldSpinner')?.classList.toggle('hidden',!dropdown&&!page);
@@ -10193,9 +10203,10 @@ Retourne UNIQUEMENT un JSON valide :
           ? []
           : frWorks.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
         const filteredAuthors = unifiedSearchMode === 'BOOK' ? [] : result.authors;
+        const sortedWorks = [...filteredWorks].sort((a,b)=>(unifiedMatchScore(query,b.title+' '+b.author)-unifiedMatchScore(query,a.title+' '+a.author))||Number(b.inCatalog)-Number(a.inCatalog));
         const list = unifiedSearchMode === 'AUTHOR'
-          ? [...filteredAuthors, ...frWorks.filter(w => unifiedMatchScore(query, w.author) > 0)]
-          : [...filteredWorks.filter(w => w.inCatalog), ...filteredWorks.filter(w => !w.inCatalog), ...filteredAuthors];
+          ? [...filteredAuthors, ...frWorks.filter(w => unifiedMatchScore(query, w.author) > 0).sort((a,b)=>unifiedMatchScore(query,b.author)-unifiedMatchScore(query,a.author))]
+          : [...sortedWorks, ...filteredAuthors];
         renderOpenWorldDropdownList(list, query, pending);}
       if(activeAppTab==='search'&&unifiedSearchPageKey===key){
         openWorldWorkResults=result.works.map(w=>applySavedWorkEnrichment(w));
@@ -10210,7 +10221,7 @@ Retourne UNIQUEMENT un JSON valide :
         const failedProviders=[...new Set([...(session?.failed||[]),...Object.entries(parts).filter(([,part])=>part?.ok===false).map(([name])=>name)])],hasFailures=Boolean(options.failed||failedProviders.length);
         const pendingNames=[...(session?.pending||[])].map(name=>labels[name]).join(', '),failedNames=failedProviders.map(name=>labels[name]).join(', ');
         const author=session?.authorTarget?.name||Object.values(parts).map(part=>(part.data||part).authorQuery).find(Boolean);
-        const edNote=getEditionMarketSetting()==='ALL'?'Éditions FR / EN / PL':('Priorité éditions : '+getEditionMarketSetting()+' (FR / EN / PL)');
+        const edNote='Préférence de recherche : '+getEditionMarketSetting()+' (FR · EN · PL)';
         document.getElementById('openWorldStatusNote').textContent=count+(author?' · Livres de '+author:'')+(pending?' · Recherche en cours : '+(pendingNames||'sources en ligne')+'.':hasFailures?' · Résultats partiels. Indisponible : '+(failedNames||'certaines sources')+'.':options.cached?' · Résultats en cache.':'')+' · '+edNote+'.';
         const retry=document.getElementById('unifiedSearchRetry');if(retry)retry.hidden=pending||!hasFailures;
         if(!result.works.length&&(pending||hasFailures)){const panel=document.getElementById('openWorldWorksPanel');if(panel)panel.innerHTML='<p class="tool-help" role="status">'+(pending?'Recherche des livres en cours. Les résultats apparaissent dès leur arrivée.':'Les sources de livres sont indisponibles ou la recherche est incomplète. Réessayez les sources indiquées ci-dessus.')+'</p>';}
@@ -10235,8 +10246,17 @@ Retourne UNIQUEMENT un JSON valide :
       if(provider==='google'||provider==='french'){
         const fields='items(id,volumeInfo(title,authors,publisher,publishedDate,description,language,pageCount,categories,imageLinks,industryIdentifiers,subtitle))';
         const q=author?'inauthor:'+JSON.stringify(author):query;
-        const data=await unifiedProviderJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+(provider==='french'?'&langRestrict=fr':'')+'&printType=books&maxResults=16&fields='+encodeURIComponent(fields),signal,6500,requestOptions);
-        return {authorQuery:author||'',works:(data.items||[]).filter(item=>item.volumeInfo?.title).map(item=>{const v=item.volumeInfo;return {title:v.title,author:Array.isArray(v.authors)?v.authors.join(', '):'Auteur inconnu',language:v.language||'',publisher:v.publisher||'',paperbackHint:v,editionYear:String(v.publishedDate||'').slice(0,4),year:'',pages:v.pageCount?String(v.pageCount):'',genre:(v.categories||[]).join(', '),description:String(v.description||'').replace(/<[^>]*>/g,'').slice(0,1400),coverUrl:String(v.imageLinks?.thumbnail||'').replace(/^http:/,'https:'),source:'Google Books'};}),authors:[]};
+        const langParam=(provider==='french'?'&langRestrict=fr':'');
+        const mapItems=items=>(items||[]).filter(item=>item.volumeInfo?.title).map(item=>{const v=item.volumeInfo;return {title:v.title,author:Array.isArray(v.authors)?v.authors.join(', '):'Auteur inconnu',language:v.language||'',publisher:v.publisher||'',paperbackHint:v,editionYear:String(v.publishedDate||'').slice(0,4),year:'',pages:v.pageCount?String(v.pageCount):'',genre:(v.categories||[]).join(', '),description:String(v.description||'').replace(/<[^>]*>/g,'').slice(0,1400),coverUrl:String(v.imageLinks?.thumbnail||'').replace(/^http:/,'https:'),source:'Google Books'};});
+        const exactPromise=!author&&String(query||'').trim().split(/\s+/).length>=2
+          ?unifiedProviderJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+JSON.stringify(query.trim()))+langParam+'&printType=books&maxResults=8&fields='+encodeURIComponent(fields),signal,5500,requestOptions).catch(()=>null)
+          :Promise.resolve(null);
+        const [data,exactData]=await Promise.all([
+          unifiedProviderJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent(q)+langParam+'&printType=books&maxResults=16&fields='+encodeURIComponent(fields),signal,6500,requestOptions),
+          exactPromise
+        ]);
+        const mergedWorks=[...mapItems(exactData?.items),...mapItems(data?.items)];
+        return {authorQuery:author||'',works:mergedWorks,authors:[]};
       }
       if(provider==='works'){
         const fields='key,title,author_name,first_publish_year,number_of_pages_median,language,editions';
