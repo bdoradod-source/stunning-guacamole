@@ -572,7 +572,7 @@
               <span class="w-3.5 h-3.5 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent rounded-full animate-spin inline-block"></span>
               <span>Recherche externe en cours...</span>
             </span>
-            <span id="openWorldStatusNote" class="text-[11px] text-ink/60 dark:text-paper/60" role="status" aria-live="polite"></span><button type="button" id="unifiedSearchRetry" class="quiet-button" onclick="runOpenWorldSearch({forceRefresh:true})" hidden>Réessayer</button>
+            <span id="openWorldEnrichSpinner" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-terracotta"><span class="w-3.5 h-3.5 border-2 border-terracotta border-t-transparent rounded-full animate-spin inline-block"></span><span>Enrichissement en cours…</span></span><span id="openWorldStatusNote" class="text-[11px] text-ink/60 dark:text-paper/60" role="status" aria-live="polite"></span><button type="button" id="unifiedSearchRetry" class="quiet-button" onclick="runOpenWorldSearch({forceRefresh:true})" hidden>Réessayer</button>
           </div>
         </div>
       </div>
@@ -1365,7 +1365,7 @@
         </div><div>
           <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1" for="bookCriticsInput">Critiques &amp; Réception littéraire</label>
           <textarea id="bookCriticsInput" rows="2" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Prix littéraires, accueil critique de l’époque ou contemporain..."></textarea>
-        </div><button type="button" class="add-book-enrich" onclick="enrichBookDataAI()">Compléter les informations</button></div></details><details id="addBookNotesDetails" class="add-book-details"><summary><span>Mes notes</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div class="add-book-details-body"><div>
+        </div><div class="flex items-center gap-2.5 flex-wrap"><button type="button" class="add-book-enrich" id="modalEnrichBookBtn" onclick="enrichBookDataAI()">Compléter les informations</button><span id="modalEnrichSpinner" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta" role="status" aria-live="polite"><span class="w-3.5 h-3.5 border-2 border-terracotta border-t-transparent rounded-full animate-spin inline-block"></span><span>Recherche &amp; enrichissement en cours…</span></span></div></div></details><details id="addBookNotesDetails" class="add-book-details"><summary><span>Mes notes</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div class="add-book-details-body"><div>
           <label class="block text-xs font-semibold text-ink/70 dark:text-paper/70 mb-1" for="bookNotesInput">Notes personnelles / Citation</label>
           <textarea id="bookNotesInput" rows="2" class="w-full bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl px-3.5 py-2 text-sm text-ink dark:text-paper" placeholder="Impression de lecture, édition, prêté à..."></textarea>
         </div></div></details></section>
@@ -1382,7 +1382,7 @@
   <!-- MODAL: FICHE DETAILLEE DU LIVRE -->
   <div id="bookDetailModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="book-detail-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-t-2xl sm:rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 sm:space-y-5 max-h-[92vh] overflow-y-auto pb-7 sm:pb-6">
-<div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span id="detailToolbarTitle" class="detail-toolbar-label truncate" data-no-translate></span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div id="detailEnrichLoadingBanner" class="hidden mb-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-terracotta/10 border border-terracotta/30 text-terracotta text-xs font-semibold" role="status" aria-live="polite"><span class="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin shrink-0"></span><span id="detailEnrichLoadingText">Enrichissement de la fiche en cours…</span></div><div class="detail-toolbar" role="toolbar" aria-label="Actions du livre"><span id="detailToolbarTitle" class="detail-toolbar-label truncate" data-no-translate></span><button type="button" id="detailEnrichAIBtn" onclick="enrichCurrentDetailBookAI()" class="detail-icon-button" aria-label="Compléter la fiche" title="Compléter la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></svg></button><button type="button" onclick="queueCurrentDetailBookForOrder()" class="detail-icon-button" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg></button><button type="button" onclick="editBookFromDetail()" class="detail-icon-button" aria-label="Modifier le livre" title="Modifier le livre"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15Z"/></svg></button><button type="button" onclick="closeDetailModal()" class="detail-icon-button" aria-label="Fermer la fiche" title="Fermer la fiche"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="detail-heading flex items-start justify-between gap-4">
         <div class="flex items-start gap-4 min-w-0">
           <div id="detailCoverContainer" class="shrink-0 w-24 sm:w-28 h-36 sm:h-40 rounded-lg overflow-hidden shadow-md bg-cream dark:bg-white/10"></div>
@@ -1549,6 +1549,7 @@
             <input type="file" accept=".json" id="libraryImportInput" onchange="reviewLibraryImport(event)" class="hidden" />
           </label>
           <button onclick="restoreInitial95Books()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Livres initiaux manquants</button>
+          <button type="button" id="openDeleteAllBooksBtn" onclick="openDeleteAllBooksModal()" class="bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 dark:bg-red-950/40 dark:hover:bg-red-950/60 dark:text-red-300 dark:border-red-800/60 text-xs font-semibold px-3 py-2 rounded-xl">Supprimer tout le catalogue</button>
         </div>
       <div id="libraryImportReview" hidden><h5>Vérifier l’import</h5><p>Livres dans le fichier : <strong id="libraryImportCount"></strong>.</p><p>Cette importation remplacera votre bibliothèque actuelle : <strong id="libraryCurrentCount"></strong> livre(s).</p><div><button type="button" onclick="exportJSON()" class="quiet-button">Sauvegarder mes livres actuels</button><button type="button" id="confirmLibraryImportBtn" onclick="confirmLibraryImport()" class="quiet-button">Remplacer ma bibliothèque</button><button type="button" onclick="cancelLibraryImport()" class="quiet-button">Annuler</button></div></div></div></details><details class="settings-section"><summary><span>Apparence et réglages</span><span class="settings-chevron" aria-hidden="true">⌄</span></summary><div class="settings-section-body">
         
@@ -1570,6 +1571,26 @@
         </div>
         <div id="aiQueueTaskList" class="space-y-2 max-h-60 overflow-y-auto"></div>
       </div></details></div></div></div>
+
+  <!-- MODAL: CONFIRMATION SUPPRESSION INTEGRALE DU CATALOGUE -->
+  <div id="deleteAllBooksModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-[60]" role="dialog" aria-modal="true" aria-labelledby="deleteAllBooksTitle">
+    <div class="bg-paper dark:bg-[#24201c] border border-red-200 dark:border-red-800/60 rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-red-600 dark:text-red-300">Action irréversible</p>
+          <h3 id="deleteAllBooksTitle" class="font-serif text-2xl font-bold text-ink dark:text-paper mt-0.5">Supprimer tout le catalogue ?</h3>
+        </div>
+        <button type="button" onclick="closeDeleteAllBooksModal()" class="text-ink/50 dark:text-paper/50 hover:text-ink dark:hover:text-paper text-2xl leading-none" aria-label="Fermer">&times;</button>
+      </div>
+      <p id="deleteAllBooksDescription" class="text-xs sm:text-sm text-ink/80 dark:text-paper/80 leading-relaxed">
+        Vous allez supprimer définitivement l’ensemble des ouvrages de votre catalogue (<strong id="deleteAllBooksCount">0</strong> livre(s)). Cette action vide la bibliothèque locale et la synchronisation Cloud associée.
+      </p>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeDeleteAllBooksModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper">Annuler</button>
+        <button type="button" id="confirmDeleteAllBooksBtn" onclick="confirmDeleteAllBooks()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 text-white shadow-sm">Confirmer la suppression</button>
+      </div>
+    </div>
+  </div>
   <!-- FIREBASE SDKs (Compat v10 for zero-build static hosting) -->
 
 <script>
@@ -4468,6 +4489,9 @@
     }
     function updateCatalogueDetailCover(book, container, fallbackHtml) {
       const request = ++detailCoverRequest; const originalUrl=book.coverUrl||'';
+      if (container && !container.querySelector('img')) {
+        container.innerHTML = '<div class="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-cream/70 dark:bg-white/5 text-[10px] text-ink/60 dark:text-paper/60"><span class="w-4 h-4 border-2 border-terracotta border-t-transparent rounded-full animate-spin"></span><span>Couverture…</span></div>';
+      }
       resolveBookCover(book, { force: !book.coverUrl, maxAttempts: 3 }).then(result => {
         if (request !== detailCoverRequest || document.getElementById('bookDetailModal').classList.contains('hidden')) return;
         if ((book.coverUrl||'') !== originalUrl) return;
@@ -5165,11 +5189,18 @@
         return;
       }
       const badge = document.getElementById('aiScanBadge');
+      const spinEl = document.getElementById('modalEnrichSpinner');
+      const enrichBtn = document.getElementById('modalEnrichBookBtn');
       badge.textContent = 'Recherche...';
+      if (spinEl) spinEl.classList.remove('hidden');
+      if (enrichBtn) enrichBtn.disabled = true;
       let data = null;
       try {
         data = await enrichWithAIAndSources(title, author);
-      } catch (e) {}
+      } catch (e) {} finally {
+        if (spinEl) spinEl.classList.add('hidden');
+        if (enrichBtn) enrichBtn.disabled = false;
+      }
       if (hasEnrichmentPayload(data)) {
         if (data.year && !document.getElementById('bookYearInput').value) document.getElementById('bookYearInput').value = data.year;
         if (data.pages && !document.getElementById('bookPagesInput').value) document.getElementById('bookPagesInput').value = data.pages;
@@ -9368,6 +9399,62 @@ Retourne UNIQUEMENT un JSON valide :
       books.push(...missing);saveLocalBooks();for(const book of missing)void upsertBookCloud(book);showToast(missing.length+' livre(s) initial(aux) ajouté(s). Vos livres et vos textes existants sont conservés.','success');
     }
 
+    function openDeleteAllBooksModal(){
+      const modal=document.getElementById('deleteAllBooksModal');
+      const countEl=document.getElementById('deleteAllBooksCount');
+      if(countEl)countEl.textContent=String(Array.isArray(books)?books.length:0);
+      if(!modal)return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.classList.add('dialog-open');
+    }
+
+    function closeDeleteAllBooksModal(){
+      const modal=document.getElementById('deleteAllBooksModal');
+      if(!modal)return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if(!document.querySelector('[role="dialog"]:not(.hidden), #bookModal:not(.hidden), #bookDetailModal:not(.hidden), #accountModal:not(.hidden)')){
+        document.body.classList.remove('dialog-open');
+      }
+    }
+
+    async function confirmDeleteAllBooks(){
+      const btn=document.getElementById('confirmDeleteAllBooksBtn');
+      if(btn)btn.disabled=true;
+      try{
+        const existingIds=books.map(b=>b.id).filter(Boolean);
+        books=[];
+        if(typeof lastSavedLibrary!=='undefined')lastSavedLibrary='';
+        try{localStorage.removeItem(STORAGE_KEY);}catch{}
+        if(currentUser?.uid){
+          try{localStorage.setItem(getAccountEmptyFlagKey(currentUser.uid),'1');}catch{}
+          saveAccountBooksCache(currentUser.uid,[]);
+        }
+        if(typeof snapshotLibrary==='function')snapshotLibrary();
+        if(typeof invalidateLibraryViews==='function')invalidateLibraryViews();
+        if(typeof populateGenreFilter==='function')populateGenreFilter();
+        updateAuthUI(currentUser);
+        if(activeAppTab==='catalog'&&typeof renderBooks==='function')renderBooks();
+        else if(activeAppTab==='stats'&&typeof renderStats==='function')renderStats();
+        else if(activeAppTab==='authors'&&typeof renderAuthorsAtlas==='function')renderAuthorsAtlas();
+        else if(activeAppTab==='order'&&typeof renderOrderView==='function')renderOrderView();
+        else if(activeAppTab==='reco'&&typeof generateRecommendations==='function')generateRecommendations();
+        if(typeof fbDb!=='undefined'&&fbDb&&currentUser?.uid&&existingIds.length){
+          const batchSize=20;
+          for(let i=0;i<existingIds.length;i+=batchSize){
+            await Promise.allSettled(existingIds.slice(i,i+batchSize).map(id=>deleteBookCloud(id)));
+          }
+        }
+        closeDeleteAllBooksModal();
+        showToast('L’intégralité du catalogue a été supprimée.','success');
+      }catch(err){
+        showToast('Suppression partielle ou impossible : '+(err?.message||'erreur inconnue'),'error');
+      }finally{
+        if(btn)btn.disabled=false;
+      }
+    }
+
     // --- 10. RECHERCHE OUVERTE (DROPDOWN DYNAMIQUE LOCAL + EXTÉRIEUR ; PAGE ACTUALISÉE UNIQUEMENT AU CLIC) ---
     let openWorldSubtab = 'works'; // 'works' | 'authors'
     let openWorldScope = 'ALL'; // 'ALL' | 'EXTERNAL' | 'CATALOG'
@@ -10037,7 +10124,9 @@ Retourne UNIQUEMENT un JSON valide :
   }
 }
     async function fallbackRecommendationCover(item){
-      const data=await coverFetchJson('https://openlibrary.org/search.json?title='+encodeURIComponent(item.title)+'&author='+encodeURIComponent(item.author||'')+'&lang=fr&limit=5&fields=title,author_name,cover_i');
+      const edPrefs=typeof getActiveEditionLanguages==='function'?getActiveEditionLanguages((item?.title||'')+' '+(item?.author||'')):{primary:'fr'};
+      const olLang=(edPrefs.primary==='en'||edPrefs.primary==='eng')?'en':((edPrefs.primary==='pl'||edPrefs.primary==='pol')?'pl':'fr');
+      const data=await coverFetchJson('https://openlibrary.org/search.json?title='+encodeURIComponent(item.title)+'&author='+encodeURIComponent(item.author||'')+'&lang='+encodeURIComponent(olLang)+'&limit=5&fields=title,author_name,cover_i');
       for(const doc of data?.docs||[]){if(!doc.cover_i||!unifiedMatchScore(item.title,doc.title,{fuzzy:false}))continue;const author=(doc.author_name||[]).join(' ');if(item.author&&!unifiedMatchScore(item.author,author))continue;const url='https://covers.openlibrary.org/b/id/'+doc.cover_i+'-M.jpg?default=false';if(!failedRecommendationImages.has(url)&&await verifyImageUrlLoads(url))return url;}return '';
     }
     function pumpRecommendationCoverQueue(){
@@ -10278,7 +10367,9 @@ Retourne UNIQUEMENT un JSON valide :
       if(provider==='google'||provider==='french'){
         const fields='items(id,volumeInfo(title,authors,publisher,publishedDate,description,language,pageCount,categories,imageLinks,industryIdentifiers,subtitle))';
         const q=author?'inauthor:'+JSON.stringify(author):query;
-        const langParam=(provider==='french'?'&langRestrict=fr':'');
+        const edPrefs=typeof getActiveEditionLanguages==='function'?getActiveEditionLanguages(query):{primary:'fr'};
+        const prefLangCode=(edPrefs.primary==='en'||edPrefs.primary==='eng')?'en':((edPrefs.primary==='pl'||edPrefs.primary==='pol')?'pl':'fr');
+        const langParam=(provider==='french'?'&langRestrict='+encodeURIComponent(prefLangCode):'');
         const mapItems=items=>(items||[]).filter(item=>item.volumeInfo?.title).map(item=>{const v=item.volumeInfo;return {title:v.title,author:Array.isArray(v.authors)?v.authors.join(', '):'Auteur inconnu',language:v.language||'',publisher:v.publisher||'',paperbackHint:v,editionYear:String(v.publishedDate||'').slice(0,4),year:'',pages:v.pageCount?String(v.pageCount):'',genre:(v.categories||[]).join(', '),description:String(v.description||'').replace(/<[^>]*>/g,'').slice(0,1400),coverUrl:String(v.imageLinks?.thumbnail||'').replace(/^http:/,'https:'),source:'Google Books'};});
         const exactPromise=!author&&String(query||'').trim().split(/\s+/).length>=2
           ?unifiedProviderJson('https://www.googleapis.com/books/v1/volumes?q='+encodeURIComponent('intitle:'+JSON.stringify(query.trim()))+langParam+'&printType=books&maxResults=8&fields='+encodeURIComponent(fields),signal,5500,requestOptions).catch(()=>null)
@@ -10309,13 +10400,15 @@ Retourne UNIQUEMENT un JSON valide :
       const session={key,query:String(query).trim(),controller:new AbortController(),parts:{...cached},pending:new Set(),failed:new Set(),cacheOnly:true,extra,authorTarget:resolveUnifiedAuthor(query)};
       for(const name of UNIFIED_SEARCH_PROVIDERS){if((force&&(!failedCached||!cached[name]?.ok))||!unifiedPartFresh(cached[name]))session.pending.add(name);else if(!cached[name].ok)session.failed.add(name);}
       unifiedSearchSession=session;session.cacheOnly=session.pending.size===0;const providers=[...session.pending];
+      const enrichSpin=document.getElementById('openWorldEnrichSpinner');
+      if(enrichSpin&&providers.length>0)enrichSpin.classList.remove('hidden');
       const runProvider=async(provider,recovery=false)=>{
         try{const data=await fetchUnifiedProvider(provider,session.query,session.controller.signal,{authorTarget:session.authorTarget,recovery});if(session.controller.signal.aborted)return;session.parts[provider]={data,ok:true,at:Date.now()};session.failed.delete(provider);}
         catch(error){if(session.controller.signal.aborted)return;session.failed.add(provider);session.parts[provider]={data:session.parts[provider]?.data||{works:[],authors:[]},ok:false,at:Date.now()};}
         finally{session.pending.delete(provider);if(!session.controller.signal.aborted){unifiedCache()[key]={at:Date.now(),providers:session.parts};persistUnifiedCache();publishUnifiedSession(session);}}
       };
       session.done=(async()=>{
-        await Promise.allSettled(providers.map(provider=>runProvider(provider)));
+        try{await Promise.allSettled(providers.map(provider=>runProvider(provider)));}finally{if(enrichSpin)enrichSpin.classList.add('hidden');}
         if(session.controller.signal.aborted||unifiedSearchSession!==session||!providers.length||session.authorTarget)return;
         const externalCount=['google','french','works'].reduce((sum,name)=>sum+(session.parts[name]?.data?.works?.length||0),0);
         const author=resolveUnifiedAuthor(query,session.parts.authors?.data?.authors||[]);if(externalCount||!author)return;
@@ -10555,15 +10648,28 @@ Retourne UNIQUEMENT un JSON valide :
     function enrichBatchBooks(count=5){return enqueueMissingBookFields(count);}
     function finalizeHistoricalContexts(){return enqueueMissingBookFields(Infinity,['historicalContext']);}
     async function enrichCurrentDetailBookAI(){
+      const banner=document.getElementById('detailEnrichLoadingBanner');
+      const bannerText=document.getElementById('detailEnrichLoadingText');
+      const btn=document.getElementById('detailEnrichAIBtn');
+      const showDetailSpin=(msg='Enrichissement de la fiche en cours…')=>{
+        if(bannerText)bannerText.textContent=msg;
+        if(banner)banner.classList.remove('hidden');
+        if(btn){btn.disabled=true;btn.classList.add('animate-spin');}
+      };
+      const hideDetailSpin=()=>{
+        if(banner)banner.classList.add('hidden');
+        if(btn){btn.disabled=false;btn.classList.remove('animate-spin');}
+      };
       const book=books.find(b=>b.id===currentDetailBookId);
       if(book){
         const missing=missingBookEnrichmentFields(book);
         if(missing.length){
+          showDetailSpin('Mise en file de l’enrichissement…');
           if(enqueueAiTask({kind:'book',bookId:book.id,fields:BOOK_ENRICHMENT_FIELDS}))renderSavedHistoricalContext(book);
+          setTimeout(hideDetailSpin, 1200);
           return;
         }
-        const btn=document.getElementById('detailEnrichAIBtn');
-        if(btn)btn.disabled=true;
+        showDetailSpin('Recherche de couverture et métadonnées…');
         try{
           const info=await enrichWithAIAndSources(book.title,book.author||'',{force:true});
           let changed=false;
@@ -10583,6 +10689,7 @@ Retourne UNIQUEMENT un JSON valide :
         }catch(err){
           showToast(err?.message||'Impossible de rechercher la couverture pour le moment.','error');
         }finally{
+          hideDetailSpin();
           if(currentDetailBookId)renderSavedHistoricalContext(books.find(b=>b.id===currentDetailBookId)||book);
         }
         return;
@@ -12025,7 +12132,15 @@ Retourne UNIQUEMENT un JSON valide :
       const av=volume(a),ev=volume(e);if(av!==ev)return false;return a.startsWith(e+' ')&&/^(suivi de|edition|texte integral)\b/.test(a.slice(e.length+1));
     }
     function frenchPaperbackCandidate(volume,book){
-      const languages=(volume.languages||[]).map(l=>typeof l==='string'?l.replace('/languages/',''):String(l.key||'').replace('/languages/',''));const hasLangTag=Boolean(volume.language)||languages.length>0;const isFr=!hasLangTag||['fr','fre','fra'].includes(volume.language)||languages.some(l=>['fr','fre','fra'].includes(l));if(!isFr)return null;
+      const prefLang=(typeof getEditionMarketSetting==='function'?getEditionMarketSetting().toLowerCase():'fr');
+      const allowedLangMap={fr:['fr','fre','fra'],en:['en','eng'],pl:['pl','pol']};
+      const targetLangCodes=allowedLangMap[prefLang]||['fr','fre','fra'];
+      const languages=(volume.languages||[]).map(l=>typeof l==='string'?l.replace('/languages/',''):String(l.key||'').replace('/languages/',''));
+      const hasLangTag=Boolean(volume.language)||languages.length>0;
+      const volLangNorm=String(volume.language||'').toLowerCase().trim();
+      const matchesPref=hasLangTag?(targetLangCodes.includes(volLangNorm)||languages.some(l=>targetLangCodes.includes(String(l).toLowerCase()))):true;
+      const isFr=!hasLangTag||['fr','fre','fra'].includes(volLangNorm)||languages.some(l=>['fr','fre','fra'].includes(String(l).toLowerCase()));
+      if(!matchesPref&&!isFr)return null;
       const editionTitle=String(volume.title||'');const localized=localizeWorkTitleToFrench(book.title,book.author);if(!paperbackTitlesMatch(editionTitle,book.title)&&!(localized!==book.title&&paperbackTitlesMatch(editionTitle,localized)))return null;
       const author=coverText(book.author).replace(/\s+emile ajar$/,''),authors=coverText((volume.authors||[]).map(v=>typeof v==='string'?v:v.name||'').join(' '));const tokens=author.split(' ').filter(t=>t.length>2);if(authors&&tokens.length&&!tokens.every(t=>authors.includes(t)))return null;
       const publisher=String(volume.publisher||(volume.publishers||[]).join(', ')),format=coverText([volume.physical_format,volume.format,volume.binding].filter(Boolean).join(' '));
@@ -12034,7 +12149,8 @@ Retourne UNIQUEMENT un JSON valide :
       const identifiers=[...(volume.industryIdentifiers||[]).map(i=>i.identifier),...(volume.isbn_13||[]),...(volume.isbn_10||[]),volume.isbn].filter(Boolean);const isbn=identifiers.map(paperbackISBN).find(Boolean)||'';
       const images=volume.imageLinks||{},coverUrl=paperbackHttpURL(volume.coverUrl||images.large||images.medium||images.thumbnail||images.smallThumbnail)||(isbn?amazonISBNImageURLs(isbn)[0]||'':'');if(!coverUrl)return null;
       const date=String(volume.publishedDate||volume.publish_date||''),year=date.match(/\b(?:19|20)\d{2}\b/)?.[0]||'';if(year&&Number(year)>new Date().getFullYear())return null;
-      return {version:1,title:editionTitle,author:book.author,language:'fr',format:'Poche',collection:collection||'Poche',publisher,isbn,coverUrl,editionDate:date,editionYear:year,sourceUrl:paperbackHttpURL(volume.infoLink||volume.sourceUrl||''),pages:String(volume.pageCount||volume.number_of_pages||''),score:100+(collection==='Folio'?10:collection==='Le Livre de Poche'?9:0)+Math.max(0,Math.min(25,Number(year)-2000))};
+      const detectedLang=targetLangCodes.includes(volLangNorm)||languages.some(l=>targetLangCodes.includes(String(l).toLowerCase()))?prefLang:(isFr?'fr':prefLang);
+      return {version:1,title:editionTitle,author:book.author,language:detectedLang,format:'Poche',collection:collection||'Poche',publisher,isbn,coverUrl,editionDate:date,editionYear:year,sourceUrl:paperbackHttpURL(volume.infoLink||volume.sourceUrl||''),pages:String(volume.pageCount||volume.number_of_pages||''),score:100+(collection==='Folio'?10:collection==='Le Livre de Poche'?9:0)+Math.max(0,Math.min(25,Number(year)-2000))};
     }
     function readPaperbackCache(){try{return JSON.parse(localStorage.getItem(PAPERBACK_CACHE_KEY)||'{}')||{};}catch{return {};}}
     function cachedFrenchPaperback(book){const entry=readPaperbackCache()[coverBookKey(book)];if(!entry||Date.now()-entry.at>(entry.edition?30*86400000:15*60000))return undefined;return entry.edition;}
@@ -12043,7 +12159,8 @@ Retourne UNIQUEMENT un JSON valide :
       if(book.inCatalog||books.some(b=>coverBookKey(b)===coverBookKey(book)))return '';
       const edition=book.frenchPaperback||cachedFrenchPaperback(book),isbn=paperbackISBN(edition?.isbn);if(edition&&!book.frenchPaperback)book.frenchPaperback=edition;
       if(!isbn&&!edition?.collection)return '';
-      const rawLang=String(edition?.language||book?.language||'').toLowerCase();
+      const prefMarket=(typeof getEditionMarketSetting==='function'?getEditionMarketSetting().toLowerCase():'');
+      const rawLang=String(edition?.language||prefMarket||book?.language||'fr').toLowerCase();
       const langPrefix=(rawLang==='en'||rawLang==='eng')?'Édition EN':(rawLang==='pl'||rawLang==='pol')?'Édition PL':'Édition FR';
       return '<div class="paperback-edition" data-paperback-edition="'+escapeHtml(coverBookKey(book))+'">'+(edition?.collection?'<span class="paperback-label">'+langPrefix+' · <span data-no-translate>'+escapeHtml(edition.collection)+'</span></span>':'')+(isbn?'<span class="paperback-isbn" data-no-translate>ISBN '+isbn+'</span>':'')+'</div>';
     }
@@ -12945,7 +13062,7 @@ Retourne UNIQUEMENT un JSON valide :
       if(/\b(audiobook|audio|kindle|ebook|e book|epub|analyse|study guide|summary|resume)\b/.test(coverText([volume.title,volume.subtitle,volume.physical_format].join(' '))))return null;
       const isbn=[...(volume.industryIdentifiers||[]).map(id=>id.identifier),...(volume.isbn_13||[]),...(volume.isbn_10||[])].map(paperbackISBN).find(Boolean)||'';
       const url=paperbackHttpURL(volume.coverUrl||volume.imageLinks?.thumbnail||volume.imageLinks?.smallThumbnail)||amazonISBNImageURLs(isbn)[0]||'';if(!url)return null;
-      const rawLanguage=volume.language||(volume.languages||[])[0]?.key?.replace('/languages/','')||'',language=({fre:'fr',fra:'fr',eng:'en'}[rawLanguage]||rawLanguage);
+      const rawLanguage=volume.language||(volume.languages||[])[0]?.key?.replace('/languages/','')||'',language=({fre:'fr',fra:'fr',eng:'en',pol:'pl'}[rawLanguage]||rawLanguage);
       return {title:volume.title,author:book.author,isbn,language,coverUrl:url,publisherCoverUrl:url,publisher:volume.publisher||(volume.publishers||[]).join(', '),editionDate:String(volume.publishedDate||volume.publish_date||''),sourceUrl:paperbackHttpURL(volume.infoLink||volume.sourceUrl),coverProvider:'catalogue',score:language==='fr'?20:0};
     }
     async function lookupExternalDetailCover(book,signal){
@@ -12979,7 +13096,7 @@ Retourne UNIQUEMENT un JSON valide :
       if(books.some(row=>row.id&&row.id===book.id||coverBookKey(row)===coverBookKey(book)))return updateCatalogueDetailCover(book,container,fallbackHtml);
       const request=++detailCoverRequest,controller=new AbortController();externalDetailCoverController=controller;container.setAttribute('aria-busy','true');
       const resolvedPrimary=typeof resolveBookCover==='function'?resolveBookCover(book,{maxAttempts:3}).then(async res=>{if(!res?.coverUrl||controller.signal.aborted||!currentExternalCoverRequest(book,request))return null;const edition={coverUrl:res.coverUrl,publisher:res.publisher||'',editionDate:res.editionDate||'',isbn:res.isbn||'',sourceUrl:res.sourceUrl||''};showExternalDetailCover(book,edition,container,fallbackHtml,request);return edition;}).catch(()=>null):Promise.resolve(null);
-      const preferred=ensureFrenchPaperback(book).then(edition=>{if(edition&&currentExternalCoverRequest(book,request)){applyFrenchPaperback(book,edition);applyFrenchPaperback(currentExternalSearchWork,edition);showExternalDetailCover(book,edition,container,fallbackHtml,request);}return edition;});
+      const preferred=ensureFrenchPaperback(book).then(edition=>{if(edition&&currentExternalCoverRequest(book,request)){const prefLang=(typeof getEditionMarketSetting==='function'?getEditionMarketSetting().toLowerCase():'fr');const edLang=String(edition.language||prefLang).toLowerCase();if(!prefLang||edLang===prefLang){applyFrenchPaperback(book,edition);applyFrenchPaperback(currentExternalSearchWork,edition);showExternalDetailCover(book,edition,container,fallbackHtml,request);}}return edition;});
       const fallback=lookupExternalDetailCover(book,controller.signal).then(async edition=>{if(!edition||controller.signal.aborted)return;showExternalDetailCover(book,edition,container,fallbackHtml,request);if(edition.isbn&&edition.coverProvider!=='Amazon'){const amazon=await preferAmazonISBNImage(edition);if(amazon.coverProvider==='Amazon'&&!controller.signal.aborted){saveExternalDetailCover(book,amazon);showExternalDetailCover(book,amazon,container,fallbackHtml,request);}}}).catch(()=>{});
       Promise.allSettled([resolvedPrimary,preferred,fallback]).then(()=>{if(currentExternalCoverRequest(book,request)){if(currentExternalSearchWork.frenchPaperback?.matchedWorkKey)saveFrenchPaperback(book,currentExternalSearchWork.frenchPaperback);container.setAttribute('aria-busy','false');}});
     }
