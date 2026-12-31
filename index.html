@@ -330,7 +330,8 @@
 
 #bookDetailModal .detail-star-btn[aria-pressed="true"]{color:#b47b24;}#bookDetailModal .detail-star-btn[aria-pressed="false"]{color:var(--muted);}.dark #bookDetailModal .detail-star-btn[aria-pressed="true"]{color:#e2b05b;}#shoppingMessage .shopping-disclosure-body>div{padding:0;border:0;background:transparent;box-shadow:none;}
 
-.cover-source-notice{font-size:12px;line-height:1.5;color:var(--muted);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);}
+/* REMPLACEMENT 1A : masquer le message inutile sur les couvertures dans Idées */
+.cover-source-notice{display:none !important;}
   </style>
 <style id="add-book-dialog-styles">
 /* Add-book dialog: one route at a time, with the review form shared below. */
@@ -491,8 +492,10 @@
 #view-order .shopping-total-price{font-size:20px;line-height:1.15;font-weight:700;color:var(--ink);letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap;}
 #view-order .shopping-total-scope{color:var(--muted);font-size:12px;white-space:nowrap;}
 #view-order .shopping-help{color:var(--muted);font-size:12px;line-height:1.45;margin:0;max-width:42ch;}
-#view-order #orderFilterPills{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;margin-top:2px;}
-#view-order #orderFilterPills .order-filter-pill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:9999px;font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;}
+/* REMPLACEMENT 1B : grille ou ligne uniforme et évitement du débordement de Réessayer */
+#view-order #orderFilterPills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:4px;}
+#view-order #orderFilterPills .order-filter-pill{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;}
+#unifiedSearchRetry{max-width:100%;flex-shrink:0;}
 #view-order #orderFilterPills .order-filter-pill[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);}
 #view-order #orderFilterPills [data-order-count]{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums;}
 
@@ -5432,10 +5435,35 @@ Retourne UNIQUEMENT un JSON valide :
         notesSec.classList.remove('hidden');
       } else { notesSec.classList.add('hidden'); }
       const detailModalEl = document.getElementById('bookDetailModal');
+      const loadBanner = document.getElementById('detailEnrichLoadingBanner');
+      const loadText = document.getElementById('detailEnrichLoadingText');
+      const spinIcon = document.getElementById('detailEnrichSpinIcon');
+      const hasExternalWorkLoad = Boolean(isObj || showTasteFit || !initialCover);
       if (detailModalEl) {
         detailModalEl.hidden = false;
         detailModalEl.classList.remove('hidden');
         detailModalEl.classList.add('flex');
+      }
+      if (loadBanner && loadText) {
+        if (hasExternalWorkLoad && (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim()) {
+          loadText.textContent = 'Chargement des détails de la fiche…';
+          loadBanner.classList.remove('hidden');
+        } else {
+          loadBanner.classList.add('hidden');
+        }
+      }
+      if (spinIcon && hasExternalWorkLoad) {
+        spinIcon.classList.remove('hidden');
+      }
+      if (hasExternalWorkLoad) {
+        setTimeout(() => {
+          if (loadBanner) loadBanner.classList.add('hidden');
+          if (spinIcon && typeof syncBookModalEnrichmentIndicators === 'function') {
+            syncBookModalEnrichmentIndicators();
+          } else if (spinIcon) {
+            spinIcon.classList.add('hidden');
+          }
+        }, 4500);
       }
     }
 
@@ -8784,6 +8812,11 @@ Tél. : ${prof.phone}`;
       if (priceSumEl) {
         priceSumEl.innerHTML = `<span class="shopping-total-label">Total indicatif</span><strong class="shopping-total-price">${formatPriceEur(totalActivePrice)}</strong><span class="shopping-total-scope">${activeItems.length} livre(s) à commander</span>`;
       }
+      document.querySelectorAll('#orderFilterPills .order-filter-pill').forEach(btn => {
+        const active = btn.dataset.orderFilter === currentOrderListFilter;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.dataset.active = String(active);
+      });
 
       syncCompactOrderControls();
       const displayedItems = orderQueue.filter(it => {
@@ -9336,9 +9369,15 @@ Retourne UNIQUEMENT un JSON valide :
         return true;
       });
 
+      const seenAuthorKeys = new Set();
       const filteredAuthors = openWorldAuthorResults.filter(a => {
-        if (openWorldScope === 'EXTERNAL') return !a.inCatalog;
-        if (openWorldScope === 'CATALOG') return a.inCatalog;
+        if (openWorldScope === 'EXTERNAL' && a.inCatalog) return false;
+        if (openWorldScope === 'CATALOG' && !a.inCatalog) return false;
+        const aKey = typeof unifiedAuthorKey === 'function'
+          ? unifiedAuthorKey(a?.name || '')
+          : String(a?.name || '').toLowerCase().trim().split(/\s+/).sort().join(' ');
+        if (!aKey || seenAuthorKeys.has(aKey)) return false;
+        seenAuthorKeys.add(aKey);
         return true;
       });
 
@@ -9359,9 +9398,15 @@ Retourne UNIQUEMENT un JSON valide :
             const safeTitle = escapeHtml(w.title);
             const safeAuthor = escapeHtml(w.author);
             const safeGenre = escapeHtml(w.genre);
-            const resolvedDesc = (w.description && w.description.trim())
-              ? w.description.trim()
-              : `Œuvre de ${w.author} (${w.origin}${w.year ? ', ' + w.year : ''}) — résumé détaillé indisponible dans les sources consultées pour cette édition.`;
+            const savedEnrich = typeof loadSavedWorkEnrichmentMap === 'function' ? loadSavedWorkEnrichmentMap()[coverBookKey(w)] : null;
+            const bestDesc = [
+              w.description,
+              savedEnrich?.description,
+              w.historicalContext || savedEnrich?.historicalContext,
+              w.notes
+            ].map(v => String(v || '').trim()).find(Boolean);
+            const resolvedDesc = bestDesc
+              || `Œuvre de ${w.author} (${w.origin}${w.year ? ', ' + w.year : ''}) — aperçu en attente d’enrichissement (cliquez pour charger les détails).`;
             const safeDesc = escapeHtml(resolvedDesc);
             const wOrigNorm = normalizeOrigin(w.origin, w.author, w.title);
             const origMeta = getOriginMeta(wOrigNorm);
@@ -9888,7 +9933,12 @@ Retourne UNIQUEMENT un JSON valide :
       for(const token of tokens){if(words.some(word=>word.includes(token)))continue;if(!fuzzy||token.length<4)return 0;const limit=token.length>=9?2:1;const distance=Math.min(...words.filter(word=>Math.abs(word.length-token.length)<=limit&&word.length>=4).map(word=>unifiedEditDistance(token,word)),3);if(distance>limit)return 0;score-=20*distance;}
       return Math.max(1,score);
     }
-    function unifiedAuthorKey(name){return unifiedSearchText(String(name||'').replace(/\([^)]*\)/g,''));}
+    // REMPLACEMENT 5A : clé d'auteur normalisée et triée par mots pour fusionner "Patrick Drouot" et "Drouot Patrick"
+    function unifiedAuthorKey(name){
+      const clean = unifiedSearchText(String(name||'').replace(/\([^)]*\)/g,''));
+      const parts = clean.split(' ').filter(Boolean);
+      return parts.length > 1 ? [...parts].sort().join(' ') : clean;
+    }
     function unifiedOwnedByAuthor(name){const key=unifiedAuthorKey(name);return books.filter(book=>unifiedAuthorKey(book.author)===key);}
     function resolveUnifiedAuthor(query,candidates=null){
       if(!unifiedSearchText(query).split(' ').some(token=>token.length>=4))return null;
@@ -9899,8 +9949,48 @@ Retourne UNIQUEMENT un JSON valide :
     function unifiedWorkKey(work){
       const title=String(work.title||'').replace(/\s*\(mil neuf cent quatre-vingt-quatre\)/i,'');let author=unifiedAuthorKey(work.author);if(author==='emile ajar')author='romain gary';return coverText(title)+'|'+author;
     }
-    function unifiedIsFrench(work){return ['fr','fra','fre'].includes(String(work.language||'').toLowerCase());}
-    function unifiedLanguageLabel(work){const lang=String(work.language||'').toLowerCase();return unifiedIsFrench(work)?'Édition française':({en:'Édition anglaise',eng:'Édition anglaise',es:'Édition espagnole',spa:'Édition espagnole',de:'Édition allemande',deu:'Édition allemande',ger:'Édition allemande'}[lang]||(lang?'Langue : '+lang:''));}
+    // REMPLACEMENT 1 : prise en charge stricte de FR, EN et PL et détection linguistique
+    function detectEditionLanguageFromText(work) {
+      const text = ' ' + coverText([work?.title, work?.subtitle, work?.description, work?.publisher].filter(Boolean).join(' ')) + ' ';
+      if (/\b(el|la|los|las|un|una|unos|unas|del|de la|habitacion|caso|enigma|sombra|tiempo|muerte|amor|historia|novela|edicion)\b/.test(text) && !/\b(le|les|des|du|au|aux|avec|pour|dans|sur|histoire|roman|edition)\b/.test(text)) {
+        return 'es';
+      }
+      if (/\b(the|and|of|in|to|for|with|from|novel|story|edition|chapter|world)\b/.test(text) && !/\b(le|la|les|des|du|au|aux|avec|pour|dans|sur|histoire|roman)\b/.test(text)) {
+        return 'en';
+      }
+      if (/\b(w|na|i|z|do|od|po|nie|jest|sie|ksiazka|powiesc|wydanie|tajemnica)\b/.test(text) && !/\b(le|la|les|des|du|au|aux|avec|pour|dans|sur|histoire|roman)\b/.test(text)) {
+        return 'pl';
+      }
+      return '';
+    }
+    function resolvedEditionLang(work) {
+      const explicit = normalizeEditionLangCode(work?.language);
+      if (explicit) return explicit;
+      return detectEditionLanguageFromText(work);
+    }
+    function isSupportedEditionLanguage(work, queryText = '') {
+      const lang = resolvedEditionLang(work);
+      if (!lang) return false;
+      const { primary, ordered } = getActiveEditionLanguages(queryText);
+      const target = primary || ordered[0] || 'fr';
+      return lang === target;
+    }
+    function editionPreferenceRank(work, queryText = '') {
+      const lang = resolvedEditionLang(work);
+      const { ordered } = getActiveEditionLanguages(queryText);
+      const idx = lang ? ordered.indexOf(lang) : 98;
+      return idx === -1 ? 99 : idx;
+    }
+    function isStrictlyNonFrenchWork(work) {
+      const queryText = document.getElementById('openWorldSearchInput')?.value || '';
+      return !isSupportedEditionLanguage(work, queryText);
+    }
+    function unifiedIsFrench(work){return resolvedEditionLang(work)==='fr';}
+    function unifiedLanguageLabel(work){
+      const lang=resolvedEditionLang(work);
+      const labels={fr:'Édition française',en:'Édition anglaise',pl:'Édition polonaise',es:'Édition espagnole',de:'Édition allemande',it:'Édition italienne'};
+      return labels[lang]||(work?.language?'Langue : '+work.language:'');
+    }
     function unifiedCache(){
       if(unifiedSearchCache)return unifiedSearchCache;
       try{const parsed=JSON.parse(localStorage.getItem(UNIFIED_SEARCH_CACHE_KEY)||'{}');unifiedSearchCache=parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed:{};}catch{unifiedSearchCache={};}
@@ -9958,28 +10048,6 @@ Retourne UNIQUEMENT un JSON valide :
       return (normTitle || coverText(rawTitle)) + '||' + normAuthor;
     }
 
-    function isSupportedEditionLanguage(work, queryText = '') {
-      const rawLang = String(work?.language || '').toLowerCase().trim();
-      if (!rawLang) return true;
-      const norm = normalizeEditionLangCode(rawLang);
-      const { ordered } = getActiveEditionLanguages(queryText);
-      return ordered.includes(norm);
-    }
-    function editionPreferenceRank(work, queryText = '') {
-      const norm = normalizeEditionLangCode(work?.language);
-      const { ordered } = getActiveEditionLanguages(queryText);
-      const idx = norm ? ordered.indexOf(norm) : 1;
-      return idx === -1 ? 99 : idx;
-    }
-    function isStrictlyNonFrenchWork(work) {
-      const rawLang = String(work?.language || '').toLowerCase().trim();
-      if (!rawLang) return false;
-      const norm = normalizeEditionLangCode(rawLang);
-      const { primary, ordered } = getActiveEditionLanguages(document.getElementById('openWorldSearchInput')?.value || '');
-      if (primary) return norm !== primary;
-      return !ordered.includes(norm);
-    }
-
     function mergeUnifiedResults(query,parts={},extra=[]){
       const workMap=new Map(),authorMap=new Map();const ownedMap=new Map(books.map(book=>[canonicalWorkDedupKey(book),book]));
       const registerWork=raw=>{
@@ -9987,11 +10055,11 @@ Retourne UNIQUEMENT un JSON valide :
         const author=String(raw.author||'Auteur inconnu').trim(),title=raw.title.trim();
         const key=canonicalWorkDedupKey({title,author});
         const owned=ownedMap.get(key) || books.find(b=>unifiedWorkKey(b)===unifiedWorkKey({title,author}));
-        const rawLang=String(raw.language||'').toLowerCase().trim();
+        // REMPLACEMENT 2 : rejet strict de toute édition non conforme à FR / EN / PL hors catalogue
+        const detectedLang = resolvedEditionLang(raw);
         const { primary: activeLangPref } = getActiveEditionLanguages(query);
-        const normWorkLang = rawLang ? normalizeEditionLangCode(rawLang) : '';
-        const isUnsupportedLang=Boolean(rawLang && ((activeLangPref && normWorkLang !== activeLangPref) || !isSupportedEditionLanguage(raw, query)) && !owned);
-        if(isUnsupportedLang)return;
+        const targetLang = activeLangPref || 'fr';
+        if (!owned && detectedLang !== targetLang) return;
         const previous=workMap.get(key);
         const work={...raw,kind:'work',id:owned?.id||raw.id||'',title,author,genre:normalizeGenre(owned?.genre||raw.genre,raw.category,title),year:String(owned?.year||raw.year||''),editionYear:String(editionYearOr(owned,raw)),pages:String(owned?.pages||raw.pages||''),origin:normalizeOrigin(owned?.origin||raw.origin||'',author,title),coverUrl:owned?.coverUrl||raw.coverUrl||'',description:owned?.description||raw.description||'',inCatalog:Boolean(owned),catalogStatus:owned?.status||'',subtitle:author+(owned?' · Dans votre bibliothèque':'')+(unifiedLanguageLabel(raw)?' · '+unifiedLanguageLabel(raw):'')};
         if(!previous){workMap.set(key,work);return;}
@@ -10005,10 +10073,28 @@ Retourne UNIQUEMENT un JSON valide :
         for(const field of ['description','year','pages','coverUrl','editionYear','language','category'])if(!previous[field]&&work[field])previous[field]=work[field];
       };
       function editionYearOr(owned,raw){return raw?.editionYear||owned?.editionYear||'';}
+      // REMPLACEMENT 5B : fusion des variantes d'un même auteur et conservation des œuvres repérées
       const registerAuthor=raw=>{
-        const name=String(raw?.name||'').trim();if(!name)return;const key=unifiedAuthorKey(name);if(authorMap.has(key))return;
+        const name=String(raw?.name||'').trim();if(!name)return;const key=unifiedAuthorKey(name);
         const owned=unifiedOwnedByAuthor(name),known=AUTHOR_ATLAS_KNOWLEDGE[name]||Object.entries(AUTHOR_ATLAS_KNOWLEDGE).find(([n])=>unifiedAuthorKey(n)===key)?.[1]||{};
-        authorMap.set(key,{...raw,kind:'author',name,origin:normalizeOrigin(known.origin||raw.origin||owned[0]?.origin||'',name,''),era:known.era||raw.era||'Époque à préciser',summary:known.summary||raw.summary||'',keyWorks:known.keyWorks||raw.keyWorks||[],inCatalog:owned.length>0,catalogCount:owned.length,subtitle:owned.length?'Auteur · Dans votre bibliothèque':'Auteur'});
+        const existing=authorMap.get(key);
+        const preferNewName = existing && existing.name.split(/\s+/).length === 1 && name.split(/\s+/).length > 1;
+        const chosenName = preferNewName ? name : (existing?.name || name);
+        const mergedKeyWorks = [...new Set([...(existing?.keyWorks||[]),...(known.keyWorks||[]),...(raw.keyWorks||[])])].filter(Boolean);
+        const mergedSummary = existing?.summary || known.summary || raw.summary || '';
+        authorMap.set(key,{
+          ...(existing||{}),
+          ...raw,
+          kind:'author',
+          name:chosenName,
+          origin:normalizeOrigin(known.origin||raw.origin||existing?.origin||owned[0]?.origin||'',chosenName,''),
+          era:known.era||raw.era||existing?.era||'Époque à préciser',
+          summary:mergedSummary,
+          keyWorks:mergedSummary && !/œuvre repérée\s*:/i.test(mergedSummary) ? mergedKeyWorks : (mergedKeyWorks.length ? mergedKeyWorks : (existing?.keyWorks||raw.keyWorks||[])),
+          inCatalog:Boolean(existing?.inCatalog)||owned.length>0,
+          catalogCount:Math.max(Number(existing?.catalogCount)||0,owned.length),
+          subtitle:(Boolean(existing?.inCatalog)||owned.length>0)?'Auteur · Dans votre bibliothèque':'Auteur'
+        });
       };
       for(const item of [...computeInstantDropdownSuggestions(query),...extra])item.kind==='author'?registerAuthor(item):registerWork(item);
       for(const name of UNIFIED_SEARCH_PROVIDERS){const data=parts[name]?.data||parts[name];for(const work of data?.works||[])registerWork(work);for(const author of data?.authors||[])registerAuthor(author);}
@@ -10033,7 +10119,7 @@ Retourne UNIQUEMENT un JSON valide :
       const result=mergeUnifiedResults(query,parts,options.extra||[]),pending=Boolean(options.pending);
       const input=document.getElementById('openWorldSearchInput');
       if(unifiedDropdownWanted&&document.activeElement===input){
-        const frWorks = result.works.filter(w => w.inCatalog || !isStrictlyNonFrenchWork(w));
+        const frWorks = result.works.filter(w => w.inCatalog || isSupportedEditionLanguage(w, query));
         const filteredWorks = unifiedSearchMode === 'AUTHOR'
           ? []
           : frWorks.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
@@ -10053,7 +10139,9 @@ Retourne UNIQUEMENT un JSON valide :
         const count=result.works.length+' livre(s) · '+result.authors.length+' auteur(s)';
         const session=unifiedSearchSession?.key===key?unifiedSearchSession:null;
         const labels={google:'Google Books',french:'Google Books (français)',works:'Open Library livres',authors:'Open Library auteurs'};
-        const failedProviders=[...new Set([...(session?.failed||[]),...Object.entries(parts).filter(([,part])=>part?.ok===false).map(([name])=>name)])],hasFailures=Boolean(options.failed||failedProviders.length);
+        const failedProviders=[...new Set([...(session?.failed||[]),...Object.entries(parts).filter(([,part])=>part?.ok===false).map(([name])=>name)])];
+        const hasVisibleWorks = result.works.length > 0 || result.authors.length > 0;
+        const hasFailures = Boolean(options.failed || failedProviders.length) && !hasVisibleWorks;
         const pendingNames=[...(session?.pending||[])].map(name=>labels[name]).join(', '),failedNames=failedProviders.map(name=>labels[name]).join(', ');
         const author=session?.authorTarget?.name||Object.values(parts).map(part=>(part.data||part).authorQuery).find(Boolean);
         const edNote='Préférence de recherche : '+getEditionMarketSetting()+' (FR · EN · PL)';
