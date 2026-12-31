@@ -3875,7 +3875,7 @@
         const searchTargetText = unifiedSearchMode === 'AUTHOR'
           ? coverText(b.author)
           : unifiedSearchMode === 'BOOK'
-            ? coverText([b.title, b.category].filter(Boolean).join(' '))
+            ? coverText([b.title, b.author, b.category].filter(Boolean).join(' '))
             : catalogSearchText(b);
         const matchQ = !q || unifiedMatchScore(q, searchTargetText) > 0;
         const matchG = genre === 'ALL' || b.genre === genre;
@@ -10129,7 +10129,7 @@ Retourne UNIQUEMENT un JSON valide :
         const frWorks = result.works.filter(w => w.inCatalog || isSupportedEditionLanguage(w, query));
         const filteredWorks = unifiedSearchMode === 'AUTHOR'
           ? []
-          : frWorks.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0);
+          : frWorks.filter(w => unifiedSearchMode !== 'BOOK' || unifiedMatchScore(query, w.title) > 0 || unifiedMatchScore(query, w.author) > 0);
         const filteredAuthors = unifiedSearchMode === 'BOOK' ? [] : result.authors;
         const sortedWorks = [...filteredWorks].sort((a,b)=>(unifiedMatchScore(query,b.title+' '+b.author)-unifiedMatchScore(query,a.title+' '+a.author))||Number(b.inCatalog)-Number(a.inCatalog));
         const list = unifiedSearchMode === 'AUTHOR'
@@ -10219,7 +10219,7 @@ Retourne UNIQUEMENT un JSON valide :
       session.done=(async()=>{
         try{await Promise.allSettled(providers.map(provider=>runProvider(provider)));}finally{if(enrichSpin)enrichSpin.classList.add('hidden');}
         if(session.controller.signal.aborted||unifiedSearchSession!==session||!providers.length||session.authorTarget)return;
-        const externalCount=['google','french','works'].reduce((sum,name)=>sum+(session.parts[name]?.data?.works?.length||0),0);
+        const externalCount=mergeUnifiedResults(query,session.parts,session.extra||[]).works.length;
         const author=resolveUnifiedAuthor(query,session.parts.authors?.data?.authors||[]);if(externalCount||!author)return;
         session.authorTarget=author;const recoveryProviders=['google','works'];for(const name of recoveryProviders)session.pending.add(name);publishUnifiedSession(session);await Promise.allSettled(recoveryProviders.map(name=>runProvider(name,true)));
       })();
