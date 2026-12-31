@@ -493,8 +493,10 @@
 #view-order .shopping-total-scope{color:var(--muted);font-size:12px;white-space:nowrap;}
 #view-order .shopping-help{color:var(--muted);font-size:12px;line-height:1.45;margin:0;max-width:42ch;}
 /* REMPLACEMENT 1B : grille ou ligne uniforme et évitement du débordement de Réessayer */
-#view-order #orderFilterPills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;margin-top:4px;}
-#view-order #orderFilterPills .order-filter-pill{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-height:40px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;}
+#view-order #orderFilterPills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:4px;}
+#view-order #orderFilterPills .order-filter-pill{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;}
+#view-order #orderFilterPills .order-filter-pill>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+#view-order #orderFilterPills [data-order-count]{flex:0 0 auto;}
 #unifiedSearchRetry{max-width:100%;flex-shrink:0;}
 #view-order #orderFilterPills .order-filter-pill[data-active="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink);}
 #view-order #orderFilterPills [data-order-count]{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums;}
@@ -1064,7 +1066,6 @@
               <button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill"><span>À commander</span><span data-order-count>0</span></button>
               <button type="button" data-order-filter="ON_HOLD" onclick="setOrderListFilter('ON_HOLD')" class="order-filter-pill"><span>Plus tard</span><span data-order-count>0</span></button>
               <button type="button" data-order-filter="PURCHASED" onclick="setOrderListFilter('PURCHASED')" class="order-filter-pill"><span>Acheté</span><span data-order-count>0</span></button>
-              <button type="button" data-order-filter="ALL" onclick="setOrderListFilter('ALL')" class="order-filter-pill"><span>Tous</span><span data-order-count>0</span></button>
             </div>
           </div>
           <div id="orderQueueList" class="space-y-2.5"></div>
@@ -8360,7 +8361,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     let orderQueue = [];
-    let currentOrderListFilter = 'ACTIVE'; // 'ACTIVE' | 'ALL' | 'ON_HOLD' | 'PURCHASED'
+    let currentOrderListFilter = 'ACTIVE'; // 'ACTIVE' | 'ON_HOLD' | 'PURCHASED'
     let favoriteBooksellers = [];
     let activeBookseller = { ...DEFAULT_FAVORITE_BOOKSELLER };
     let searchedBooksellers = [];
@@ -8570,7 +8571,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
 
     function setOrderListFilter(filterMode) {
-      currentOrderListFilter = ['ACTIVE', 'ALL', 'ON_HOLD', 'PURCHASED'].includes(filterMode) ? filterMode : 'ACTIVE';
+      currentOrderListFilter = ['ACTIVE', 'ON_HOLD', 'PURCHASED'].includes(filterMode) ? filterMode : 'ACTIVE';
       document.querySelectorAll('#orderFilterPills .order-filter-pill').forEach(btn => {
         const active = btn.dataset.orderFilter === currentOrderListFilter;
         btn.className = active
@@ -9816,6 +9817,11 @@ Retourne UNIQUEMENT un JSON valide :
       const previousTab = activeAppTab;
       if (['catalog', 'reco', 'search'].includes(tab)) activeDetailSourceTab = tab;
       if(!['catalog','reco','authors','stats','order','search'].includes(tab))tab='catalog';
+      if(previousTab==='search'&&tab!=='search'){
+        clearTimeout(unifiedSearchDebounce);cancelUnifiedSession();hideUnifiedDropdown();unifiedSearchPageKey='';
+        document.getElementById('openWorldSearchInput').value='';document.getElementById('searchInput').value='';
+        setOpenWorldLoadingState({});syncSearchClearControl();dirtyViews.catalog=true;
+      }
       if(!isNavigatingBack && previousTab && previousTab !== tab){
         if(tabHistoryStack[tabHistoryStack.length - 1] !== previousTab){
           tabHistoryStack.push(previousTab);
@@ -9845,6 +9851,7 @@ Retourne UNIQUEMENT un JSON valide :
       snapshotLibrary();libraryReady=true;populateGenreFilter();
       loadPocketPriceCache();loadFavoriteBooksellers();loadOrderQueue();hydrateOrderProfileInputs();updateOrderBadges();
       if(typeof syncEditionMarketUI==='function')syncEditionMarketUI();const restored=restoreUiStateBeforeRender();document.getElementById('openWorldSearchInput').value=restored?.searchQuery??(restored?.searchScope==='discover'?restored?.discoveryQuery:null)??document.getElementById('searchInput').value;document.getElementById('searchInput').value=document.getElementById('openWorldSearchInput').value;
+      if((restored?.tab||'catalog')!=='search'){document.getElementById('openWorldSearchInput').value='';document.getElementById('searchInput').value='';}
       mobileCatalogSearchCollapsed=true;toggleMobileCatalogSearch(true);syncUnifiedSearchUI();
       hydrateAuthorAiFromStorageAndCloud();switchTab(restored?.tab||'catalog',false);
       if(restored?.scrollY>0)requestAnimationFrame(()=>window.scrollTo(0,restored.scrollY));
