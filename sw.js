@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ma-bibliotheque-pwa-v3';
+const CACHE_NAME = 'ma-bibliotheque-pwa-v4';
 const BASE_PATH = '/stunning-guacamole/';
 
 self.addEventListener('install', event => {
@@ -12,6 +12,10 @@ self.addEventListener('install', event => {
     ])).catch(() => {})
   );
   self.skipWaiting();
+});
+
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {

@@ -515,6 +515,64 @@
 @media(min-width:1024px){.search-box-frame{flex-wrap:nowrap;}.search-composer{display:flex;flex-direction:column;align-items:stretch;gap:4px;}.unified-search-form{flex:1 1 auto;min-width:0;}}
 </style>
 <style>.gemini-settings-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}#testGeminiConnectionBtn:disabled{opacity:.5;}</style>
+<style id="robustesse-styles">
+/* Robustesse 2027-01-01 : confort mobile, sélection multiple, scan ISBN, mise à jour */
+.mb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line,#ddd6cc);background:var(--soft,#f3efe9);color:inherit;font-size:12px;font-weight:650;cursor:pointer;text-align:center}
+.mb-btn:disabled{opacity:.45;cursor:default}
+.mb-btn-primary{background:var(--ink,#1e1b18);color:var(--paper,#faf8f5);border-color:var(--ink,#1e1b18)}
+.mb-btn-danger{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+.dark .mb-btn-danger{background:rgba(69,10,10,.4);color:#fca5a5;border-color:rgba(153,27,27,.6)}
+.mb-backup-box{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#ddd6cc);border-radius:14px;margin-bottom:12px}
+.mb-backup-box p{font-size:12px;line-height:1.55;margin:0}
+.mb-backup-actions{display:flex;flex-wrap:wrap;gap:8px}
+.mb-storage-track{height:8px;border-radius:99px;background:var(--soft,#f3efe9);overflow:hidden}
+#mbStorageBar{height:100%;width:0;border-radius:99px;background:var(--terracotta,#c85a32);transition:width .4s ease}
+.mb-select-toggle{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line,#ddd6cc);background:var(--surface,#fff);color:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap}
+.mb-select-toggle[aria-pressed="true"]{background:var(--ink,#1e1b18);color:var(--paper,#faf8f5)}
+.catalog-status-row .mb-select-toggle{margin-top:8px}
+.shopping-panel-top .mb-select-toggle{align-self:center}
+.mb-selection-bar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:65;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line,#ddd6cc);box-shadow:0 12px 32px rgba(0,0,0,.22)}
+.mb-selection-bar[hidden]{display:none}
+.mb-selection-bar strong{font-size:13px;white-space:nowrap}
+.mb-selection-bar select{min-height:40px;border-radius:10px;border:1px solid var(--line,#ddd6cc);background:var(--soft,#f3efe9);color:inherit;font-size:13px;padding:6px 8px}
+@media(min-width:768px){.mb-selection-bar{left:50%;right:auto;transform:translateX(-50%);bottom:24px;max-width:92vw}}
+.book-card{position:relative}
+.book-card.is-selected{outline:3px solid var(--terracotta,#c85a32);outline-offset:2px;border-radius:14px}
+.mb-select-check{position:absolute;top:8px;left:8px;z-index:3;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.92);border:2px solid rgba(30,27,24,.45);color:#fff;font-size:16px;font-weight:800;pointer-events:none}
+.book-card.is-selected .mb-select-check{background:var(--terracotta,#c85a32);border-color:var(--terracotta,#c85a32)}
+.shopping-card.is-selected{outline:3px solid var(--terracotta,#c85a32);outline-offset:1px}
+.mb-order-check{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:2px solid rgba(30,27,24,.4);background:transparent;color:#fff;font-size:17px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;margin-right:10px}
+.dark .mb-order-check{border-color:rgba(250,248,245,.5)}
+.shopping-card.is-selected .mb-order-check{background:var(--terracotta,#c85a32);border-color:var(--terracotta,#c85a32)}
+.shopping-card-heading{display:flex;align-items:flex-start}
+.shopping-card-book{flex:1;min-width:0}
+#mbUpdateBanner{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:66;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--ink,#1e1b18);color:var(--paper,#faf8f5);box-shadow:0 12px 32px rgba(0,0,0,.3);font-size:13px}
+#mbUpdateBanner[hidden]{display:none}
+#mbUpdateBanner span{flex:1}
+@media(min-width:768px){#mbUpdateBanner{left:auto;right:24px;bottom:24px;max-width:420px}}
+#isbnScannerModal{position:fixed;inset:0;z-index:80;background:rgba(10,8,6,.92);align-items:center;justify-content:center;padding:16px}
+#isbnScannerModal.hidden{display:none}
+.isbn-scanner-sheet{width:min(520px,100%);display:grid;gap:12px;color:#faf8f5}
+.isbn-scanner-sheet h3{font-size:20px;margin:0}
+.isbn-scanner-frame{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.isbn-scanner-frame video{width:100%;height:100%;object-fit:cover}
+.isbn-scanner-guide{position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid #e8b04b;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35);pointer-events:none}
+#isbnScannerStatus{font-size:13px;line-height:1.5;margin:0;min-height:40px}
+.isbn-scanner-actions{display:flex;flex-wrap:wrap;gap:8px}
+.add-book-photo-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:639px){.add-book-photo-choices{grid-template-columns:repeat(2,minmax(0,1fr))}#btnScanIsbn{grid-column:span 2}}
+/* Confort mobile : champs à 16px (anti-zoom iOS), cibles tactiles principales à 44px */
+@media(max-width:767px){
+  input,select,textarea{font-size:16px!important}
+  .status-pill,.order-filter-pill{min-height:44px}
+  .header-actions button{min-height:44px;min-width:44px}
+  .shopping-move,.shopping-remove{min-height:44px}
+  .shopping-format select{min-height:44px}
+  .mb-btn,.mb-select-toggle{min-height:44px}
+  .settings-section summary{min-height:44px}
+  .add-book-methods button{min-height:48px}
+}
+</style>
 </head>
 <body class="min-h-screen pb-24 md:pb-12 dark:bg-[#171513] dark:text-[#f3efe9]">
 
@@ -648,7 +706,7 @@
             <button onclick="setStatusFilter('En cours')" data-status="En cours" class="status-pill">En cours</button>
             <button onclick="setStatusFilter('À lire')" data-status="À lire" class="status-pill">À lire</button>
             <button onclick="setStatusFilter('Abandonné')" data-status="Abandonné" class="status-pill">Abandonné</button>
-          </div><span id="aiQueueStatusBadge" class="hidden text-xs"></span></div></div>
+          </div><span id="aiQueueStatusBadge" class="hidden text-xs"></span><button type="button" id="mbCatalogSelectBtn" class="mb-select-toggle" aria-pressed="false" onclick="toggleCatalogSelectionMode()">Sélectionner</button></div></div>
 
       <!-- BOOKS CONTAINER -->
       <div id="booksContainer" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
@@ -1060,7 +1118,7 @@
                 
                 <p id="orderTotalPriceSummary" class="text-xs text-ink/65 dark:text-paper/65 mt-1"></p>
               </div>
-              <p class="shopping-help">« Préparer l’envoi » passe les livres inclus en « Acheté ».</p>
+              <p class="shopping-help">« Préparer l’envoi » passe les livres inclus en « Acheté ».</p><button type="button" id="mbOrderSelectBtn" class="mb-select-toggle" aria-pressed="false" onclick="toggleOrderSelectionMode()">Sélectionner</button>
             </div>
             <div class="shopping-tabs" id="orderFilterPills">
               <button type="button" data-order-filter="ACTIVE" onclick="setOrderListFilter('ACTIVE')" class="order-filter-pill"><span>À commander</span><span data-order-count>0</span></button>
@@ -1231,6 +1289,48 @@
     </button>
   </nav>
 
+
+  <div id="mbCatalogSelectionBar" class="mb-selection-bar" hidden role="region" aria-label="Actions sur la sélection du catalogue">
+    <strong id="mbCatalogSelectionCount">0 livre</strong>
+    <button type="button" class="mb-btn" onclick="selectAllFilteredBooks()">Tout</button>
+    <button type="button" class="mb-btn" onclick="clearBookSelection()">Aucun</button>
+    <label class="sr-only" for="mbBulkStatusSelect">Statut à appliquer</label>
+    <select id="mbBulkStatusSelect"><option>À lire</option><option>En cours</option><option>Lu</option><option>Abandonné</option></select>
+    <button type="button" id="mbBulkStatusBtn" class="mb-btn" onclick="bulkSetBookStatus()" disabled>Statut</button>
+    <button type="button" id="mbBulkOrderBtn" class="mb-btn" onclick="bulkAddBooksToOrder()" disabled>Achats</button>
+    <button type="button" id="mbBulkDeleteBtn" class="mb-btn mb-btn-danger" onclick="bulkDeleteBooks()" disabled>Supprimer</button>
+    <button type="button" class="mb-btn" onclick="toggleCatalogSelectionMode(false)" aria-label="Quitter la sélection">✕</button>
+  </div>
+  <div id="mbOrderSelectionBar" class="mb-selection-bar" hidden role="region" aria-label="Actions sur la sélection des achats">
+    <strong id="mbOrderSelectionCount">0 livre</strong>
+    <button type="button" class="mb-btn" onclick="selectAllDisplayedOrderItems()">Tout</button>
+    <button type="button" class="mb-btn" data-mb-order-action onclick="bulkSetOrderStatus('ACTIVE')" disabled>À commander</button>
+    <button type="button" class="mb-btn" data-mb-order-action onclick="bulkSetOrderStatus('ON_HOLD')" disabled>Plus tard</button>
+    <button type="button" class="mb-btn" data-mb-order-action onclick="bulkSetOrderStatus('PURCHASED')" disabled>Acheté</button>
+    <button type="button" class="mb-btn mb-btn-danger" data-mb-order-action onclick="bulkRemoveOrderItems()" disabled>Retirer</button>
+    <button type="button" class="mb-btn" onclick="toggleOrderSelectionMode(false)" aria-label="Quitter la sélection">✕</button>
+  </div>
+  <div id="mbUpdateBanner" hidden role="status">
+    <span>Une nouvelle version de Ma Bibliothèque est disponible.</span>
+    <button type="button" class="mb-btn mb-btn-primary" onclick="mbApplyUpdate()">Recharger</button>
+    <button type="button" class="mb-btn" onclick="document.getElementById('mbUpdateBanner').hidden=true" aria-label="Plus tard">✕</button>
+  </div>
+  <div id="isbnScannerModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="isbnScannerTitle">
+    <div class="isbn-scanner-sheet">
+      <h3 id="isbnScannerTitle">Scanner le code-barres ISBN</h3>
+      <div class="isbn-scanner-frame">
+        <video id="isbnScannerVideo" autoplay playsinline muted aria-label="Aperçu de la caméra arrière"></video>
+        <div class="isbn-scanner-guide" aria-hidden="true"></div>
+      </div>
+      <p id="isbnScannerStatus" role="status" aria-live="polite">Visez le code-barres au dos du livre…</p>
+      <div class="isbn-scanner-actions">
+        <button type="button" id="isbnTorchBtn" class="mb-btn" onclick="toggleIsbnTorch()" hidden>Torche</button>
+        <button type="button" class="mb-btn" onclick="closeIsbnScanner();setAddBookMethod('photo',{focus:true})">Photo de couverture</button>
+        <button type="button" class="mb-btn mb-btn-primary" onclick="closeIsbnScanner()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: ADD / EDIT BOOK -->
   <div id="bookModal" class="fixed inset-0 bg-ink/50 backdrop-blur-sm hidden items-end sm:items-center justify-center p-2 sm:p-4 z-50">
     <div class="add-book-sheet bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 shadow-xl">
@@ -1260,7 +1360,7 @@
           />
           <div id="quickSuggestionsBox" class="hidden mt-1.5 bg-white dark:bg-[#1a1714] border border-ink/15 dark:border-white/15 rounded-xl shadow-lg divide-y divide-ink/10 dark:divide-white/10 max-h-56 overflow-y-auto z-20"></div>
         </div><p class="add-book-search-alternative">Vous ne trouvez pas votre livre ? <button type="button" onclick="setAddBookMethod('manual',{focus:true})">Le saisir manuellement</button></p></div></section>
-        <section id="addBookPhotoPanel" class="add-book-photo-panel" role="tabpanel" aria-labelledby="addBookTab-photo" hidden><h4>Scanner une couverture</h4><p>Photographiez un livre ou importez une photo. Vous pourrez vérifier les informations avant l’ajout.</p><div class="add-book-photo-choices"><button type="button" id="btnOpenLiveCamera" onclick="toggleLiveCamera()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z"/><circle cx="12" cy="13" r="4"/></svg><strong>Utiliser la caméra</strong><span>Prendre une photo</span></button><label class="add-book-photo-upload" for="bookPhotoQuickInput"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></svg><strong>Choisir une photo</strong><span>Depuis vos fichiers</span><input type="file" class="add-book-file-input" id="bookPhotoQuickInput" accept="image/*" onchange="handlePhotoSelected(event)" /></label></div><div id="liveCameraPanel" class="hidden bg-ink/95 text-paper rounded-xl p-3 space-y-2.5 border border-white/15 shadow-md">
+        <section id="addBookPhotoPanel" class="add-book-photo-panel" role="tabpanel" aria-labelledby="addBookTab-photo" hidden><h4>Scanner une couverture</h4><p>Photographiez un livre ou importez une photo. Vous pourrez vérifier les informations avant l’ajout.</p><div class="add-book-photo-choices"><button type="button" id="btnScanIsbn" onclick="openIsbnScanner()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 8v8M10.5 8v8M14 8v8M17 8v8"/></svg><strong>Code-barres ISBN</strong><span>Scanner le dos du livre</span></button><button type="button" id="btnOpenLiveCamera" onclick="toggleLiveCamera()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4Z"/><circle cx="12" cy="13" r="4"/></svg><strong>Utiliser la caméra</strong><span>Prendre une photo</span></button><label class="add-book-photo-upload" for="bookPhotoQuickInput"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></svg><strong>Choisir une photo</strong><span>Depuis vos fichiers</span><input type="file" class="add-book-file-input" id="bookPhotoQuickInput" accept="image/*" onchange="handlePhotoSelected(event)" /></label></div><div id="liveCameraPanel" class="hidden bg-ink/95 text-paper rounded-xl p-3 space-y-2.5 border border-white/15 shadow-md">
           <div id="liveCameraViewport" class="relative rounded-lg overflow-hidden bg-black flex items-center justify-center">
             <video id="liveCameraVideo" autoplay playsinline muted aria-label="Aperçu de la caméra arrière" class="w-full h-full"></video>
             <canvas id="liveCameraCanvas" class="hidden"></canvas>
@@ -1553,6 +1653,25 @@
         <p class="text-[11px] text-ink/65 dark:text-paper/65 leading-relaxed">
           Exportez votre catalogue complet au format JSON ou CSV, importez une sauvegarde ou restaurez les livres initiaux manquants.
         </p>
+        <div class="mb-backup-box">
+          <p><strong>Sauvegarde complète</strong> : livres, liste d’achats, librairies, profils d’auteurs et réglages, <strong>sans vos clés API</strong>. À conserver hors de l’appareil.</p>
+          <p id="mbLastBackup">Aucune sauvegarde complète téléchargée pour le moment.</p>
+          <div class="mb-backup-actions">
+            <button type="button" class="mb-btn mb-btn-primary" onclick="exportCompleteBackup()">Télécharger la sauvegarde complète</button>
+            <label class="mb-btn">Restaurer une sauvegarde<input type="file" accept=".json" class="hidden" onchange="importCompleteBackup(event)" /></label>
+            <button type="button" id="mbRestoreSnapshotBtn" class="mb-btn" onclick="restoreAutoSnapshot()" disabled>Restaurer la copie automatique</button>
+          </div>
+          <p id="mbSnapshotInfo"></p>
+          <p><strong>Stockage sur cet appareil</strong></p>
+          <div class="mb-storage-track" aria-hidden="true"><div id="mbStorageBar"></div></div>
+          <p id="mbStorageInfo"></p>
+          <div class="mb-backup-actions">
+            <button type="button" class="mb-btn" onclick="purgeLocalCaches()">Purger les caches</button>
+            <button type="button" class="mb-btn" onclick="mbRequestPersistentStorage()">Protéger le stockage</button>
+          </div>
+          <p id="mbPersistInfo"></p>
+          <p>Version de l’application : <span id="mbAppVersion"></span></p>
+        </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="exportJSON()" class="bg-ink dark:bg-paper text-paper dark:text-ink text-xs font-semibold px-3.5 py-2 rounded-xl">Exporter JSON</button>
           <button onclick="exportCSV()" class="bg-cream dark:bg-white/10 hover:bg-ink/10 dark:hover:bg-white/20 text-ink dark:text-paper text-xs font-semibold px-3 py-2 rounded-xl">Exporter CSV</button>
@@ -1610,7 +1729,7 @@
     // PWA Service Worker registration from /stunning-guacamole/sw.js
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(reg => { if (typeof mbWatchServiceWorker === 'function') mbWatchServiceWorker(reg); }).catch(() => {});
       });
     }
 
@@ -9117,7 +9236,6 @@ Retourne UNIQUEMENT un JSON valide :
       const payload = {
         exportedAt: new Date().toISOString(),
         firebaseConfig: localStorage.getItem(FB_CONFIG_KEY) || '',
-        geminiApiKey: localStorage.getItem(GEMINI_KEY_STORAGE) || '',
         workerUrl: localStorage.getItem(WORKER_KEY) || '',
         theme: localStorage.getItem(THEME_KEY) || 'light'
       };
@@ -9128,7 +9246,7 @@ Retourne UNIQUEMENT un JSON valide :
       a.download = 'ma-bibliotheque-reglages.json';
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Réglages exportés (Firebase & Gemini).', 'success');
+      showToast('Réglages exportés (sans clé API).', 'success');
     }
 
     function importSettingsJSON(e) {
@@ -9262,6 +9380,7 @@ Retourne UNIQUEMENT un JSON valide :
       const btn=document.getElementById('confirmDeleteAllBooksBtn');
       if(btn)btn.disabled=true;
       try{
+        if(typeof mbAutoSnapshot==='function')mbAutoSnapshot('avant suppression du catalogue');
         const existingIds=books.map(b=>b.id).filter(Boolean);
         books=[];
         if(typeof lastSavedLibrary!=='undefined')lastSavedLibrary='';
@@ -9746,7 +9865,7 @@ Retourne UNIQUEMENT un JSON valide :
       const title=escapeHtml(book.title),author=escapeHtml(book.author),id=escapeHtml(book.id);
       unifiedCoverRegister(book);const display=unifiedCoverDisplay(book);const variant=coverThumbnailVariants[display];const image=variant?.small||display||'';
       const srcset=variant?.smallWidth&&variant?.large?` srcset="${escapeHtml(variant.small)} ${variant.smallWidth}w, ${escapeHtml(variant.large)} ${variant.largeWidth||800}w" sizes="${currentViewMode==='list'?'64px':'(min-width: 1280px) 200px, (min-width: 768px) 23vw, 44vw'}"`:'';
-      return `<article class="book-card" data-book-id="${id}"><button type="button" class="book-open" data-open-book="${id}" aria-label="${escapeHtml('Ouvrir '+book.title+' — '+book.author)}"><span class="book-cover"><span class="book-fallback" ${image?'hidden':''}><span>${escapeHtml(book.genre||'Livre')}</span><strong>${title}</strong><span>${author}</span></span>${image?`<img src="${escapeHtml(image)}"${srcset} data-full="${escapeHtml(display)}" width="240" height="360" loading="${index<2?'eager':'lazy'}" decoding="async" ${index===0?'fetchpriority="high"':''} referrerpolicy="no-referrer" alt="" onerror="coverImageFailed(this)" />`:''}</span><span class="book-info"><span class="book-title">${title}</span><span class="book-author">${author}</span><span class="book-card-meta"><span class="reading-state ${book.status==='Lu'?'is-read':book.status==='En cours'?'is-reading':''}">${escapeHtml(book.status||'À lire')}</span>${book.rating?`<span class="book-rating" aria-label="Note : ${Number(book.rating)} sur 5">★ ${Number(book.rating)}</span>`:''}</span></span></button></article>`;
+      const mbSel=typeof mbCatalogSelectionMode!=='undefined'&&mbCatalogSelectionMode,mbChecked=mbSel&&mbSelectedBookIds.has(book.id);return `<article class="book-card${mbChecked?' is-selected':''}" data-book-id="${id}"><button type="button" class="book-open" data-open-book="${id}" ${mbSel?`aria-pressed="${mbChecked}"`:''} aria-label="${escapeHtml((mbSel?(mbChecked?'Désélectionner ':'Sélectionner '):'Ouvrir ')+book.title+' — '+book.author)}">${mbSel?`<span class="mb-select-check" aria-hidden="true">${mbChecked?'✓':''}</span>`:''}<span class="book-cover"><span class="book-fallback" ${image?'hidden':''}><span>${escapeHtml(book.genre||'Livre')}</span><strong>${title}</strong><span>${author}</span></span>${image?`<img src="${escapeHtml(image)}"${srcset} data-full="${escapeHtml(display)}" width="240" height="360" loading="${index<2?'eager':'lazy'}" decoding="async" ${index===0?'fetchpriority="high"':''} referrerpolicy="no-referrer" alt="" onerror="coverImageFailed(this)" />`:''}</span><span class="book-info"><span class="book-title">${title}</span><span class="book-author">${author}</span><span class="book-card-meta"><span class="reading-state ${book.status==='Lu'?'is-read':book.status==='En cours'?'is-reading':''}">${escapeHtml(book.status||'À lire')}</span>${book.rating?`<span class="book-rating" aria-label="Note : ${Number(book.rating)} sur 5">★ ${Number(book.rating)}</span>`:''}</span></span></button></article>`;
     }
     function renderBooks(){
       if(activeAppTab!=='catalog'){dirtyViews.catalog=true;return;}
@@ -9860,7 +9979,7 @@ Retourne UNIQUEMENT un JSON valide :
       const savedFb=localStorage.getItem(FB_CONFIG_KEY);const effectiveFb=savedFb||(DEFAULT_FIREBASE_CONFIG?(typeof DEFAULT_FIREBASE_CONFIG==='string'?DEFAULT_FIREBASE_CONFIG:JSON.stringify(DEFAULT_FIREBASE_CONFIG)):'');
       if(effectiveFb){document.getElementById('firebaseConfigInput').value=effectiveFb;const start=()=>initFirebase(effectiveFb);if('requestIdleCallback'in window)requestIdleCallback(start,{timeout:2500});else setTimeout(start,500);}
       const apiKey=localStorage.getItem(GEMINI_KEY_STORAGE)||'';document.getElementById('geminiKeyInput').value=apiKey;updateGeminiStatusBadge(apiKey);document.getElementById('workerUrlInput').value=localStorage.getItem(WORKER_KEY)||'';
-      document.getElementById('booksContainer').addEventListener('click',event=>{const button=event.target.closest('[data-open-book]');if(button)openDetailModal(button.dataset.openBook);});
+      document.getElementById('booksContainer').addEventListener('click',event=>{const button=event.target.closest('[data-open-book]');if(!button)return;if(typeof mbCatalogSelectionMode!=='undefined'&&mbCatalogSelectionMode){toggleBookSelection(button.dataset.openBook);return;}openDetailModal(button.dataset.openBook);});
       document.querySelectorAll('label:not([for])').forEach(label=>{const field=label.parentElement?.querySelector('input[id],select[id],textarea[id]');if(field&&!label.contains(field))label.htmlFor=field.id;});
       installDialogAccessibility();
     }
@@ -12939,7 +13058,7 @@ Retourne UNIQUEMENT un JSON valide :
       const options=[['Format de poche','Poche'],['Grand format','Grand format'],['Poche si disponible','Poche si disponible']].map(([value,label])=>'<option value="'+value+'"'+(value===format?' selected':'')+'>'+label+'</option>').join('');
       const status=purchased?'<span class="shopping-purchased-label">'+MOBILE_UI_ICONS.check+'<span>Acheté</span></span>':'';
       const formatControl=purchased?'<span class="shopping-purchased-format">'+escapeHtml(format)+'</span>':'<label class="shopping-format"><span>Format</span><select aria-label="Format du livre" aria-describedby="'+titleId+'" onchange="setOrderItemFormat('+arg+',this.value)">'+options+'</select></label>';
-      return '<article class="shopping-card" data-order-id="'+escapeHtml(item.id)+'" data-purchased="'+purchased+'" data-on-hold="'+isHold+'" aria-labelledby="'+titleId+'"><div class="shopping-card-heading"><div class="shopping-card-book"><h4 id="'+titleId+'" data-no-translate>'+escapeHtml(item.title)+'</h4><p class="shopping-author" data-no-translate>'+escapeHtml(item.author||'')+(item.year?' · '+escapeHtml(item.year):'')+'</p></div><span class="shopping-price" title="Prix indicatif">'+escapeHtml(formatPriceEur(price))+'</span></div><div class="shopping-card-actions">'+status+formatControl+'<button type="button" class="shopping-move" aria-describedby="'+titleId+'" title="'+(purchased?'Remettre à commander':isHold?'Inclure dans l’envoi':'Mettre de côté, hors de l’envoi')+'" onclick="'+(purchased||isHold?'keepOrderItem':'putOrderItemOnHold')+'('+arg+')">'+(purchased||isHold?MOBILE_UI_ICONS.check:MOBILE_UI_ICONS.clock)+'<span>'+(purchased||isHold?'À commander':'Plus tard')+'</span></button><button type="button" class="shopping-remove" aria-label="Retirer de la liste" aria-describedby="'+titleId+'" title="Retirer de la liste" onclick="removeOrderItem('+arg+')">'+MOBILE_UI_ICONS.trash+'</button></div></article>';
+      const mbSel=typeof mbOrderSelectionMode!=='undefined'&&mbOrderSelectionMode,mbChecked=mbSel&&mbSelectedOrderIds.has(item.id);return '<article class="shopping-card'+(mbChecked?' is-selected':'')+'" data-order-id="'+escapeHtml(item.id)+'" data-purchased="'+purchased+'" data-on-hold="'+isHold+'" aria-labelledby="'+titleId+'"><div class="shopping-card-heading">'+(mbSel?'<button type="button" class="mb-order-check" aria-pressed="'+mbChecked+'" aria-label="'+(mbChecked?'Désélectionner ':'Sélectionner ')+escapeHtml(item.title)+'" onclick="toggleOrderSelection('+arg+')">'+(mbChecked?'✓':'')+'</button>':'')+'<div class="shopping-card-book"><h4 id="'+titleId+'" data-no-translate>'+escapeHtml(item.title)+'</h4><p class="shopping-author" data-no-translate>'+escapeHtml(item.author||'')+(item.year?' · '+escapeHtml(item.year):'')+'</p></div><span class="shopping-price" title="Prix indicatif">'+escapeHtml(formatPriceEur(price))+'</span></div><div class="shopping-card-actions">'+status+formatControl+'<button type="button" class="shopping-move" aria-describedby="'+titleId+'" title="'+(purchased?'Remettre à commander':isHold?'Inclure dans l’envoi':'Mettre de côté, hors de l’envoi')+'" onclick="'+(purchased||isHold?'keepOrderItem':'putOrderItemOnHold')+'('+arg+')">'+(purchased||isHold?MOBILE_UI_ICONS.check:MOBILE_UI_ICONS.clock)+'<span>'+(purchased||isHold?'À commander':'Plus tard')+'</span></button><button type="button" class="shopping-remove" aria-label="Retirer de la liste" aria-describedby="'+titleId+'" title="Retirer de la liste" onclick="removeOrderItem('+arg+')">'+MOBILE_UI_ICONS.trash+'</button></div></article>';
     }
     function syncCompactOrderControls(){
       const active=getActiveOrderItems().length,held=getOnHoldOrderItems().length,counts={ACTIVE:active,ON_HOLD:held,PURCHASED:getPurchasedOrderItems().length,ALL:orderQueue.length};
@@ -13194,7 +13313,7 @@ Retourne UNIQUEMENT un JSON valide :
       catch{showToast('Fichier illisible. Choisissez une sauvegarde JSON de votre bibliothèque.','error');}
     }
     function cancelLibraryImport(){pendingLibraryImport=null;document.getElementById('libraryImportReview').hidden=true;document.getElementById('libraryImportInput').closest('.settings-section')?.querySelector('summary')?.focus({preventScroll:true});}
-    function confirmLibraryImport(){const file=pendingLibraryImport;if(!file)return;cancelLibraryImport();importJSON({target:{files:[file],value:''}});}
+    function confirmLibraryImport(){const file=pendingLibraryImport;if(!file)return;cancelLibraryImport();if(typeof mbAutoSnapshot==='function')mbAutoSnapshot('avant import JSON');importJSON({target:{files:[file],value:''}});}
     function initProfessionalUX(){
       document.getElementById('bookModal').addEventListener('input',()=>{clearTimeout(bookDraftTimer);bookDraftTimer=setTimeout(persistBookFormDraft,300);});document.getElementById('bookModal').addEventListener('change',persistBookFormDraft);window.addEventListener('beforeunload',persistBookFormDraft);
       document.getElementById('openWorldSearchInput').addEventListener('input',syncSearchClearControl);syncSearchClearControl();
@@ -13325,6 +13444,609 @@ Retourne UNIQUEMENT un JSON valide :
       const modal=document.getElementById('bookModal');new MutationObserver(()=>{if(modal.classList.contains('hidden'))return;const field=document.getElementById('bookCoverInput');delete field.dataset.manual;const b=books.find(b=>b.id===document.getElementById('editBookId').value);if(b?.coverManuallyChosen)field.dataset.manual='true';unifiedCoverForm();}).observe(modal,{attributes:true,attributeFilter:['class']});for(const id of ['bookTitleInput','bookAuthorInput','bookCoverISBNInput'])document.getElementById(id).addEventListener('change',unifiedCoverForm);unifiedCoverSchedule();}
 
 
+
+    /* ============================================================
+       Robustesse (2027-01-01) : retour Android, sauvegarde complète,
+       jauge de stockage, mise à jour PWA, scan ISBN, sélection multiple.
+       ============================================================ */
+    const APP_VERSION = '2027.01.01';
+    const LAST_BACKUP_KEY = 'ma_bibliotheque_last_backup_at';
+    const AUTO_SNAPSHOT_KEY = 'ma_bibliotheque_auto_snapshot_v1';
+    // Clés incluses dans la sauvegarde complète (jamais les clés API ni Firebase).
+    const MB_BACKUP_RAW_KEYS = [
+      ORDER_QUEUE_KEY, ORDER_PROFILE_KEY, FAVORITE_BOOKSELLERS_KEY, ACTIVE_BOOKSELLER_KEY,
+      AUTHOR_AI_STORAGE_KEY, CONTEXT_VAULT_KEY, RECO_DISMISSED_30D_KEY, BOOK_FORM_DRAFTS_KEY,
+      THEME_KEY, WORKER_KEY, GROQ_MODEL_STORAGE, PREFER_FOLIO_COVERS_KEY,
+      EDITION_MARKET_STORAGE_KEY, ONLINE_FIRST_MODE_KEY, APP_LANGUAGE_KEY,
+      'ma_bibliotheque_cover_mode_v1'
+    ];
+    // Caches régénérables : seuls ceux-ci sont purgés, jamais les données.
+    const MB_CACHE_KEYS = [
+      COVER_CACHE_KEY, EDITION_MARKET_STORAGE_KEY, SEARCH_WORK_ENRICHMENT_KEY,
+      AUTHOR_WORK_CACHE_STORAGE_KEY, POCKET_PRICE_CACHE_KEY, UNIFIED_SEARCH_CACHE_KEY,
+      PAPERBACK_CACHE_KEY, AMAZON_ISBN_COVER_CACHE_KEY, EXTERNAL_DETAIL_COVER_KEY,
+      GOOGLE_BOOKS_HTTP_CACHE_KEY, GOOGLE_BOOKS_BACKOFF_KEY, LANGUAGE_TRANSLATIONS_KEY,
+      UNIFIED_COVER_CACHE, 'ma_bibliotheque_unified_search_v1'
+    ];
+
+    /* ---------- 1. Bouton retour Android / navigateur ---------- */
+    let mbAllowExit = false;
+    function mbVisibleModal(id) {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden') && !el.hidden;
+    }
+    function mbHandleBack() {
+      if (mbVisibleModal('isbnScannerModal')) { closeIsbnScanner(); return true; }
+      if (mbVisibleModal('deleteAllBooksModal')) { closeDeleteAllBooksModal(); return true; }
+      if (mbVisibleModal('orderValidationModal')) { closeOrderValidationModal(); return true; }
+      if (mbVisibleModal('recoPreviewModal')) { closeRecoPreviewModal(); return true; }
+      if (mbVisibleModal('bookDetailModal') || mbVisibleModal('bookModal') || mbVisibleModal('accountModal')) { goBack(); return true; }
+      if (mbCatalogSelectionMode) { toggleCatalogSelectionMode(false); return true; }
+      if (mbOrderSelectionMode) { toggleOrderSelectionMode(false); return true; }
+      if (tabHistoryStack.length > 0 || activeAppTab !== 'catalog') { goBack(); return true; }
+      return false;
+    }
+    function initBackButton() {
+      try {
+        if (!history.state || !history.state.mbTrap) history.pushState({ mbTrap: 1 }, '');
+      } catch {}
+      window.addEventListener('popstate', () => {
+        if (mbAllowExit) return;
+        if (mbHandleBack()) {
+          try { history.pushState({ mbTrap: 1 }, ''); } catch {}
+        } else {
+          mbAllowExit = true;
+          history.back();
+        }
+      });
+    }
+
+    /* ---------- 2. Sauvegarde complète (sans clés API) ---------- */
+    function mbBuildBackupPayload() {
+      const raw = {};
+      for (const key of MB_BACKUP_RAW_KEYS) {
+        try { const v = localStorage.getItem(key); if (v !== null) raw[key] = v; } catch {}
+      }
+      return {
+        type: 'ma-bibliotheque-backup',
+        version: 1,
+        appVersion: APP_VERSION,
+        exportedAt: new Date().toISOString(),
+        books: structuredClone(books),
+        localStorage: raw
+      };
+    }
+    function exportCompleteBackup() {
+      const payload = mbBuildBackupPayload();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ma-bibliotheque-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch {}
+      mbRefreshRobustesseUI();
+      showToast('Sauvegarde complète téléchargée (' + books.length + ' livres, achats et réglages, sans clés API).', 'success');
+    }
+    function mbAutoSnapshot(reason) {
+      try {
+        const payload = mbBuildBackupPayload();
+        payload.snapshotReason = reason || '';
+        payload.snapshotAt = new Date().toISOString();
+        localStorage.setItem(AUTO_SNAPSHOT_KEY, JSON.stringify(payload));
+        mbRefreshRobustesseUI();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    function mbApplyBackupPayload(payload) {
+      if (!payload || payload.type !== 'ma-bibliotheque-backup' || !Array.isArray(payload.books)) {
+        throw new Error('Ce fichier n’est pas une sauvegarde complète Ma Bibliothèque.');
+      }
+      const raw = payload.localStorage && typeof payload.localStorage === 'object' ? payload.localStorage : {};
+      for (const key of MB_BACKUP_RAW_KEYS) {
+        try {
+          if (typeof raw[key] === 'string') localStorage.setItem(key, raw[key]);
+          else localStorage.removeItem(key);
+        } catch {}
+      }
+      loadOrderQueue();
+      loadFavoriteBooksellers();
+      hydrateOrderProfileInputs();
+      applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+      const file = new File([JSON.stringify(payload.books)], 'sauvegarde.json', { type: 'application/json' });
+      importJSON({ target: { files: [file], value: '' } });
+      updateOrderBadges();
+      if (activeAppTab === 'order') renderOrderView();
+      mbRefreshRobustesseUI();
+    }
+    async function importCompleteBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      try {
+        const payload = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+        const snapshotOk = mbAutoSnapshot('avant restauration d’une sauvegarde complète');
+        mbApplyBackupPayload(payload);
+        showToast(snapshotOk
+          ? 'Sauvegarde restaurée. Une copie de l’état précédent est conservée dans les paramètres.'
+          : 'Sauvegarde restaurée (copie de sécurité impossible : stockage plein).', 'success');
+      } catch (err) {
+        showToast('Restauration impossible : ' + (err.message || 'fichier illisible'), 'error');
+      }
+    }
+    function restoreAutoSnapshot() {
+      try {
+        const payload = JSON.parse(localStorage.getItem(AUTO_SNAPSHOT_KEY) || 'null');
+        if (!payload) { showToast('Aucune copie automatique disponible.', 'info'); return; }
+        mbApplyBackupPayload(payload);
+        showToast('Copie automatique restaurée (' + (payload.books || []).length + ' livres).', 'success');
+      } catch (err) {
+        showToast('Restauration impossible : ' + (err.message || 'copie illisible'), 'error');
+      }
+    }
+    function mbCheckBackupReminder() {
+      if (!books.length) return;
+      let last = 0;
+      try { last = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0); } catch {}
+      if (!last || Date.now() - last > 30 * 86400000) {
+        showToast(last ? 'Votre dernière sauvegarde complète date de plus de 30 jours.' : 'Pensez à télécharger une sauvegarde complète de votre bibliothèque.',
+          'info', { actionLabel: 'Sauvegarder', onAction: exportCompleteBackup });
+      }
+    }
+
+    /* ---------- 3. Jauge et purge du stockage local ---------- */
+    function mbLocalStorageSizes() {
+      let total = 0, caches = 0, catalogue = 0;
+      const cacheSet = new Set(MB_CACHE_KEYS);
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          const size = (key.length + (localStorage.getItem(key) || '').length) * 2;
+          total += size;
+          if (cacheSet.has(key)) caches += size;
+          if (key === STORAGE_KEY) catalogue += size;
+        }
+      } catch {}
+      return { total, caches, catalogue };
+    }
+    function mbFormatBytes(n) {
+      if (n < 1024) return n + ' o';
+      if (n < 1024 * 1024) return Math.round(n / 1024) + ' Ko';
+      return (n / (1024 * 1024)).toFixed(1).replace('.', ',') + ' Mo';
+    }
+    function purgeLocalCaches(silent) {
+      let freed = 0;
+      for (const key of MB_CACHE_KEYS) {
+        try {
+          const v = localStorage.getItem(key);
+          if (v !== null) { freed += (key.length + v.length) * 2; localStorage.removeItem(key); }
+        } catch {}
+      }
+      mbRefreshRobustesseUI();
+      if (!silent) showToast(freed ? 'Caches purgés : ' + mbFormatBytes(freed) + ' libérés. Vos livres et réglages sont intacts.' : 'Aucun cache à purger.', 'success');
+      return freed;
+    }
+    function mbAutoPruneCaches() {
+      const { total } = mbLocalStorageSizes();
+      if (total < 4.2 * 1024 * 1024) return;
+      const sized = MB_CACHE_KEYS
+        .map(key => { try { return [key, (localStorage.getItem(key) || '').length]; } catch { return [key, 0]; } })
+        .filter(([, n]) => n > 0)
+        .sort((a, b) => b[1] - a[1]);
+      let remaining = total;
+      for (const [key, n] of sized) {
+        if (remaining < 3.8 * 1024 * 1024) break;
+        try { localStorage.removeItem(key); remaining -= n * 2; } catch {}
+      }
+      if (remaining < total) showToast('Stockage presque plein : les caches les plus volumineux ont été purgés automatiquement.', 'info');
+      mbRefreshRobustesseUI();
+    }
+    async function mbRequestPersistentStorage() {
+      try {
+        if (!navigator.storage || !navigator.storage.persist) throw new Error('non pris en charge');
+        const granted = await navigator.storage.persist();
+        showToast(granted ? 'Stockage protégé : le navigateur ne l’effacera pas automatiquement.' : 'Le navigateur n’a pas accordé la protection du stockage pour le moment.', granted ? 'success' : 'info');
+      } catch {
+        showToast('Protection du stockage non disponible sur ce navigateur.', 'info');
+      }
+      mbRefreshRobustesseUI();
+    }
+    async function mbRefreshRobustesseUI() {
+      const versionEl = document.getElementById('mbAppVersion');
+      if (versionEl) versionEl.textContent = APP_VERSION;
+      const lastEl = document.getElementById('mbLastBackup');
+      if (lastEl) {
+        let last = 0;
+        try { last = Number(localStorage.getItem(LAST_BACKUP_KEY) || 0); } catch {}
+        lastEl.textContent = last
+          ? 'Dernière sauvegarde complète : ' + new Date(last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) + '.'
+          : 'Aucune sauvegarde complète téléchargée pour le moment.';
+      }
+      const snapBtn = document.getElementById('mbRestoreSnapshotBtn');
+      const snapInfo = document.getElementById('mbSnapshotInfo');
+      let snap = null;
+      try { snap = JSON.parse(localStorage.getItem(AUTO_SNAPSHOT_KEY) || 'null'); } catch {}
+      if (snapBtn) snapBtn.disabled = !snap;
+      if (snapInfo) snapInfo.textContent = snap
+        ? 'Copie automatique du ' + new Date(snap.snapshotAt || snap.exportedAt).toLocaleString('fr-FR') + (snap.snapshotReason ? ' (' + snap.snapshotReason + ')' : '') + ' : ' + (snap.books || []).length + ' livres.'
+        : 'Une copie automatique est créée avant chaque import, restauration ou suppression du catalogue.';
+      const { total, caches, catalogue } = mbLocalStorageSizes();
+      const bar = document.getElementById('mbStorageBar');
+      if (bar) bar.style.width = Math.min(100, Math.round(total / (5 * 1024 * 1024) * 100)) + '%';
+      const info = document.getElementById('mbStorageInfo');
+      if (info) {
+        let text = 'Environ ' + mbFormatBytes(total) + ' utilisés sur cet appareil (catalogue ' + mbFormatBytes(catalogue) + ', caches ' + mbFormatBytes(caches) + ').';
+        try {
+          if (navigator.storage && navigator.storage.estimate) {
+            const est = await navigator.storage.estimate();
+            if (est && est.quota) text += ' Quota du navigateur : ' + mbFormatBytes(est.usage || 0) + ' / ' + mbFormatBytes(est.quota) + '.';
+          }
+        } catch {}
+        info.textContent = text;
+      }
+      const persistInfo = document.getElementById('mbPersistInfo');
+      if (persistInfo) {
+        try {
+          const persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false;
+          persistInfo.textContent = persisted ? 'Stockage protégé contre l’effacement automatique.' : 'Stockage non protégé : le navigateur pourrait l’effacer en cas de manque de place.';
+        } catch { persistInfo.textContent = ''; }
+      }
+    }
+
+    /* ---------- 5. Mise à jour PWA ---------- */
+    let mbSwRegistration = null, mbReloadingForUpdate = false;
+    function mbShowUpdateBanner() {
+      const banner = document.getElementById('mbUpdateBanner');
+      if (banner) banner.hidden = false;
+    }
+    let mbUpdateAccepted = false;
+    function mbApplyUpdate() {
+      mbUpdateAccepted = true;
+      if (mbSwRegistration && mbSwRegistration.waiting) {
+        try { mbSwRegistration.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch {}
+        setTimeout(() => { if (!mbReloadingForUpdate) location.reload(); }, 900);
+      } else {
+        location.reload();
+      }
+    }
+    function mbWatchServiceWorker(reg) {
+      mbSwRegistration = reg;
+      if (reg.waiting && navigator.serviceWorker.controller) mbShowUpdateBanner();
+      reg.addEventListener('updatefound', () => {
+        const worker = reg.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) mbShowUpdateBanner();
+        });
+      });
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (mbReloadingForUpdate || !mbUpdateAccepted) return;
+        mbReloadingForUpdate = true;
+        location.reload();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }
+
+    /* ---------- 6. Scan du code-barres ISBN ---------- */
+    let mbIsbnStream = null, mbIsbnTimer = null, mbIsbnDetector = null, mbIsbnTorchOn = false;
+    function mbIsValidIsbn13(code) {
+      if (!/^97[89]\d{10}$/.test(code)) return false;
+      let sum = 0;
+      for (let i = 0; i < 12; i++) sum += Number(code[i]) * (i % 2 ? 3 : 1);
+      return (10 - (sum % 10)) % 10 === Number(code[12]);
+    }
+    async function openIsbnScanner() {
+      const modal = document.getElementById('isbnScannerModal');
+      const status = document.getElementById('isbnScannerStatus');
+      if (!('BarcodeDetector' in window)) {
+        showToast('Lecture de code-barres non prise en charge par ce navigateur. Utilisez la photo de couverture.', 'info');
+        return;
+      }
+      try {
+        const formats = await BarcodeDetector.getSupportedFormats();
+        if (!formats.includes('ean_13')) throw new Error('format non pris en charge');
+        mbIsbnDetector = new BarcodeDetector({ formats: ['ean_13'] });
+      } catch {
+        showToast('Lecture de code-barres non prise en charge par ce navigateur. Utilisez la photo de couverture.', 'info');
+        return;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      status.textContent = 'Visez le code-barres au dos du livre…';
+      try {
+        mbIsbnStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        const video = document.getElementById('isbnScannerVideo');
+        video.srcObject = mbIsbnStream;
+        await video.play();
+        const track = mbIsbnStream.getVideoTracks()[0];
+        const caps = track.getCapabilities ? track.getCapabilities() : {};
+        document.getElementById('isbnTorchBtn').hidden = !caps.torch;
+        mbIsbnScanLoop();
+      } catch (err) {
+        status.textContent = 'Caméra inaccessible (' + (err.name === 'NotAllowedError' ? 'autorisation refusée' : 'erreur') + '). Vous pouvez utiliser la photo de couverture.';
+      }
+    }
+    function mbIsbnScanLoop() {
+      const video = document.getElementById('isbnScannerVideo');
+      const status = document.getElementById('isbnScannerStatus');
+      const tick = async () => {
+        if (!mbIsbnStream) return;
+        try {
+          const codes = await mbIsbnDetector.detect(video);
+          for (const found of codes) {
+            const code = String(found.rawValue || '').replace(/\D/g, '');
+            if (mbIsValidIsbn13(code)) { closeIsbnScanner(); void mbHandleScannedIsbn(code); return; }
+            if (code.length === 13) status.textContent = 'Code lu (' + code + ') : ce n’est pas un ISBN de livre, continuez à viser le dos du livre…';
+          }
+        } catch {}
+        mbIsbnTimer = setTimeout(tick, 250);
+      };
+      void tick();
+    }
+    function closeIsbnScanner() {
+      clearTimeout(mbIsbnTimer);
+      mbIsbnTimer = null;
+      if (mbIsbnStream) { mbIsbnStream.getTracks().forEach(t => t.stop()); mbIsbnStream = null; }
+      mbIsbnTorchOn = false;
+      const modal = document.getElementById('isbnScannerModal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+    async function toggleIsbnTorch() {
+      const track = mbIsbnStream && mbIsbnStream.getVideoTracks()[0];
+      if (!track) return;
+      mbIsbnTorchOn = !mbIsbnTorchOn;
+      try { await track.applyConstraints({ advanced: [{ torch: mbIsbnTorchOn }] }); } catch { mbIsbnTorchOn = false; }
+    }
+    async function mbLookupIsbn(isbn) {
+      try {
+        const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn + '&maxResults=1');
+        if (r.ok) {
+          const data = await r.json();
+          const v = data.items && data.items[0] && data.items[0].volumeInfo;
+          if (v && v.title) {
+            const img = v.imageLinks || {};
+            return {
+              title: v.title,
+              author: (v.authors || []).join(' & ') || 'Auteur inconnu',
+              year: String(v.publishedDate || '').slice(0, 4),
+              pages: v.pageCount || '',
+              category: (v.categories || [])[0] || '',
+              genre: '',
+              origin: '',
+              coverUrl: (img.thumbnail || img.smallThumbnail || '').replace(/^http:/, 'https:'),
+              description: v.description || '',
+              isbn
+            };
+          }
+        }
+      } catch {}
+      try {
+        const r = await fetch('https://openlibrary.org/isbn/' + isbn + '.json');
+        if (r.ok) {
+          const v = await r.json();
+          if (v && v.title) {
+            return {
+              title: v.title, author: 'Auteur inconnu',
+              year: String(v.publish_date || '').match(/\d{4}/)?.[0] || '',
+              pages: v.number_of_pages || '', category: '', genre: '', origin: '',
+              coverUrl: 'https://covers.openlibrary.org/b/isbn/' + isbn + '-L.jpg?default=false',
+              description: '', isbn
+            };
+          }
+        }
+      } catch {}
+      return null;
+    }
+    async function mbHandleScannedIsbn(isbn) {
+      const existing = books.find(b => String(b.isbn || '').replace(/\D/g, '') === isbn);
+      if (existing) {
+        closeBookModal();
+        openDetailModal(existing.id);
+        showToast('« ' + existing.title + ' » est déjà dans votre catalogue.', 'info');
+        return;
+      }
+      showToast('ISBN ' + isbn + ' lu, recherche du livre…', 'info');
+      const found = await mbLookupIsbn(isbn);
+      if (found) {
+        setAddBookMethod('search');
+        currentTitleSuggestions = [found];
+        await selectTitleSuggestion(0);
+        const isbnField = document.getElementById('bookCoverISBNInput');
+        if (isbnField) isbnField.value = isbn;
+        showToast('Livre trouvé par ISBN : vérifiez la fiche puis ajoutez-le.', 'success');
+      } else {
+        setAddBookMethod('manual');
+        const isbnField = document.getElementById('bookCoverISBNInput');
+        if (isbnField) isbnField.value = isbn;
+        showToast('ISBN ' + isbn + ' lu, mais livre introuvable en ligne. Saisissez le titre et l’auteur.', 'info');
+      }
+    }
+
+    /* ---------- 7. Sélection multiple : catalogue ---------- */
+    let mbCatalogSelectionMode = false;
+    const mbSelectedBookIds = new Set();
+    function toggleCatalogSelectionMode(force) {
+      mbCatalogSelectionMode = typeof force === 'boolean' ? force : !mbCatalogSelectionMode;
+      if (!mbCatalogSelectionMode) mbSelectedBookIds.clear();
+      const btn = document.getElementById('mbCatalogSelectBtn');
+      if (btn) { btn.setAttribute('aria-pressed', String(mbCatalogSelectionMode)); btn.textContent = mbCatalogSelectionMode ? 'Terminer' : 'Sélectionner'; }
+      document.getElementById('mbCatalogSelectionBar').hidden = !mbCatalogSelectionMode;
+      catalogDomSignature = '';
+      dirtyViews.catalog = true;
+      renderBooks();
+      mbUpdateCatalogSelectionBar();
+    }
+    function toggleBookSelection(id) {
+      if (mbSelectedBookIds.has(id)) mbSelectedBookIds.delete(id);
+      else mbSelectedBookIds.add(id);
+      const card = [...document.querySelectorAll('.book-card')].find(el => el.dataset.bookId === id);
+      if (card) {
+        const selected = mbSelectedBookIds.has(id);
+        card.classList.toggle('is-selected', selected);
+        const check = card.querySelector('.mb-select-check');
+        if (check) check.textContent = selected ? '✓' : '';
+        card.querySelector('.book-open')?.setAttribute('aria-pressed', String(selected));
+      }
+      mbUpdateCatalogSelectionBar();
+    }
+    function mbUpdateCatalogSelectionBar() {
+      const n = mbSelectedBookIds.size;
+      const count = document.getElementById('mbCatalogSelectionCount');
+      if (count) count.textContent = n + (n > 1 ? ' livres' : ' livre');
+      for (const id of ['mbBulkStatusBtn', 'mbBulkOrderBtn', 'mbBulkDeleteBtn']) {
+        const el = document.getElementById(id);
+        if (el) el.disabled = n === 0;
+      }
+    }
+    function selectAllFilteredBooks() {
+      getFilteredBooks().forEach(b => mbSelectedBookIds.add(b.id));
+      catalogDomSignature = '';
+      dirtyViews.catalog = true;
+      renderBooks();
+      mbUpdateCatalogSelectionBar();
+    }
+    function clearBookSelection() {
+      mbSelectedBookIds.clear();
+      catalogDomSignature = '';
+      dirtyViews.catalog = true;
+      renderBooks();
+      mbUpdateCatalogSelectionBar();
+    }
+    function bulkSetBookStatus() {
+      const status = document.getElementById('mbBulkStatusSelect').value;
+      const targets = books.filter(b => mbSelectedBookIds.has(b.id));
+      if (!targets.length) return;
+      targets.forEach(b => { b.status = status; b.updatedAt = Date.now(); });
+      if (!saveLocalBooks()) return;
+      void Promise.allSettled(targets.map(b => upsertBookCloud(b)));
+      showToast(targets.length + ' livre(s) passé(s) en « ' + status + ' ».', 'success');
+    }
+    function bulkAddBooksToOrder() {
+      const targets = books.filter(b => mbSelectedBookIds.has(b.id));
+      let added = 0, skipped = 0;
+      for (const b of targets) {
+        const key = normalizeBookLookupKey(b.title, b.author);
+        if (orderQueue.some(item => normalizeBookLookupKey(item.title, item.author) === key)) { skipped++; continue; }
+        if (addBookToOrderQueue({ title: b.title, author: b.author, genre: b.genre, year: b.year, source: 'Catalogue (sélection)' })) added++;
+        else skipped++;
+      }
+      showToast(added + ' livre(s) ajouté(s) aux achats' + (skipped ? ', ' + skipped + ' déjà présent(s)' : '') + '.', added ? 'success' : 'info');
+    }
+    function bulkDeleteBooks() {
+      const removed = books.filter(b => mbSelectedBookIds.has(b.id)).map(b => structuredClone(b));
+      if (!removed.length) return;
+      const previous = books;
+      books = books.filter(b => !mbSelectedBookIds.has(b.id));
+      if (!saveLocalBooks()) { books = previous; return; }
+      removed.forEach(b => void deleteBookCloud(b.id));
+      toggleCatalogSelectionMode(false);
+      showToast(removed.length + ' livre(s) supprimé(s) du catalogue.', 'info', {
+        actionLabel: 'Annuler',
+        onAction: () => {
+          const restored = removed.filter(r => !books.some(b => b.id === r.id)).map(r => ({ ...r, updatedAt: Date.now() }));
+          books.push(...restored);
+          saveLocalBooks();
+          restored.forEach(b => void upsertBookCloud(b));
+          showToast(restored.length + ' livre(s) restauré(s).', 'success');
+        }
+      });
+    }
+
+    /* ---------- 7. Sélection multiple : achats ---------- */
+    let mbOrderSelectionMode = false;
+    const mbSelectedOrderIds = new Set();
+    function toggleOrderSelectionMode(force) {
+      mbOrderSelectionMode = typeof force === 'boolean' ? force : !mbOrderSelectionMode;
+      if (!mbOrderSelectionMode) mbSelectedOrderIds.clear();
+      const btn = document.getElementById('mbOrderSelectBtn');
+      if (btn) { btn.setAttribute('aria-pressed', String(mbOrderSelectionMode)); btn.textContent = mbOrderSelectionMode ? 'Terminer la sélection' : 'Sélectionner'; }
+      document.getElementById('mbOrderSelectionBar').hidden = !mbOrderSelectionMode;
+      renderOrderView();
+      mbUpdateOrderSelectionBar();
+    }
+    function toggleOrderSelection(id) {
+      if (mbSelectedOrderIds.has(id)) mbSelectedOrderIds.delete(id);
+      else mbSelectedOrderIds.add(id);
+      const card = [...document.querySelectorAll('.shopping-card')].find(el => el.dataset.orderId === id);
+      if (card) {
+        const selected = mbSelectedOrderIds.has(id);
+        card.classList.toggle('is-selected', selected);
+        const check = card.querySelector('.mb-order-check');
+        if (check) { check.textContent = selected ? '✓' : ''; check.setAttribute('aria-pressed', String(selected)); }
+      }
+      mbUpdateOrderSelectionBar();
+    }
+    function mbUpdateOrderSelectionBar() {
+      const n = mbSelectedOrderIds.size;
+      const count = document.getElementById('mbOrderSelectionCount');
+      if (count) count.textContent = n + (n > 1 ? ' livres' : ' livre');
+      document.querySelectorAll('#mbOrderSelectionBar [data-mb-order-action]').forEach(el => { el.disabled = n === 0; });
+    }
+    function mbDisplayedOrderItems() {
+      return orderQueue.filter(it => {
+        if (currentOrderListFilter === 'ACTIVE') return normalizeOrderPurchaseStatus(it.holdStatus) === 'ACTIVE';
+        if (currentOrderListFilter === 'PURCHASED') return it.holdStatus === 'PURCHASED';
+        if (currentOrderListFilter === 'ON_HOLD') return it.holdStatus === 'ON_HOLD';
+        return true;
+      });
+    }
+    function selectAllDisplayedOrderItems() {
+      mbDisplayedOrderItems().forEach(it => mbSelectedOrderIds.add(it.id));
+      renderOrderView();
+      mbUpdateOrderSelectionBar();
+    }
+    function bulkSetOrderStatus(status) {
+      const targets = orderQueue.filter(it => mbSelectedOrderIds.has(it.id));
+      if (!targets.length) return;
+      targets.forEach(it => {
+        it.holdStatus = status;
+        it.purchaseStateUpdatedAt = Date.now();
+        if (status === 'PURCHASED') it.purchasedAt = Date.now();
+      });
+      saveOrderQueue();
+      mbUpdateOrderSelectionBar();
+      const label = status === 'ACTIVE' ? 'À commander' : status === 'ON_HOLD' ? 'Plus tard' : 'Acheté';
+      showToast(targets.length + ' livre(s) passé(s) en « ' + label + ' ».', 'success');
+    }
+    function bulkRemoveOrderItems() {
+      const removed = orderQueue.filter(it => mbSelectedOrderIds.has(it.id)).map(it => structuredClone(it));
+      if (!removed.length) return;
+      orderQueue = orderQueue.filter(it => !mbSelectedOrderIds.has(it.id));
+      saveOrderQueue();
+      toggleOrderSelectionMode(false);
+      showToast(removed.length + ' livre(s) retiré(s) de la liste d’achats.', 'info', {
+        actionLabel: 'Annuler',
+        onAction: () => {
+          removed.filter(r => !orderQueue.some(it => it.id === r.id)).forEach(r => orderQueue.push(r));
+          saveOrderQueue();
+          showToast(removed.length + ' livre(s) restauré(s) dans les achats.', 'success');
+        }
+      });
+    }
+
+    function initRobustesse() {
+      initBackButton();
+      mbRefreshRobustesseUI();
+      setTimeout(mbCheckBackupReminder, 2500);
+      setTimeout(mbAutoPruneCaches, 4000);
+      const accountBtn = document.getElementById('accountBtn');
+      if (accountBtn) accountBtn.addEventListener('click', () => setTimeout(mbRefreshRobustesseUI, 50));
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        if (mbVisibleModal('isbnScannerModal')) closeIsbnScanner();
+        else if (mbCatalogSelectionMode) toggleCatalogSelectionMode(false);
+        else if (mbOrderSelectionMode) toggleOrderSelectionMode(false);
+      });
+    }
+
     initApp();
     initUnifiedCovers();
     scheduleAutomaticEnrichment();
@@ -13334,4 +14056,5 @@ Retourne UNIQUEMENT un JSON valide :
     initCompactMobileUI();
     initAddBookDialog();
     initProfessionalUX();
+    initRobustesse();
   </script>
