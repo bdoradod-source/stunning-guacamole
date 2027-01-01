@@ -459,7 +459,7 @@
 .recommendation-author{font-size:13px;color:var(--accent);line-height:1.5;margin-top:6px;overflow-wrap:anywhere;}.recommendation-genre{font-size:11px;line-height:1.5;color:var(--muted);margin-top:6px;}
 .recommendation-reason>span{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;}.recommendation-reason p{font-size:13px;line-height:1.7;}
 .recommendation-more{border-top:1px solid var(--line);border-bottom:1px solid var(--line);}.recommendation-more summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;font-size:12px;font-weight:600;cursor:pointer;list-style:none;}.recommendation-more summary::-webkit-details-marker{display:none;}.recommendation-more[open] summary>span{transform:rotate(180deg);}
-.recommendation-more>div{padding:2px 0 15px;font-size:13px;line-height:1.7;}.recommendation-more h4{font-size:11px;font-weight:700;color:var(--muted);margin:14px 0 4px;}.recommendation-edition{font-size:11px;color:var(--muted);margin-top:12px;}
+.recommendation-more>div{padding:2px 0 15px;font-size:13px;line-height:1.7;}.recommendation-more h4{font-size:11px;font-weight:700;color:var(--muted);margin:14px 0 4px;}.recommendation-edition{font-size:11px;color:var(--muted);margin-top:12px;}.reco-detail-meta{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px;}.reco-detail-section{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px;background:var(--surface);}.reco-detail-section h4{margin:0 0 6px;}.reco-detail-section p{white-space:pre-line;}.reco-detail-loading{color:var(--muted);font-style:italic;}
 .recommendation-actions{display:flex;align-items:center;gap:8px;}.recommendation-actions button{min-height:44px;border-radius:10px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:5px;}
 .recommendation-add{flex:1;background:var(--ink);color:var(--paper);padding:10px 14px;font-weight:650;}.recommendation-icon,.recommendation-read{border:1px solid var(--line);background:var(--paper);color:var(--muted);padding:8px;}.recommendation-icon{width:44px;font-size:22px!important;}.recommendation-read{padding:8px 10px;}.recommendation-actions button:hover{filter:brightness(.96);}.recommendation-empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--muted);}.recommendation-empty h3{font-family:'Cormorant Garamond',Georgia,serif;font-size:24px;color:var(--ink);margin-bottom:10px;}.recommendation-empty p{font-size:13px;margin-bottom:15px;}
 #accountModal .settings-sheet{display:flex;flex-direction:column;max-width:620px;width:100%;max-height:calc(100dvh - 40px);overflow:hidden;padding:0;border-radius:18px;background:var(--paper);color:var(--ink);border:1px solid var(--line);}
@@ -911,36 +911,6 @@
         </button>
       </div>
     </section>
-
-    <!-- MODAL: APERCU RAPIDE RECOMMANDATION -->
-    <div id="recoPreviewModal" class="fixed inset-0 bg-ink/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-      <div class="bg-paper dark:bg-[#24201c] border border-ink/15 dark:border-white/15 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex items-start gap-3.5 min-w-0">
-            <div id="recoPreviewCover" class="w-16 h-24 rounded-lg overflow-hidden bg-cream dark:bg-white/10 shrink-0 shadow"></div>
-            <div class="min-w-0">
-              <span id="recoPreviewBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200"></span>
-              <h3 id="recoPreviewTitle" class="font-serif text-2xl font-bold text-ink dark:text-paper leading-tight mt-1"></h3>
-              <p id="recoPreviewAuthor" class="text-sm font-semibold text-terracotta"></p>
-              <p id="recoPreviewMeta" class="text-xs text-ink/60 dark:text-paper/60 mt-0.5"></p>
-            </div>
-          </div>
-          <button type="button" onclick="closeRecoPreviewModal()" class="text-ink/50 dark:text-paper/50 hover:text-ink dark:hover:text-paper text-2xl leading-none">&times;</button>
-        </div>
-        <div class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">Pourquoi ce livre pour vous</p>
-          <p id="recoPreviewReason" class="text-xs sm:text-sm text-ink/85 dark:text-paper/85 leading-relaxed"></p>
-        </div>
-        <div class="bg-white dark:bg-[#1a1714] border border-ink/10 dark:border-white/10 rounded-xl p-3.5 space-y-1.5">
-          <p class="text-[11px] font-bold uppercase tracking-wider text-ink/60 dark:text-paper/60">Synopsis / Aperçu</p>
-          <p id="recoPreviewSynopsis" class="text-xs sm:text-sm text-ink/80 dark:text-paper/80 leading-relaxed"></p>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeRecoPreviewModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cream dark:bg-white/10 text-ink dark:text-paper">Fermer</button>
-          <button type="button" id="recoPreviewAddBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta text-white hover:bg-terracotta/90">+ Ajouter à « À lire »</button>
-        </div>
-      </div>
-    </div>
 
     <!-- VIEW: AUTHORS -->
     <section id="view-authors" class="hidden space-y-6">
@@ -5741,7 +5711,6 @@ Retourne UNIQUEMENT un JSON valide :
         { id: 'bookDetailModal', closeFn: closeDetailModal },
         { id: 'bookModal', closeFn: closeBookModal },
         { id: 'accountModal', closeFn: closeAccountModal },
-        { id: 'recoPreviewModal', closeFn: closeRecoPreviewModal },
         { id: 'orderValidationModal', closeFn: closeOrderValidationModal }
       ];
       backdropHandlers.forEach(({ id, closeFn }) => {
@@ -6237,7 +6206,6 @@ Retourne UNIQUEMENT un JSON valide :
 
     let recoDismissed30dMap = loadDismissed30dMap();
     let activeRecommendations = [];
-    let currentRecoPreviewItem = null;
     let isRecoUpdating = false;
 
     function isDismissedFor30Days(title, author = '') {
@@ -6899,50 +6867,6 @@ Retourne UNIQUEMENT un JSON valide :
         renderRecommendationsList();
         renderNextReadSpotlight();
       });
-    }
-
-    function openRecoPreview(uid) {
-      const item = activeRecommendations.find(r => r._uid === uid);
-      if (!item) return;
-      currentRecoPreviewItem = item;
-      document.getElementById('recoPreviewBadge').textContent = `${item.genre}`;
-      document.getElementById('recoPreviewTitle').textContent = item.title;
-      document.getElementById('recoPreviewAuthor').textContent = item.author;
-      const prevOrig = normalizeOrigin(item.origin, item.author, item.title);
-      const { code: pCode, flagHtml: pFlagHtml } = getOriginMeta(prevOrig);
-      const extraMeta = [item.year ? 'Publié en ' + item.year : '', item.pages ? item.pages + ' pages' : '', item.category || ''].filter(Boolean).join(' · ');
-      document.getElementById('recoPreviewMeta').innerHTML = `<span class="inline-flex items-center gap-1">${pFlagHtml} ${escapeHtml(pCode)} · ${escapeHtml(prevOrig)}</span>${extraMeta ? ' · ' + escapeHtml(extraMeta) : ''}`;
-      document.getElementById('recoPreviewReason').textContent = item.reason;
-      document.getElementById('recoPreviewSynopsis').textContent = item.synopsis || item.reason;
-
-      const coverEl = document.getElementById('recoPreviewCover');
-      coverEl.innerHTML = renderRecoCoverBlock(item, 'w-16 h-24');
-      if (typeof resolveBookCover === 'function') {
-        resolveBookCover(item).then(res => {
-          if (currentRecoPreviewItem !== item || !res?.coverUrl) return;
-          item.coverUrl = res.coverUrl;
-          updateRecommendationCoverNodes(item);
-          coverEl.innerHTML = renderRecoCoverBlock(item, 'w-16 h-24');
-        }).catch(() => {});
-      }
-
-      const addBtn = document.getElementById('recoPreviewAddBtn');
-      addBtn.onclick = async () => {
-        await addRecommendedCandidateById(item._uid);
-        closeRecoPreviewModal();
-      };
-
-      const modal = document.getElementById('recoPreviewModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeRecoPreviewModal() {
-      const modal = document.getElementById('recoPreviewModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      currentRecoPreviewItem = null;
     }
 
     async function dismissRecommendation(uid) {
@@ -9768,7 +9692,6 @@ Retourne UNIQUEMENT un JSON valide :
         if (typeof closeDetailModal === 'function') closeDetailModal();
         if (typeof closeBookModal === 'function') closeBookModal();
         if (typeof closeAccountModal === 'function') closeAccountModal();
-        if (typeof closeRecoPreviewModal === 'function') closeRecoPreviewModal();
         if (typeof closeOrderValidationModal === 'function') closeOrderValidationModal();
       }
     });
@@ -9985,7 +9908,7 @@ Retourne UNIQUEMENT un JSON valide :
     }
     function installDialogAccessibility(){
       let focusedBefore=null;let previousDialog=null;
-      const dialogs=['bookModal','bookDetailModal','accountModal','recoPreviewModal','orderValidationModal'].map(id=>document.getElementById(id)).filter(Boolean);
+      const dialogs=['bookModal','bookDetailModal','accountModal','orderValidationModal'].map(id=>document.getElementById(id)).filter(Boolean);
       for(const dialog of dialogs){dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');const title=dialog.querySelector('h2,h3');if(title){if(!title.id)title.id=dialog.id+'Heading';dialog.setAttribute('aria-labelledby',title.id);}else dialog.setAttribute('aria-label','Détails');}
       const active=()=>dialogs.filter(el=>!el.classList.contains('hidden')).pop();
       const focusable=dialog=>[...dialog.querySelectorAll('button,input:not([type="hidden"]),select,textarea,a[href],[tabindex="0"]')].filter(el=>!el.disabled&&el.getClientRects().length);
@@ -13361,6 +13284,41 @@ Retourne UNIQUEMENT un JSON valide :
       for(const [id,label]of Object.entries({firebaseConfigInput:'Configuration Firebase',geminiKeyInput:'Clé API Gemini',groqKeyInput:'Clé API Groq',groqModelInput:'Modèle Groq',workerUrlInput:'Adresse du service photo',orderLiveMessagePreview:'Message à la librairie',booksellerSearchInput:'Rechercher une librairie'}))document.getElementById(id)?.setAttribute('aria-label',label);
     }
 
+
+    const RECO_DETAILS_CACHE='ma_bibliotheque_reco_details_v1';
+    function recoDetailsRead(){try{const c=JSON.parse(localStorage.getItem(RECO_DETAILS_CACHE)||'{}');return c&&typeof c==='object'?c:{};}catch{return {};}}
+    function recoDetailsCached(item){const e=recoDetailsRead()[coverBookKey(item)];return e&&Date.now()-e.at<30*86400000?e.data:null;}
+    function recoDetailsStore(item,data){try{const c=recoDetailsRead();c[coverBookKey(item)]={at:Date.now(),data};localStorage.setItem(RECO_DETAILS_CACHE,JSON.stringify(Object.fromEntries(Object.entries(c).sort((a,b)=>b[1].at-a[1].at).slice(0,200))));}catch{}}
+    function recoDetailsApply(item,data){if(!data)return;for(const field of ['description','historicalContext','critics','year','pages','category'])if(data[field]&&!item[field])item[field]=data[field];if(data.genre)item.genre=data.genre;if(data.origin)item.origin=data.origin;if(data.coverUrl&&!item.coverUrl)item.coverUrl=data.coverUrl;item._detailsEnriched=true;}
+    function recoDetailsMarkup(item){
+      if(!item._detailsEnriched)recoDetailsApply(item,recoDetailsCached(item));
+      const origin=normalizeOrigin(item.origin,item.author,item.title),meta=getOriginMeta(origin);
+      const parts=[item.year?'Première publication : '+item.year:'',item.pages?item.pages+' pages':'',item.category&&item.category!==item.genre?item.category:'',item.genre||'','Langue : '+displayedEditionLanguage(item)].filter(Boolean);
+      const section=(title,text,empty)=>'<div class="reco-detail-section"><h4>'+title+'</h4><p>'+escapeHtml(text||empty)+'</p></div>';
+      const loading=item._detailsLoading?'<p class="reco-detail-loading">Chargement des détails de la fiche…</p>':'';
+      return '<p class="reco-detail-meta"><span class="inline-flex items-center gap-1 font-semibold">'+meta.flagHtml+'<span>'+escapeHtml(meta.code)+' · '+escapeHtml(origin)+'</span></span>'+(parts.length?' · '+escapeHtml(parts.join(' · ')):'')+'</p>'
+        +paperbackEditionMarkup(item)+loading
+        +(item.reason?section('Est-ce que ça vous plaira ?'+(item.affinity?' · '+Math.round(item.affinity)+' %':''),item.reason,''):'')
+        +section('Résumé & Synopsis',item.description||item.synopsis,'Aucun résumé renseigné pour le moment.')
+        +section('Contexte historique',item.historicalContext,item._detailsLoading?'Chargement…':'Aucun contexte historique renseigné pour le moment.')
+        +section('Critiques & Réception littéraire',item.critics,item._detailsLoading?'Chargement…':'Aucune critique ou réception littéraire renseignée pour le moment.')
+        +(item.unverified?'<p class="recommendation-edition">⚠ Titre non vérifié : aucun catalogue consulté ne le connaît, il est peut-être inventé par l’IA.</p>':'');
+    }
+    async function enrichRecommendationDetails(detailsEl,uid){
+      if(!detailsEl.open)return;
+      const item=activeRecommendations.find(r=>String(r._uid)===String(uid));
+      if(!item||item._detailsEnriched||item._detailsLoading)return;
+      const cached=recoDetailsCached(item);
+      if(cached){recoDetailsApply(item,cached);renderRecommendationsList();return;}
+      item._detailsLoading=true;renderRecommendationsList();
+      try{
+        const data=await enrichWithAIAndSources(item.title,item.author);
+        const clean={description:data.description||'',historicalContext:data.historicalContext||'',critics:data.critics||'',year:data.year||'',pages:data.pages||'',genre:data.genre||'',category:data.category||'',origin:data.origin||'',coverUrl:data.coverUrl||''};
+        recoDetailsStore(item,clean);recoDetailsApply(item,clean);
+      }catch(error){item._detailsEnriched=true;}
+      item._detailsLoading=false;
+      if(activeRecommendations.includes(item))renderRecommendationsList();
+    }
     function renderRecommendationsList(){
       if(!isAppViewVisible('reco')){dirtyViews.reco=true;return;}dirtyViews.reco=false;const container=document.getElementById('recoList');if(!container)return;const expanded=new Set([...container.querySelectorAll('article[data-reco-uid] details[open]')].map(d=>d.closest('article').dataset.recoUid)),focused=document.activeElement,focusedUid=focused?.closest('article[data-reco-uid]')?.dataset.recoUid,focusedAction=focused?.getAttribute('onclick'),focusedSummary=focused?.tagName==='SUMMARY';
       activeRecommendations=activeRecommendations.filter(item=>item?.title&&!isAlreadyInCatalog(item.title,item.author)&&!isDismissedFor30Days(item.title,item.author));
@@ -13368,7 +13326,7 @@ Retourne UNIQUEMENT un JSON valide :
       container.innerHTML=activeRecommendations.map(item=>{
         const arg=escapeHtml(JSON.stringify(String(item._uid))),title=escapeHtml(item.title),author=escapeHtml(item.author||''),genre=escapeHtml(item.genre||''),language=escapeHtml(displayedEditionLanguage(item)),origin=escapeHtml(normalizeOrigin(item.origin,item.author,item.title));
         const meta=[item.year?'Parution '+escapeHtml(item.year):'',item.pages?escapeHtml(item.pages)+' pages':'',item.category&&item.category!==item.genre?escapeHtml(item.category):''].filter(Boolean).join(' · ');
-        return '<article data-reco-uid="'+escapeHtml(String(item._uid))+'" class="recommendation-card"><div class="recommendation-heading"><button type="button" class="recommendation-cover-button" onclick="openRecoPreview('+arg+')" aria-label="Voir la fiche de '+title+'">'+renderRecoCoverBlock(item,'professional-reco-cover')+'</button><div class="recommendation-title-wrap"><span class="recommendation-source">'+(item.fromAI?'Suggestion IA':'Notre sélection')+'</span>'+(item.unverified?'<span class="recommendation-unverified" title="Aucun catalogue consulté ne connaît ce titre : il est peut-être inventé par l’IA.">⚠ Titre non vérifié</span>':'')+'<h3><button type="button" data-no-translate onclick="openRecoPreview('+arg+')">'+title+'</button></h3><p class="recommendation-author" data-no-translate>'+author+'</p><p class="recommendation-genre">'+genre+'</p></div></div><div class="recommendation-reason"><span>Pourquoi ce livre</span><p>'+escapeHtml(item.reason||item.synopsis||'Une piste pour votre prochaine lecture.')+'</p></div><details class="recommendation-more"'+(expanded.has(String(item._uid))?' open':'')+'><summary>Résumé et détails<span aria-hidden="true">⌄</span></summary><div><p>'+escapeHtml(item.synopsis||item.reason||'')+'</p>'+(item.critics?'<h4>Réception littéraire</h4><p>'+escapeHtml(item.critics)+'</p>':'')+(meta?'<p class="recommendation-edition">'+meta+'</p>':'')+'<p class="recommendation-edition">Origine : '+origin+' · Langue : '+language+'</p>'+paperbackEditionMarkup(item)+'</div></details><div class="recommendation-actions"><button type="button" class="recommendation-add" onclick="addRecommendedCandidateById('+arg+')">+ À lire</button><button type="button" class="recommendation-icon" onclick="orderRecommendationCandidateById('+arg+')" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats">'+MOBILE_UI_ICONS.bag+'</button><button type="button" class="recommendation-read" onclick="markRecommendationAsRead('+arg+')" aria-label="Marquer comme lu" title="Marquer comme lu">'+MOBILE_UI_ICONS.check+'<span>Lu</span></button><button type="button" class="recommendation-icon" onclick="dismissRecommendation('+arg+')" aria-label="Masquer pendant 30 jours" title="Masquer pendant 30 jours"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6A17.2 17.2 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg></button></div></article>';
+        return '<article data-reco-uid="'+escapeHtml(String(item._uid))+'" class="recommendation-card"><div class="recommendation-heading"><div class="recommendation-cover-button">'+renderRecoCoverBlock(item,'professional-reco-cover')+'</div><div class="recommendation-title-wrap"><span class="recommendation-source">'+(item.fromAI?'Suggestion IA':'Notre sélection')+'</span>'+(item.unverified?'<span class="recommendation-unverified" title="Aucun catalogue consulté ne connaît ce titre : il est peut-être inventé par l’IA.">⚠ Titre non vérifié</span>':'')+'<h3 data-no-translate>'+title+'</h3><p class="recommendation-author" data-no-translate>'+author+'</p><p class="recommendation-genre">'+genre+'</p></div></div><div class="recommendation-reason"><span>Pourquoi ce livre</span><p>'+escapeHtml(item.reason||item.synopsis||'Une piste pour votre prochaine lecture.')+'</p></div><details class="recommendation-more"'+(expanded.has(String(item._uid))?' open':'')+' ontoggle="enrichRecommendationDetails(this,'+arg+')"><summary>Résumé et détails<span aria-hidden="true">⌄</span></summary><div>'+recoDetailsMarkup(item)+'</div></details><div class="recommendation-actions"><button type="button" class="recommendation-add" onclick="addRecommendedCandidateById('+arg+')">+ À lire</button><button type="button" class="recommendation-icon" onclick="orderRecommendationCandidateById('+arg+')" aria-label="Ajouter à la liste d’achats" title="Ajouter à la liste d’achats">'+MOBILE_UI_ICONS.bag+'</button><button type="button" class="recommendation-read" onclick="markRecommendationAsRead('+arg+')" aria-label="Marquer comme lu" title="Marquer comme lu">'+MOBILE_UI_ICONS.check+'<span>Lu</span></button><button type="button" class="recommendation-icon" onclick="dismissRecommendation('+arg+')" aria-label="Masquer pendant 30 jours" title="Masquer pendant 30 jours"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a17.4 17.4 0 0 1-3.1 4.2"/><path d="M6.6 6.6A17.2 17.2 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m2 2 20 20"/></svg></button></div></article>';
       }).join('');if(focusedUid){const card=[...container.querySelectorAll('article[data-reco-uid]')].find(n=>n.dataset.recoUid===focusedUid),target=focusedSummary?card?.querySelector('summary'):[...(card?.querySelectorAll('button')||[])].find(n=>n.getAttribute('onclick')===focusedAction);target?.focus({preventScroll:true});}queueMicrotask(()=>{void hydrateRecommendationCovers(activeRecommendations);});
     }
 
@@ -13477,7 +13435,7 @@ Retourne UNIQUEMENT un JSON valide :
        Robustesse (2027-01-01) : retour Android, sauvegarde complète,
        jauge de stockage, mise à jour PWA, scan ISBN, sélection multiple.
        ============================================================ */
-    const APP_VERSION = '2027.01.01.2';
+    const APP_VERSION = '2027.01.01.3';
     const LAST_BACKUP_KEY = 'ma_bibliotheque_last_backup_at';
     const AUTO_SNAPSHOT_KEY = 'ma_bibliotheque_auto_snapshot_v1';
     // Clés incluses dans la sauvegarde complète (jamais les clés API ni Firebase).
@@ -13507,7 +13465,6 @@ Retourne UNIQUEMENT un JSON valide :
       if (mbVisibleModal('isbnScannerModal')) { closeIsbnScanner(); return true; }
       if (mbVisibleModal('deleteAllBooksModal')) { closeDeleteAllBooksModal(); return true; }
       if (mbVisibleModal('orderValidationModal')) { closeOrderValidationModal(); return true; }
-      if (mbVisibleModal('recoPreviewModal')) { closeRecoPreviewModal(); return true; }
       if (mbVisibleModal('bookDetailModal') || mbVisibleModal('bookModal') || mbVisibleModal('accountModal')) { goBack(); return true; }
       if (mbCatalogSelectionMode) { toggleCatalogSelectionMode(false); return true; }
       if (mbOrderSelectionMode) { toggleOrderSelectionMode(false); return true; }
