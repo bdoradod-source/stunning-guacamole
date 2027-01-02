@@ -13338,7 +13338,7 @@ Retourne UNIQUEMENT un JSON valide :
     function unifiedCoverMode(){try{return localStorage.getItem('ma_bibliotheque_cover_mode_v1')==='exact'?'exact':'recent';}catch{return 'recent';}}
     function unifiedCoverKey(b){return JSON.stringify([coverBookKey(b),getEditionMarketSetting(),unifiedCoverMode(),unifiedCoverMode()==='exact'?paperbackISBN(b.isbn):'',isFolioCoverPreferred()]);}
     function unifiedCoverRead(){try{const c=JSON.parse(localStorage.getItem(UNIFIED_COVER_CACHE)||'{}');return c&&typeof c==='object'&&!Array.isArray(c)?c:{};}catch{return {};}}
-    function unifiedCoverCached(b){const e=unifiedCoverRead()[unifiedCoverKey(b)];return e&&Date.now()-e.at<(e.result?7*86400000:5*60000)?e.result:undefined;}
+    function unifiedCoverCached(b){const e=unifiedCoverRead()[unifiedCoverKey(b)];return e&&Date.now()-e.at<(e.result?90*86400000:5*60000)?e.result:undefined;}
     function unifiedCoverStore(b,result){try{const c=unifiedCoverRead();c[unifiedCoverKey(b)]={at:Date.now(),result};localStorage.setItem(UNIFIED_COVER_CACHE,JSON.stringify(Object.fromEntries(Object.entries(c).sort((a,b)=>b[1].at-a[1].at).slice(0,400))));}catch{}}
     function unifiedCoverExistingURLs(b){
       if(!b)return [];const key=coverBookKey(b),urls=[b.coverUrl,...(b.coverFallbacks||[]),b.coverSelection?.coverUrl,b.frenchPaperback?.coverUrl];
@@ -13386,7 +13386,7 @@ Retourne UNIQUEMENT un JSON valide :
     async function unifiedCoverLookup(b,{force=false,epoch=unifiedCoverEpoch}={}){
       const key=unifiedCoverKey(b),target=getEditionMarketSetting().toLowerCase(),exact=unifiedCoverMode()==='exact'?paperbackISBN(b.isbn):'',candidates=[],workerRows=[];let responses=0;
       const add=(v,options)=>{const c=unifiedCoverCandidate(v,b,options);if(c)candidates.push(c);};
-      if(!force){const c=unifiedCoverCached(b);if(c!==undefined){if(!c)return unifiedCoverFallback(b);if(await unifiedCoverProbe(c.coverUrl))return c;}}
+      if(!force){const c=unifiedCoverCached(b);if(c!==undefined){if(!c)return unifiedCoverFallback(b);return c;}}
       for(const row of VERIFIED_EDITION_COVERS)if(coverBookKey(row)===coverBookKey(b))add({...row,language:'fr',authors:[row.author]});
       if(b.paperbackHint)add(b.paperbackHint);
       if(b.coverSelection?.selectionKey===key)add({...b.coverSelection,authors:[b.author]});
@@ -13435,7 +13435,7 @@ Retourne UNIQUEMENT un JSON valide :
        Robustesse (2027-01-01) : retour Android, sauvegarde complète,
        jauge de stockage, mise à jour PWA, scan ISBN, sélection multiple.
        ============================================================ */
-    const APP_VERSION = '2027.01.01.3';
+    const APP_VERSION = '2027.01.02.1';
     const LAST_BACKUP_KEY = 'ma_bibliotheque_last_backup_at';
     const AUTO_SNAPSHOT_KEY = 'ma_bibliotheque_auto_snapshot_v1';
     // Clés incluses dans la sauvegarde complète (jamais les clés API ni Firebase).
