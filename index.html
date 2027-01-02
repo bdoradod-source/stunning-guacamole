@@ -4972,6 +4972,62 @@ Retourne UNIQUEMENT un JSON valide :
       };
     }
 
+    // Score d'affinité calculé depuis le catalogue et les notes du lecteur.
+    // Base 50, ajustée par : notes du même auteur (signal le plus fort),
+    // notes du même genre et de la même origine par rapport à sa moyenne,
+    // longueur et époque comparées à ses livres notés 4-5 étoiles.
+    // Le score est ramené vers 55 quand peu de livres sont notés (faible confiance).
+    function computeBookAffinity(item) {
+      if (!item || !item.title) return 55;
+      const rated = books.filter(b => Number(b.rating) > 0);
+      if (!rated.length) return 55;
+      const globalAvg = rated.reduce((s, b) => s + Number(b.rating), 0) / rated.length;
+      const authorKey = a => coverText(a).split(' ').filter(t => t.length > 2).sort().join(' ');
+      const itemAuthor = authorKey(item.author || '');
+      const sameAuthor = books.filter(b => itemAuthor && authorKey(b.author || '') === itemAuthor);
+      const sameAuthorRated = sameAuthor.filter(b => Number(b.rating) > 0);
+      let score = 50;
+      if (sameAuthorRated.length) {
+        const avg = sameAuthorRated.reduce((s, b) => s + Number(b.rating), 0) / sameAuthorRated.length;
+        score += Math.max(-26, Math.min(26, (avg - 3.2) * 13));
+        if (avg >= 4) score += Math.min(sameAuthorRated.length, 4) * 1.5;
+      } else if (sameAuthor.length) {
+        score += Math.min(sameAuthor.length, 3) * 3;
+      }
+      const genre = normalizeGenre(item.genre, item.category, item.title);
+      const genreRated = rated.filter(b => normalizeGenre(b.genre, b.category, b.title) === genre);
+      if (genreRated.length >= 3) {
+        const avg = genreRated.reduce((s, b) => s + Number(b.rating), 0) / genreRated.length;
+        score += Math.max(-12, Math.min(12, (avg - globalAvg) * 9));
+      }
+      const origin = normalizeOrigin(item.origin, item.author, item.title);
+      const originRated = rated.filter(b => normalizeOrigin(b.origin, b.author, b.title) === origin);
+      if (originRated.length >= 3) {
+        const avg = originRated.reduce((s, b) => s + Number(b.rating), 0) / originRated.length;
+        score += Math.max(-6, Math.min(6, (avg - globalAvg) * 5));
+      }
+      const loved = rated.filter(b => Number(b.rating) >= 4);
+      const pages = parseInt(item.pages, 10);
+      const lovedPages = loved.map(b => parseInt(b.pages, 10)).filter(p => p > 0).sort((a, b) => a - b);
+      if (pages > 0 && lovedPages.length >= 5) {
+        const median = lovedPages[Math.floor(lovedPages.length / 2)];
+        if (pages >= median * 0.6 && pages <= median * 1.6) score += 3;
+        else if (pages > median * 2.2) score -= 5;
+        else if (pages < median * 0.35) score -= 2;
+      }
+      const year = parseInt(String(item.year || '').slice(0, 4), 10);
+      const lovedYears = loved.map(b => parseInt(String(b.originalPublicationYear || b.year || '').slice(0, 4), 10)).filter(y => y > 0);
+      if (year > 0 && lovedYears.length >= 8) {
+        const century = Math.floor((year - 1) / 100);
+        const share = lovedYears.filter(y => Math.floor((y - 1) / 100) === century).length / lovedYears.length;
+        if (share >= 0.25) score += 3;
+        else if (share === 0) score -= 3;
+      }
+      const confidence = rated.length / (rated.length + 10);
+      score = 55 + (score - 55) * confidence;
+      return Math.max(5, Math.min(97, Math.round(score)));
+    }
+
     function renderRecoCoverBlock(item,sizeClasses='w-20 h-28 sm:w-24 sm:h-36'){
       unifiedCoverRegister(item);const key=coverBookKey(item);const url=unifiedCoverDisplay(item);
       return '<div data-reco-cover="'+escapeHtml(key)+'" data-reco-title="'+escapeHtml(item.title||'')+'" data-reco-author="'+escapeHtml(item.author||'')+'" class="reco-cover '+sizeClasses+' rounded-xl overflow-hidden bg-gradient-to-br '+getCoverGradient(item.genre)+' text-paper shrink-0 shadow-md"><div class="reco-cover-placeholder"><span class="text-[9px] uppercase opacity-75 truncate">'+escapeHtml(item.genre||'Livre')+'</span><span class="font-serif text-sm font-bold leading-tight line-clamp-3">'+escapeHtml(item.title)+'</span><span class="text-[9px] opacity-80 truncate">'+escapeHtml(item.author||'')+'</span></div>'+(url?'<img loading="lazy" decoding="async" width="180" height="270" src="'+escapeHtml(url)+'" alt="Couverture de '+escapeHtml(item.title)+'" onerror="handleRecommendationCoverError(this)">':'')+'</div>';
@@ -5017,7 +5073,7 @@ Retourne UNIQUEMENT un JSON valide :
         origin: normalizeOrigin(c.origin, c.author, c.title),
         year: c.year || '',
         pages: c.pages || '',
-        affinity: c.affinity || 90,
+        affinity: computeBookAffinity(c),
         reason: c.reason,
         synopsis: c.synopsis || c.reason,
         critics: c.critics || '',
@@ -5239,7 +5295,6 @@ Retourne UNIQUEMENT un JSON valide :
       "pages": "280",
       "genre": "Roman historique",
       "category": "Sous-genre précis",
-      "affinity": 92,
       "reason": "Explication fine reliant l'œuvre au catalogue et aux notes/commentaires du lecteur (1 à 2 phrases)",
       "synopsis": "Résumé et synopsis précis en 2 à 3 phrases",
       "critics": "Critique et réception littéraire en 1 à 2 phrases"
@@ -5259,7 +5314,7 @@ Retourne UNIQUEMENT un JSON valide :
               pages: candidate.pages ? String(candidate.pages) : '',
               genre: normalizeGenre(candidate.genre, candidate.category, candidate.title),
               category: candidate.category || '',
-              affinity: parseInt(candidate.affinity, 10) || 92,
+              affinity: computeBookAffinity(candidate),
               reason: candidate.reason || 'Nouvelle suggestion de remplacement.',
               synopsis: candidate.synopsis || candidate.reason || '',
               critics: candidate.critics || '',
@@ -5321,7 +5376,6 @@ Retourne UNIQUEMENT un JSON valide :
       "pages": "260",
       "genre": "Roman d'aventure",
       "category": "Sous-genre précis",
-      "affinity": 89,
       "reason": "Pourquoi un libraire vous glisserait ce titre en tenant compte de votre bibliothèque et de vos notes (1 à 2 phrases)",
       "synopsis": "Résumé et synopsis en 2 à 3 phrases",
       "critics": "Critique et réception littéraire en 1 à 2 phrases"
@@ -5344,7 +5398,7 @@ Retourne UNIQUEMENT un JSON valide :
                 pages: r.pages ? String(r.pages) : '',
                 genre: normalizeGenre(r.genre, r.category, r.title),
                 category: r.category || '',
-                affinity: parseInt(r.affinity, 10) || 89,
+                affinity: computeBookAffinity(r),
                 reason: r.reason || 'Sélection surprise de votre libraire.',
                 synopsis: r.synopsis || r.reason || '',
                 critics: r.critics || '',
@@ -5379,7 +5433,7 @@ Retourne UNIQUEMENT un JSON valide :
           category: c.category || c.genre,
           year: c.year || '',
           pages: c.pages || '',
-          affinity: c.affinity || 88,
+          affinity: computeBookAffinity(c),
           reason: c.reason,
           synopsis: c.synopsis || c.reason,
           critics: c.critics || '',
@@ -11630,7 +11684,7 @@ Retourne UNIQUEMENT un JSON valide :
       const matching=tokens.length?scored.filter(x=>x.relevance>0):scored;
       const pool=matching.length?matching:scored;
       pool.sort((a,b)=>(b.relevance-a.relevance)||(a.i-b.i));
-      return pool.slice(0,count).map(({r,i,relevance})=>({_uid:'fast_ai_'+Date.now()+'_'+i,title:r.title.trim(),author:r.author.trim(),origin:normalizeOrigin(r.origin,r.author,r.title),year:r.year?String(r.year).slice(0,4):'',pages:'',genre:normalizeGenre(r.genre,r.category,r.title),category:r.category||'',affinity:tokens.length?Math.max(55,Math.min(99,relevance)):(Number(r.affinity)||93),reason:r.reason||'Sélection selon votre demande.',synopsis:r.synopsis||r.reason||'',critics:r.critics||'',coverUrl:'',fromAI:true}));
+      return pool.slice(0,count).map(({r,i,relevance})=>({_uid:'fast_ai_'+Date.now()+'_'+i,title:r.title.trim(),author:r.author.trim(),origin:normalizeOrigin(r.origin,r.author,r.title),year:r.year?String(r.year).slice(0,4):'',pages:'',genre:normalizeGenre(r.genre,r.category,r.title),category:r.category||'',affinity:computeBookAffinity(r),reason:r.reason||'Sélection selon votre demande.',synopsis:r.synopsis||r.reason||'',critics:r.critics||'',coverUrl:'',fromAI:true}));
     }
 
     const RECO_VERIFY_CACHE='ma_bibliotheque_reco_verify_v1';
@@ -12024,7 +12078,7 @@ Retourne UNIQUEMENT un JSON valide :
        Robustesse (2027-01-01) : retour Android, sauvegarde complète,
        jauge de stockage, mise à jour PWA, scan ISBN, sélection multiple.
        ============================================================ */
-    const APP_VERSION = '2027.01.02.2';
+    const APP_VERSION = '2027.01.02.3';
     const LAST_BACKUP_KEY = 'ma_bibliotheque_last_backup_at';
     const AUTO_SNAPSHOT_KEY = 'ma_bibliotheque_auto_snapshot_v1';
     // Clés incluses dans la sauvegarde complète (jamais les clés API ni Firebase).
